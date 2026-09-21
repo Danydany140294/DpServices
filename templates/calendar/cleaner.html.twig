@@ -1,34 +1,29 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calendrier — DP Services</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+{# templates/calendar/index.html.twig (ou l'emplacement réel de ce fichier) #}
+{% extends 'base.html.twig' %}
+
+{% if is_granted('ROLE_OWNER') or is_granted('ROLE_CLEANER') %}
+    {% set hide_default_bottom_nav = true %}
+{% endif %}
+
+{% block title %}Calendrier — DP Services{% endblock %}
+{% block page_title %}Calendrier{% endblock %}
+
+{% block stylesheets %}
     {{ encore_entry_link_tags('calendar') }}
-</head>
-<body class="has-bottom-nav">
+{% endblock %}
 
-    <header class="mobile-header">
-        
-        <div class="mobile-header__title">
-        
-            <h1>Bonjour {{ app.user.firstname }} 👋</h1>
-            {# ⚠️ nécessite twig/intl-extra pour le rendu en français,
-               sinon le nom du jour/mois restera en anglais #}
-            <span class="user-name">{{ today|format_date('full', locale='fr') }}</span>
-        </div>
-    </header>
+{% block body %}
 
-    <div class="mobile-content">
-        <div id="calendar"></div>
-    </div>
+    <div id="calendar"></div>
 
-    {% include 'cleaner/_bottom_nav.html.twig' %}
+    {% if is_granted('ROLE_OWNER') %}
+        {% include 'owner/_bottom_nav.html.twig' %}
+    {% elseif is_granted('ROLE_CLEANER') %}
+        {% include 'cleaner/_bottom_nav.html.twig' %}
+    {% endif %}
 
+{% endblock %}
+
+{% block javascripts %}
     {{ encore_entry_script_tags('calendar') }}
-
-</body>
-</html>
+{% endblock %}

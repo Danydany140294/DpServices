@@ -1,5 +1,9 @@
 {% extends 'base.html.twig' %}
 
+{% if is_granted('ROLE_OWNER') or is_granted('ROLE_CLEANER') %}
+    {% set hide_default_bottom_nav = true %}
+{% endif %}
+
 {% block title %}Calendrier — DP Services{% endblock %}
 {% block page_title %}Calendrier{% endblock %}
 
@@ -38,7 +42,6 @@
 
     <div id="calendar"></div>
 
-
     <div id="mission-modal" class="mission-modal-overlay" style="display:none;">
         <div class="mission-modal">
             <button type="button" class="mission-modal-close" onclick="closeMissionModal()">&times;</button>
@@ -54,6 +57,10 @@
         </div>
     </div>
 
-    
+    {% if is_granted('ROLE_OWNER') %}
+        {% include 'owner/_bottom_nav.html.twig' %}
+    {% elseif is_granted('ROLE_CLEANER') %}
+        {% include 'cleaner/_bottom_nav.html.twig' %}
+    {% endif %}
 
 {% endblock %}

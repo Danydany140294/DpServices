@@ -48,9 +48,9 @@
     --card-alt:      #2C6B66;
     --border:        rgba(232, 184, 74, 0.18);
     --border-soft:   rgba(245, 240, 225, 0.08);
-    --text:          #F5F0E1;
-    --text-muted:    #B8C5C0;
-    --text-dim:      #8FA09B;
+--text:          #FFE08A;
+--text-muted:    #F5F1E8;
+--text-dim:      #D5E2DC;
     --gold:          #E8B84A;
     --gold-soft:     rgba(232, 184, 74, 0.15);
     --gold-strong:   #F0C868;
@@ -1015,7 +1015,7 @@ a { color: inherit; }
     right: 0;
     background: var(--card-alt);
     border-top: 1px solid var(--border-soft);
-    display: flex;
+    display: none;  
     z-index: 100;
 }
 
@@ -1685,7 +1685,10 @@ a { color: inherit; }
 
 .text-secondary { color: #64748b; }
 .text-secondary--spaced { margin-left: 1rem; }
-.text-secondary--sm { font-size: 0.875rem; }
+.text-secondary--sm {
+    font-size: 0.875rem;
+    color: #FFD6DE;
+}
 
 .alert { padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem; }
 .alert--warning { background: #fef3c7; border: 1px solid #fcd34d; }
@@ -2614,6 +2617,215 @@ textarea{
 }
 
 
+/* -- Carte "Missions du jour" -- */
+.missions-count-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.missions-count-card__label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.missions-count-card__value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold-strong);
+}
+
+.missions-count-card__icon {
+    height: 44px;
+    width: 44px;
+    display: grid;
+    place-items: center;
+    background: var(--gold-soft);
+    color: var(--gold);
+    border-radius: 12px;
+    font-size: 18px;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: background 0.2s;
+}
+
+.missions-count-card__icon:hover { background: var(--gold); color: var(--bg); }
+
+/* -- Carte "Prochaine mission" -- */
+.next-mission-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.next-mission-card__label {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.75rem;
+}
+
+.next-mission-card__body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1rem;
+}
+
+.next-mission-card__photo {
+    height: 64px;
+    width: 64px;
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.next-mission-card__photo--placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--card-2);
+    color: var(--text-dim);
+    font-size: 22px;
+}
+
+.next-mission-card__info { flex: 1; min-width: 0; }
+
+.next-mission-card__time {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.next-mission-card__address {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.next-mission-card__address i { color: var(--gold); }
+
+.next-mission-card__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--gold);
+    color: var(--bg);
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-decoration: none;
+    transition: filter 0.2s;
+}
+
+.next-mission-card__cta:hover { filter: brightness(1.08); }
+
+/* -- Liste condensée des missions -- */
+.mission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.mission-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-alt);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    padding: 0.9rem 1rem;
+    border-left: 4px solid var(--mission-color, var(--gold));
+}
+
+.mission-row__time {
+    flex-shrink: 0;
+    width: 42px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--gold-strong);
+}
+
+.mission-row__main { flex: 1; min-width: 0; }
+
+.mission-row__property {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mission-row__service {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.mission-row__comment {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    font-style: italic;
+    margin-top: 4px;
+}
+
+.mission-row__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mission-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mission-badge--done      { background: rgba(45, 212, 191, 0.18); color: var(--teal-accent); }
+.mission-badge--upcoming  { background: var(--gold-soft); color: var(--gold); }
+.mission-badge--pending   { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
+
+.mission-row__complete-btn {
+    display: grid;
+    place-items: center;
+    height: 30px;
+    width: 30px;
+    border: none;
+    border-radius: 50%;
+    background: #059669;
+    color: white;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.mission-row__complete-btn:hover { background: #047857; transform: scale(1.06); }
+
+
 /* ==========================================================================
    29. RESPONSIVE MOBILE (<768px)
    ========================================================================== */
@@ -2963,218 +3175,7 @@ textarea{
 }
 
 
-/* ==========================================================================
-   9bis. DASHBOARD CLEANER — nouveau design (carte missions du jour,
-   prochaine mission, liste condensée)
-   ========================================================================== */
 
-/* -- Carte "Missions du jour" -- */
-.missions-count-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-soft);
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 1rem;
-}
-
-.missions-count-card__label {
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 4px;
-}
-
-.missions-count-card__value {
-    font-size: 2rem;
-    font-weight: 700;
-    color: var(--gold-strong);
-}
-
-.missions-count-card__icon {
-    height: 44px;
-    width: 44px;
-    display: grid;
-    place-items: center;
-    background: var(--gold-soft);
-    color: var(--gold);
-    border-radius: 12px;
-    font-size: 18px;
-    text-decoration: none;
-    flex-shrink: 0;
-    transition: background 0.2s;
-}
-
-.missions-count-card__icon:hover { background: var(--gold); color: var(--bg); }
-
-/* -- Carte "Prochaine mission" -- */
-.next-mission-card {
-    background: var(--card-alt);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-soft);
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 1.25rem;
-}
-
-.next-mission-card__label {
-    font-size: 0.75rem;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 0.75rem;
-}
-
-.next-mission-card__body {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 1rem;
-}
-
-.next-mission-card__photo {
-    height: 64px;
-    width: 64px;
-    border-radius: 12px;
-    object-fit: cover;
-    flex-shrink: 0;
-}
-
-.next-mission-card__photo--placeholder {
-    display: grid;
-    place-items: center;
-    background: var(--card-2);
-    color: var(--text-dim);
-    font-size: 22px;
-}
-
-.next-mission-card__info { flex: 1; min-width: 0; }
-
-.next-mission-card__time {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 4px;
-}
-
-.next-mission-card__address {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-.next-mission-card__address i { color: var(--gold); }
-
-.next-mission-card__cta {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 0.75rem;
-    background: var(--gold);
-    color: var(--bg);
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 0.875rem;
-    text-decoration: none;
-    transition: filter 0.2s;
-}
-
-.next-mission-card__cta:hover { filter: brightness(1.08); }
-
-/* -- Liste condensée des missions -- */
-.mission-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.mission-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--card-alt);
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    padding: 0.9rem 1rem;
-    border-left: 4px solid var(--mission-color, var(--gold));
-}
-
-.mission-row__time {
-    flex-shrink: 0;
-    width: 42px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--gold-strong);
-}
-
-.mission-row__main { flex: 1; min-width: 0; }
-
-.mission-row__property {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.mission-row__service {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
-
-.mission-row__comment {
-    font-size: 0.78rem;
-    color: var(--text-dim);
-    font-style: italic;
-    margin-top: 4px;
-}
-
-.mission-row__side {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-.mission-badge {
-    display: inline-block;
-    padding: 0.2rem 0.6rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.mission-badge--done      { background: rgba(45, 212, 191, 0.18); color: var(--teal-accent); }
-.mission-badge--upcoming  { background: var(--gold-soft); color: var(--gold); }
-.mission-badge--pending   { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
-
-.mission-row__complete-btn {
-    display: grid;
-    place-items: center;
-    height: 30px;
-    width: 30px;
-    border: none;
-    border-radius: 50%;
-    background: #059669;
-    color: white;
-    cursor: pointer;
-    font-size: 12px;
-    transition: background 0.2s, transform 0.2s;
-}
-
-.mission-row__complete-btn:hover { background: #047857; transform: scale(1.06); }
 
 
 /* ==========================================================================
@@ -3186,9 +3187,14 @@ textarea{
     padding: 0.6rem 0.25rem;
     font-size: 0.65rem;
     gap: 0.2rem;
+    
 }
 
 .bottom-nav a .icon { font-size: 1.25rem; }
+
+.bottom-nav {
+    display: flex;   /* ← nouvelle règle */
+}
 
   
 
@@ -3268,7 +3274,49 @@ textarea{
     }
 
 
-    
+    .mobile-bottom-nav {
+        display: none !important;
+    }
+
+    .cleaner-dashboard {
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    .cleaner-dashboard__top {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 1.25rem;
+        align-items: stretch;
+        margin-bottom: 1.25rem;
+    }
+
+    .cleaner-dashboard__top .missions-count-card,
+    .cleaner-dashboard__top .next-mission-card {
+        margin-bottom: 0;
+    }
+
+    .missions-count-card {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+    }
+
+    .next-mission-card__photo {
+        height: 84px;
+        width: 84px;
+    }
+
+    .mission-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1rem;
+    }
+}
+
+
+
+
 
 
 
@@ -3276,6 +3324,4 @@ textarea{
     .topbar-title { font-size: 1rem; }
     .mission-modal h2 { font-size: 17px; }
     .mobile-bottom-nav a, .mobile-bottom-nav span { font-size: 9px; }
-}
-
 }

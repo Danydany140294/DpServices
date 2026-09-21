@@ -1,7 +1,7 @@
 {# templates/owner/_bottom_nav.html.twig #}
 {% set currentRoute = app.request.get('_route') %}
 
-<nav class="mobile-bottom-nav">
+<nav class="bottom-nav">
 
     <a href="{{ path('app_owner') }}" class="{{ currentRoute == 'app_owner' ? 'active' : '' }}">
         <i class="fa-solid fa-house"></i>
