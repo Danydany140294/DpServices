@@ -25,6 +25,16 @@ class AcquisitionController extends AbstractController
     {
         $allLeads = $leadRepo->findAll();
 
+        // Portfolio / démo : tant qu'aucun lead réel n'a été créé (par vous ou par un
+        // visiteur qui teste le module), on affiche un jeu de données fictives plutôt
+        // qu'un dashboard vide à 0 partout. Dès qu'un vrai lead existe, les vraies
+        // statistiques reprennent la main automatiquement.
+        $isDemoData = count($allLeads) === 0;
+
+        if ($isDemoData) {
+            return $this->render('acquisition/dashboard_acquisition.html.twig', $this->getDemoStats());
+        }
+
         $total = count($allLeads);
         $clients = count(array_filter($allLeads, fn($l) => $l->getStatus() === 'CLIENT'));
         $qualified = count(array_filter($allLeads, fn($l) => $l->getScore() >= 50));
@@ -60,6 +70,7 @@ class AcquisitionController extends AbstractController
         $responseRate = $totalContacted > 0 ? round(($positiveResponses / $totalContacted) * 100, 1) : 0;
 
         return $this->render('acquisition/dashboard_acquisition.html.twig', [
+            'isDemoData' => false,
             'total' => $total,
             'clients' => $clients,
             'qualified' => $qualified,
@@ -73,5 +84,49 @@ class AcquisitionController extends AbstractController
             'smsSent' => $smsSent,
             'responseRate' => $responseRate,
         ]);
+    }
+
+    /**
+     * Jeu de données fictives, cohérent entre lui (les totaux par statut/catégorie
+     * s'additionnent bien au total général), utilisé uniquement quand la base ne
+     * contient aucun lead — typiquement sur l'environnement de démo du portfolio.
+     */
+    private function getDemoStats(): array
+    {
+        $total = 50;
+        $clients = 9;
+        $qualified = 21;
+        $lost = 2;
+        $potentialLeads = 14;
+        $avgTarif = 45;
+
+        return [
+            'isDemoData' => true,
+            'total' => $total,
+            'clients' => $clients,
+            'qualified' => $qualified,
+            'lost' => $lost,
+            'conversionRate' => round(($clients / $total) * 100, 1),
+            'potentialLeads' => $potentialLeads,
+            'potentialRevenue' => $potentialLeads * $avgTarif,
+            'byStatus' => [
+                'NEW' => 12,
+                'CONTACTED' => 14,
+                'DISCUSSION' => 8,
+                'QUOTE_SENT' => 5,
+                'CLIENT' => $clients,
+                'LOST' => $lost,
+                'TO_FOLLOW_UP' => 0,
+            ],
+            'byCategory' => [
+                'Conciergerie Airbnb' => 22,
+                'Ménage' => 15,
+                'Jardinage' => 8,
+                'Sans catégorie' => 5,
+            ],
+            'emailsSent' => 186,
+            'smsSent' => 64,
+            'responseRate' => 27.5,
+        ];
     }
 }

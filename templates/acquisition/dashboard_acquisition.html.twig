@@ -10,6 +10,16 @@
 
 {% block body %}
 
+    {% if isDemoData is defined and isDemoData %}
+        <div class="demo-banner">
+            <span class="demo-banner__icon">ℹ️</span>
+            <div>
+                <p class="demo-banner__title">Données de démonstration</p>
+                <p class="demo-banner__text">Aucun prospect réel n'a encore été créé sur cet environnement. Les chiffres ci-dessous illustrent le rendu du dashboard avec de l'activité — créez un prospect via « Nouveau prospect » ou « Rechercher » pour voir vos propres statistiques.</p>
+            </div>
+        </div>
+    {% endif %}
+
     {# ── KPIs principaux ── #}
     <div class="kpi-grid">
 
@@ -98,7 +108,5 @@
         </div>
 
     </div>
-
-  
 
 {% endblock %}
