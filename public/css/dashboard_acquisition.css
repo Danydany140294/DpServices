@@ -34,36 +34,45 @@
     color: #78716c;
 }
 
+
 /* ── Grilles de KPIs ── */
+
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
 
+
 /* ── Carte KPI générique ── */
+
 .kpi-card {
     background: white;
-    border-radius: 8px;
-    padding: 1.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+    padding: 1.35rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    min-width: 0;
 }
 
 .kpi-card__label {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: #94a3b8;
     text-transform: uppercase;
     margin-bottom: 0.5rem;
+    line-height: 1.3;
 }
 
 .kpi-card__value {
     font-size: 2rem;
     font-weight: bold;
     color: #1e293b;
+    line-height: 1.1;
 }
 
-/* Variantes de couleur pour les valeurs */
+
+/* ── Variantes de couleur pour les valeurs ── */
+
 .kpi-card__value--total      { color: #1e293b; }
 .kpi-card__value--qualified  { color: #d97706; }
 .kpi-card__value--clients    { color: #059669; }
@@ -72,16 +81,20 @@
 .kpi-card__value--sms        { color: #7c3aed; }
 .kpi-card__value--response   { color: #2563eb; }
 
+
 /* ── Bandeau CA potentiel ── */
+
 .revenue-banner {
     background: #059669;
     color: white;
-    border-radius: 8px;
-    padding: 1.5rem;
+    border-radius: 10px;
+    padding: 1.35rem 1.5rem;
     margin-bottom: 1.5rem;
+
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
 }
 
 .revenue-banner__title {
@@ -98,52 +111,59 @@
 .revenue-banner__amount {
     font-size: 2.5rem;
     font-weight: bold;
+    white-space: nowrap;
 }
 
+
 /* ── Section deux colonnes (répartitions) ── */
+
 .split-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
 }
 
-@media (max-width: 768px) {
-    .split-grid {
-        grid-template-columns: 1fr;
-    }
-}
 
-/* ── Carte de répartition (statut / catégorie) ── */
+/* ── Carte de répartition ── */
+
 .breakdown-card {
     background: white;
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 1.5rem;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    min-width: 0;
 }
 
 .breakdown-card__title {
-    margin-bottom: 1rem;
+    margin: 0 0 1rem;
     color: #1e293b;
+    font-size: 1rem;
 }
 
 .breakdown-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
+
     padding: 0.5rem 0;
     border-bottom: 1px solid #f1f5f9;
 }
 
 .breakdown-row__label {
     color: #475569;
+    min-width: 0;
 }
 
 .breakdown-row__value {
     font-weight: 600;
     color: #1e293b;
+    white-space: nowrap;
 }
 
+
 /* ── Bouton retour ── */
+
 .back-link {
     display: inline-block;
     margin-top: 1.5rem;
@@ -156,4 +176,183 @@
 
 .back-link:hover {
     background: #1d4ed8;
+}
+
+
+/* ==========================================================================
+   RESPONSIVE — TABLETTE
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .split-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+
+/* ==========================================================================
+   RESPONSIVE — MOBILE
+   ========================================================================== */
+
+@media (max-width: 768px) {
+
+    /* ── Bandeau démo ── */
+
+    .demo-banner {
+        padding: 0.85rem 1rem;
+        margin-bottom: 1rem;
+        gap: 10px;
+    }
+
+    .demo-banner__title {
+        font-size: 0.82rem;
+    }
+
+    .demo-banner__text {
+        font-size: 0.76rem;
+    }
+
+
+    /* ── KPIs : 2 cartes par ligne ── */
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .kpi-card {
+        padding: 1rem;
+        border-radius: 9px;
+    }
+
+    .kpi-card__label {
+        font-size: 0.68rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .kpi-card__value {
+        font-size: 1.55rem;
+    }
+
+
+    /* ── CA : compact mais toujours horizontal ── */
+
+    .revenue-banner {
+        padding: 1rem 1.1rem;
+        margin-bottom: 1rem;
+        border-radius: 9px;
+    }
+
+    .revenue-banner__title {
+        font-size: 0.78rem;
+    }
+
+    .revenue-banner__subtitle {
+        font-size: 0.68rem;
+    }
+
+    .revenue-banner__amount {
+        font-size: 1.7rem;
+    }
+
+
+    /* ── Répartitions : 2 colonnes conservées ── */
+
+    .split-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .breakdown-card {
+        padding: 1rem;
+        border-radius: 9px;
+    }
+
+    .breakdown-card__title {
+        font-size: 0.88rem;
+        margin-bottom: 0.7rem;
+    }
+
+    .breakdown-row {
+        padding: 0.4rem 0;
+        gap: 0.5rem;
+    }
+
+    .breakdown-row__label {
+        font-size: 0.78rem;
+    }
+
+    .breakdown-row__value {
+        font-size: 0.8rem;
+    }
+
+
+    /* ── Bouton retour ── */
+
+    .back-link {
+        margin-top: 1rem;
+        padding: 0.65rem 1.1rem;
+        font-size: 0.85rem;
+    }
+}
+
+
+/* ==========================================================================
+   RESPONSIVE — PETITS TÉLÉPHONES
+   ========================================================================== */
+
+@media (max-width: 480px) {
+
+    .kpi-grid {
+        gap: 0.6rem;
+    }
+
+    .kpi-card {
+        padding: 0.85rem;
+    }
+
+    .kpi-card__label {
+        font-size: 0.62rem;
+    }
+
+    .kpi-card__value {
+        font-size: 1.35rem;
+    }
+
+
+    /* CA toujours en ligne */
+    .revenue-banner {
+        padding: 0.9rem;
+    }
+
+    .revenue-banner__amount {
+        font-size: 1.45rem;
+    }
+
+
+    /* Les deux cartes restent côte à côte */
+    .split-grid {
+        gap: 0.6rem;
+    }
+
+    .breakdown-card {
+        padding: 0.8rem;
+    }
+
+    .breakdown-card__title {
+        font-size: 0.8rem;
+    }
+
+    .breakdown-row__label,
+    .breakdown-row__value {
+        font-size: 0.7rem;
+    }
+
 }

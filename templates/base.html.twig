@@ -21,44 +21,57 @@
 
 {# ── TOPBAR MOBILE (visible uniquement sur mobile <768px) ── #}
     <header class="mobile-topbar">
-        <div class="mobile-topbar-logo">
-    <a href="{{ is_granted('ROLE_ADMIN') ? path('app_admin') : (is_granted('ROLE_OWNER') ? path('app_owner') : path('app_cleaner')) }}" style="text-decoration: none;">
-        <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services">
-    </a>
-</div>
-        <div class="mobile-topbar-actions">
-            {# Notifications #}
-            <div class="topbar-notif-wrapper">
-                <button class="mobile-topbar-btn" type="button" aria-label="Notifications"
-                        onclick="document.getElementById('notif-dropdown').classList.toggle('is-open')">
-                    <i class="fa-solid fa-bell"></i>
-                    {% set unreadCount = unread_notifications_count(app.user) %}
-                    {% if unreadCount > 0 %}
-                        <span class="topbar-badge">{{ unreadCount }}</span>
-                    {% endif %}
-                </button>
-                <div id="notif-dropdown" class="topbar-notif-dropdown">
-                    {% set recentNotifs = recent_notifications(app.user, 8) %}
-                    {% if recentNotifs is empty %}
-                        <div class="topbar-notif-empty">Aucune notification</div>
-                    {% else %}
-                        {% for notif in recentNotifs %}
-                            <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="topbar-notif-item topbar-notif-item--unread">
-                                <span class="topbar-notif-message">{{ notif.message }}</span>
-                                <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                            </a>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-            </div>
-            {# Avatar + logout #}
-            {% if app.user %}
-                <span class="mobile-topbar-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</span>
-                <a href="{{ path('app_logout') }}" class="mobile-topbar-btn" title="Déconnexion">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        {% if is_granted('ROLE_ADMIN') %}
+            {# ADMIN: Logo + Burger menu uniquement #}
+            <div class="mobile-topbar-logo">
+                <a href="{{ path('app_admin') }}" style="text-decoration: none;">
+                    <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services">
                 </a>
-            {% endif %}
-        </div>
+            </div>
+            <button type="button" class="mobile-topbar-menu-btn" onclick="document.getElementById('mobile-drawer').classList.toggle('is-open')" aria-label="Menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        {% else %}
+            {# OWNER & CLEANER: Logo + Notifications + Avatar + Logout #}
+            <div class="mobile-topbar-logo">
+                <a href="{{ is_granted('ROLE_OWNER') ? path('app_owner') : path('app_cleaner') }}" style="text-decoration: none;">
+                    <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services">
+                </a>
+            </div>
+            <div class="mobile-topbar-actions">
+                {# Notifications #}
+                <div class="topbar-notif-wrapper">
+                    <button class="mobile-topbar-btn" type="button" aria-label="Notifications"
+                            onclick="document.getElementById('notif-dropdown').classList.toggle('is-open')">
+                        <i class="fa-solid fa-bell"></i>
+                        {% set unreadCount = unread_notifications_count(app.user) %}
+                        {% if unreadCount > 0 %}
+                            <span class="topbar-badge">{{ unreadCount }}</span>
+                        {% endif %}
+                    </button>
+                    <div id="notif-dropdown" class="topbar-notif-dropdown">
+                        {% set recentNotifs = recent_notifications(app.user, 8) %}
+                        {% if recentNotifs is empty %}
+                            <div class="topbar-notif-empty">Aucune notification</div>
+                        {% else %}
+                            {% for notif in recentNotifs %}
+                                <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="topbar-notif-item topbar-notif-item--unread">
+                                    <span class="topbar-notif-message">{{ notif.message }}</span>
+                                    <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
+                                </a>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+                {# Avatar + logout #}
+                {% if app.user %}
+                    <span class="mobile-topbar-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</span>
+                    <a href="{{ path('app_logout') }}" class="mobile-topbar-btn" title="Déconnexion">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
     </header>
 
 <div class="app-layout">
@@ -190,7 +203,7 @@
 
         <a href="{{ path('app_admin') }}" class="{{ app.request.get('_route') == 'app_admin' ? 'active' : '' }}">
             <i class="fa-solid fa-gauge"></i>
-            <span>Admin</span>
+            <span>Dashboard</span>
         </a>
 
         <a href="{{ path('app_users') }}" class="{{ app.request.get('_route') starts with 'app_user' ? 'active' : '' }}">
@@ -213,16 +226,6 @@
             <span>Calendrier</span>
         </a>
 
-        <button
-            id="pwa-install-btn-mobile"
-            type="button"
-            class="mobile-nav-pwa"
-            style="display: none;"
-        >
-            <i class="fa-solid fa-download"></i>
-            <span>Installer</span>
-        </button>
-
     {% elseif is_granted('ROLE_CLEANER') %}
 
         <a href="{{ path('app_cleaner') }}" class="{{ app.request.get('_route') == 'app_cleaner' ? 'active' : '' }}">
@@ -235,20 +238,120 @@
             <span>Calendrier</span>
         </a>
 
-        <button
-            id="pwa-install-btn-mobile"
-            type="button"
-            class="mobile-nav-pwa"
-            style="display: none;"
-        >
-            <i class="fa-solid fa-download"></i>
-            <span>Installer</span>
-        </button>
+        <a href="{{ path('app_cleaner_history') }}" class="{{ app.request.get('_route') == 'app_cleaner_history' ? 'active' : '' }}">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Historique</span>
+        </a>
+
+        <a href="{{ path('app_cleaner_profile') }}" class="{{ app.request.get('_route') == 'app_cleaner_profile' ? 'active' : '' }}">
+            <i class="fa-solid fa-user"></i>
+            <span>Profil</span>
+        </a>
+
+    {% elseif is_granted('ROLE_OWNER') %}
+
+        <a href="{{ path('app_owner') }}" class="{{ app.request.get('_route') == 'app_owner' ? 'active' : '' }}">
+            <i class="fa-solid fa-home"></i>
+            <span>Accueil</span>
+        </a>
+
+        <a href="{{ path('app_owner_properties') }}" class="{{ app.request.get('_route') == 'app_owner_properties' ? 'active' : '' }}">
+            <i class="fa-solid fa-building"></i>
+            <span>Logements</span>
+        </a>
+
+        <a href="{{ path('app_owner_requests') }}" class="{{ app.request.get('_route') starts with 'app_owner_request' ? 'active' : '' }}">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span>Demandes</span>
+        </a>
+
+        <a href="{{ path('app_owner_calendar') }}" class="{{ app.request.get('_route') == 'app_owner_calendar' ? 'active' : '' }}">
+            <i class="fa-solid fa-calendar-days"></i>
+            <span>Calendrier</span>
+        </a>
 
     {% endif %}
 </nav>
 
 {% endif %}
+{% endif %}
+
+{# ── MOBILE DRAWER (ADMIN ONLY) ── #}
+{% if is_granted('ROLE_ADMIN') %}
+<div id="mobile-drawer" class="mobile-drawer">
+    <div class="mobile-drawer__overlay" onclick="document.getElementById('mobile-drawer').classList.remove('is-open')"></div>
+    <div class="mobile-drawer__panel">
+        <div class="mobile-drawer__header">
+            <button type="button" onclick="document.getElementById('mobile-drawer').classList.remove('is-open')" aria-label="Fermer">
+                <i class="fa-solid fa-times"></i>
+            </button>
+            <h3>Menu</h3>
+        </div>
+
+        <nav class="mobile-drawer__nav">
+            <a href="{{ path('app_acquisition') }}" class="{{ app.request.get('_route') starts with 'app_acquisition' or app.request.get('_route') starts with 'app_lead' ? 'active' : '' }}">
+                <i class="fa-solid fa-bullseye"></i> Acquisition
+            </a>
+            <a href="{{ path('app_logs') }}" class="{{ app.request.get('_route') == 'app_logs' ? 'active' : '' }}">
+                <i class="fa-solid fa-clock-rotate-left"></i> Historique
+            </a>
+            <a href="{{ path('app_services') }}" class="{{ app.request.get('_route') starts with 'app_service' ? 'active' : '' }}">
+                <i class="fa-solid fa-broom"></i> Prestations
+            </a>
+        </nav>
+
+        <div class="mobile-drawer__divider"></div>
+
+        {# Notifications Button #}
+        <button type="button" class="mobile-drawer__notif-btn" onclick="document.getElementById('notif-panel').classList.toggle('is-open')">
+            <i class="fa-solid fa-bell"></i>
+            <span>Notifications</span>
+            {% set unreadCount = unread_notifications_count(app.user) %}
+            {% if unreadCount > 0 %}
+                <span class="mobile-drawer__badge">{{ unreadCount }}</span>
+            {% endif %}
+        </button>
+
+        <div class="mobile-drawer__divider"></div>
+
+        {# User section #}
+        {% if app.user %}
+        <div class="mobile-drawer__user-section">
+            <div class="mobile-drawer__user-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</div>
+            <div class="mobile-drawer__user-info">
+                <div class="mobile-drawer__user-name">{{ app.user.firstname }} {{ app.user.lastname }}</div>
+                <div class="mobile-drawer__user-role">Administrateur</div>
+            </div>
+            <a href="{{ path('app_logout') }}" class="mobile-drawer__logout" title="Déconnexion">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{# ── NOTIFICATIONS PANEL ── #}
+<div id="notif-panel" class="mobile-notif-panel">
+    <div class="mobile-notif-panel__header">
+        <h3>Notifications</h3>
+        <button type="button" onclick="document.getElementById('notif-panel').classList.remove('is-open')">
+            <i class="fa-solid fa-times"></i>
+        </button>
+    </div>
+    <div class="mobile-notif-panel__list">
+        {% set recentNotifs = recent_notifications(app.user, 10) %}
+        {% if recentNotifs is empty %}
+            <div class="mobile-notif-panel__empty">Aucune notification</div>
+        {% else %}
+            {% for notif in recentNotifs %}
+                <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="mobile-notif-panel__item">
+                    <span class="mobile-notif-panel__message">{{ notif.message }}</span>
+                    <span class="mobile-notif-panel__date">{{ notif.createdAt|date('d/m H:i') }}</span>
+                </a>
+            {% endfor %}
+        {% endif %}
+    </div>
+</div>
 {% endif %}
 
 {% block javascripts %}{% endblock %}

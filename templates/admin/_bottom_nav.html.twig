@@ -1,0 +1,31 @@
+{# templates/admin/_bottom_nav.html.twig #}
+{% set currentRoute = app.request.get('_route') %}
+
+<nav class="bottom-nav">
+
+    <a href="{{ path('app_admin') }}" class="{{ currentRoute == 'app_admin' ? 'active' : '' }}">
+        <i class="fa-solid fa-gauge"></i>
+        <span>Admin</span>
+    </a>
+
+    <a href="{{ path('app_users') }}" class="{{ currentRoute starts with 'app_user' ? 'active' : '' }}">
+        <i class="fa-solid fa-users"></i>
+        <span>Utilisateurs</span>
+    </a>
+
+    <a href="{{ path('app_properties') }}" class="{{ currentRoute starts with 'app_propert' ? 'active' : '' }}">
+        <i class="fa-solid fa-house"></i>
+        <span>Logements</span>
+    </a>
+
+    <a href="{{ path('app_requests') }}" class="{{ currentRoute starts with 'app_request' ? 'active' : '' }}">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <span>Demandes</span>
+    </a>
+
+    <a href="{{ path('app_calendar') }}" class="{{ currentRoute == 'app_calendar' ? 'active' : '' }}">
+        <i class="fa-solid fa-calendar-days"></i>
+        <span>Calendrier</span>
+    </a>
+
+</nav>
