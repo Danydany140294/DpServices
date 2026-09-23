@@ -95,7 +95,8 @@ a { color: inherit; }
 }
 
 .mobile-topbar,
-.mobile-bottom-nav {
+.mobile-bottom-nav,
+.mobile-topbar-menu-btn {
     display: none;
 }
 
@@ -3314,15 +3315,22 @@ textarea{
     }
 
 /* ========== MOBILE DRAWER (Slide from RIGHT to LEFT) ========== */
+/* ========== MOBILE DRAWER (Slide from RIGHT to LEFT) ========== */
 .mobile-drawer {
-    display: none;
+    display: none !important;
     position: fixed;
     inset: 0;
     z-index: 998;
 }
 
-.mobile-drawer.is-open {
-    display: flex;
+/* Desktop : drawer JAMAIS visible, peu importe .is-open */
+
+
+/* Mobile : drawer visible seulement si .is-open */
+@media (max-width: 768px) {
+    .mobile-drawer.is-open {
+        display: flex !important;
+    }
 }
 
 .mobile-drawer__overlay {
@@ -3829,7 +3837,13 @@ textarea{
 
 
 
-
+@media (min-width: 769px) {
+    .mobile-drawer,
+    .mobile-drawer.is-open,
+    .mobile-notif-panel {
+        display: none !important;
+    }
+}
 
 
 
