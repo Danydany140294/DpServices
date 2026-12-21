@@ -12,10 +12,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Service\EmailService;
 
 #[Route('/acquisition/devis')]
+#[IsGranted('ROLE_ADMIN')]
 class DevisController extends AbstractController
 {
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
