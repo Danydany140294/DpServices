@@ -96,6 +96,10 @@
                             <span class="mission-status mission-status--done">
                                 <i class="ph-fill ph-check-circle"></i>Terminée
                             </span>
+                        {% elseif mission.status == 'AWAITING_VALIDATION' %}
+                            <span class="mission-status mission-status--pending">
+                                <i class="ph-fill ph-hourglass-medium"></i>En attente de validation
+                            </span>
                         {% elseif mission.status == 'VALIDATED' %}
                             <span class="mission-status mission-status--upcoming">
                                 <i class="ph-fill ph-clock"></i>Aujourd'hui

@@ -12,6 +12,7 @@
                 <option value="">Tous les statuts</option>
                 <option value="PENDING" {{ currentStatus == 'PENDING' ? 'selected' : '' }}>⏳ En attente</option>
                 <option value="VALIDATED" {{ currentStatus == 'VALIDATED' ? 'selected' : '' }}>✅ Validée</option>
+                <option value="AWAITING_VALIDATION" {{ currentStatus == 'AWAITING_VALIDATION' ? 'selected' : '' }}>⏳ À valider</option>
                 <option value="COMPLETED" {{ currentStatus == 'COMPLETED' ? 'selected' : '' }}>🏁 Terminée</option>
                 <option value="CANCELLED" {{ currentStatus == 'CANCELLED' ? 'selected' : '' }}>❌ Annulée</option>
             </select>
@@ -65,6 +66,8 @@
                             <span class="status-badge status-badge--sm status-badge--pending">En attente</span>
                         {% elseif req.status == 'VALIDATED' %}
                             <span class="status-badge status-badge--sm status-badge--validated">Validée</span>
+                        {% elseif req.status == 'AWAITING_VALIDATION' %}
+                            <span class="status-badge status-badge--sm status-badge--pending">À valider</span>
                         {% elseif req.status == 'COMPLETED' %}
                             <span class="status-badge status-badge--sm status-badge--completed">Terminée</span>
                         {% elseif req.status == 'CANCELLED' %}
@@ -76,8 +79,15 @@
                             <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--enable" title="Valider"><i class="fa-solid fa-check"></i></a>
                             <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">
                                 <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
-                                <button type="submit" class="action-btn action-btn--edit" title="Terminer"><i class="fa-solid fa-flag-checkered"></i></button>
+                                <button type="submit" class="action-btn action-btn--edit" title="{{ req.status == 'AWAITING_VALIDATION' ? 'Valider la fin de mission' : 'Terminer' }}"><i class="fa-solid fa-flag-checkered"></i></button>
                             </form>
+                            {% if req.status == 'AWAITING_VALIDATION' %}
+                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" onsubmit="var r = prompt('Motif du refus (transmis à l\'agent) :'); if (r === null) return false; this.reason.value = r; return true;">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}">
+                                    <input type="hidden" name="reason" value="">
+                                    <button type="submit" class="action-btn action-btn--delete" title="Refuser la fin de mission"><i class="fa-solid fa-rotate-left"></i></button>
+                                </form>
+                            {% endif %}
                             <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Annuler ?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Annuler"><i class="fa-solid fa-xmark"></i></button>

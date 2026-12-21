@@ -19,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class CleaningRequestController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     public function __construct(
         private ActivityLogService $logger,
         private EmailService $emailService,
@@ -197,6 +199,11 @@ class CleaningRequestController extends AbstractController
     public function complete(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
     {
         if ($this->isCsrfTokenValid('complete' . $cleaningRequest->getId(), $request->request->get('_token'))) {
+            if (!in_array($cleaningRequest->getStatus(), [CleaningRequest::STATUS_AWAITING_VALIDATION, CleaningRequest::STATUS_VALIDATED], true)) {
+                $this->addFlash('error', 'Seule une mission validée ou en attente de validation peut être terminée.');
+
+                return $this->redirectToRoute('app_requests');
+            }
             $cleaningRequest->setStatus(CleaningRequest::STATUS_COMPLETED);
             $em->flush();
 
@@ -215,6 +222,11 @@ class CleaningRequestController extends AbstractController
     public function cancel(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
     {
         if ($this->isCsrfTokenValid('cancel' . $cleaningRequest->getId(), $request->request->get('_token'))) {
+            if (CleaningRequest::STATUS_COMPLETED === $cleaningRequest->getStatus()) {
+                $this->addFlash('error', 'Une mission terminée ne peut pas être annulée.');
+
+                return $this->redirectToRoute('app_requests');
+            }
             $cleaningRequest->setStatus(CleaningRequest::STATUS_CANCELLED);
             $em->flush();
 
@@ -225,6 +237,40 @@ class CleaningRequestController extends AbstractController
             $this->logger->log('Demande annulée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
             $this->addFlash('success', 'Demande annulée.');
         }
+        return $this->redirectToRoute('app_requests');
+    }
+
+    /**
+     * Décision 11 : l'administrateur refuse la fin de mission déclarée par
+     * l'agent ; la mission lui revient (statut « validée ») avec le motif.
+     */
+    #[Route('/{id}/reject-completion', name: 'app_request_reject_completion', methods: ['POST'])]
+    public function rejectCompletion(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
+    {
+        $this->denyUnlessCsrf('reject_completion'.$cleaningRequest->getId(), $request);
+
+        if (CleaningRequest::STATUS_AWAITING_VALIDATION !== $cleaningRequest->getStatus()) {
+            $this->addFlash('error', 'Cette mission n\'attend pas de validation.');
+
+            return $this->redirectToRoute('app_requests');
+        }
+
+        $reason = mb_substr(trim((string) $request->request->get('reason', '')), 0, 500);
+        $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
+        $em->flush();
+
+        $label = sprintf('%s — %s', $cleaningRequest->getProperty()->getName(), $cleaningRequest->getScheduledDate()->format('d/m/Y'));
+        if ($agent = $cleaningRequest->getAssignedCleaner()) {
+            $this->notificationService->notify(
+                $agent,
+                \App\Entity\Notification::TYPE_MISSION_REJECTED,
+                sprintf('Mission %s à reprendre%s', $label, '' !== $reason ? ' : '.$reason : '.'),
+                '/cleaner',
+            );
+        }
+        $this->logger->log('Fin de mission refusée', $label.('' !== $reason ? ' — '.$reason : ''));
+        $this->addFlash('success', 'Mission renvoyée à l\'agent.');
+
         return $this->redirectToRoute('app_requests');
     }
 }

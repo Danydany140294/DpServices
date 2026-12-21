@@ -35,6 +35,26 @@ class NotificationService
         return $notification;
     }
 
+    /**
+     * Notifie tous les administrateurs actifs (in-app). Retourne le nombre de notifiés.
+     */
+    public function notifyAdmins(string $type, string $message, ?string $link = null, ?User $except = null): int
+    {
+        $count = 0;
+        foreach ($this->entityManager->getRepository(User::class)->findAll() as $user) {
+            if (!$user->isActive() || !in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+                continue;
+            }
+            if (null !== $except && $user->getId() === $except->getId()) {
+                continue;
+            }
+            $this->notify($user, $type, $message, $link);
+            ++$count;
+        }
+
+        return $count;
+    }
+
     public function notifyMissionAssigned(User $cleaner, CleaningRequest $cleaningRequest, string $calendarUrl): void
     {
         $message = sprintf(
