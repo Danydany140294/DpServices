@@ -39,7 +39,7 @@
 
         {% if devis.status == 'brouillon' %}
             <form method="post" action="{{ path('devis_envoyer', {id: devis.id}) }}"
-                  onsubmit="return confirm('Envoyer le devis à {{ devis.lead.email }} ?')" class="inline-form">
+                  onsubmit="return confirm('Envoyer le devis à {{ devis.lead.email|e('js') }} ?')" class="inline-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('envoyer' ~ devis.id) }}">
                 <button type="submit"
                         class="btn-action btn-action--confirm">

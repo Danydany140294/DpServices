@@ -20,7 +20,9 @@ class LeadEmailService
             ->from('dpservicesud@gmail.com')
             ->to($lead->getEmail())
             ->subject($subject)
-            ->html($body);
+            ->text($body)
+            // Le texte est écrit par un humain ou proposé par l IA : jamais interprété comme du HTML.
+            ->html(nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, "UTF-8")));
 
         $this->mailer->send($email);
     }

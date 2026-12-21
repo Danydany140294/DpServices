@@ -55,7 +55,7 @@
                                     <i class="fa-solid {{ not owner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
                                 </button>
                             </form>
-                            <form method="post" action="{{ path('app_user_delete', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ owner.firstname }} {{ owner.lastname }} ?')">
+                            <form method="post" action="{{ path('app_user_delete', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ owner.firstname|e('js') }} {{ owner.lastname|e('js') }} ?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ owner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>
@@ -115,7 +115,7 @@
                                     <i class="fa-solid {{ not cleaner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
                                 </button>
                             </form>
-                            <form method="post" action="{{ path('app_user_delete', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ cleaner.firstname }} {{ cleaner.lastname }} ?')">
+                            <form method="post" action="{{ path('app_user_delete', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ cleaner.firstname|e('js') }} {{ cleaner.lastname|e('js') }} ?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ cleaner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>

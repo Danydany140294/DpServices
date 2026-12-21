@@ -5,42 +5,46 @@ namespace App\Service;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
+/**
+ * E-mails transactionnels. Toute donnée saisie par un utilisateur (prénom, nom
+ * de logement…) est échappée avant d'être insérée dans le HTML : un nom piégé
+ * ne doit jamais devenir du code dans la boîte mail du destinataire.
+ * L'expéditeur vient de la configuration du mailer (config/packages/mailer.yaml).
+ */
 class EmailService
 {
     public function __construct(
         private MailerInterface $mailer
     ) {}
 
-    public function sendWelcome(string $to, string $firstname, string $password): void
+    private static function e(string $value): string
     {
-        $email = (new Email())
-            ->from('dpservicesud@gmail.com')
-            ->to($to)
-            ->subject('Bienvenue sur DP Services')
-            ->html(
-                '<h1>Bienvenue ' . $firstname . ' !</h1>' .
-                '<p>Votre compte a été créé sur DP Services.</p>' .
-                '<p><strong>Email :</strong> ' . $to . '</p>' .
-                '<p><strong>Mot de passe :</strong> ' . $password . '</p>' .
-                '<p>Connectez-vous sur <a href="http://localhost:8080/login">DP Services</a></p>'
-            );
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
 
-        $this->mailer->send($email);
+    private static function oneLine(string $value): string
+    {
+        return trim(preg_replace('/[\r\n]+/', ' ', $value) ?? '');
     }
 
     public function sendMissionAssigned(string $to, string $firstname, string $property, string $date, string $time): void
     {
         $email = (new Email())
-            ->from('dpservicesud@gmail.com')
             ->to($to)
-            ->subject('Nouvelle mission assignée — ' . $property)
+            ->subject('Nouvelle mission assignée — ' . self::oneLine($property))
+            ->text(
+                "Nouvelle mission, $firstname !\n\n" .
+                "Une nouvelle mission vous a été assignée :\n" .
+                "- Logement : $property\n- Date : $date\n- Heure : $time\n\n" .
+                "Connectez-vous sur DP Services pour voir les détails."
+            )
             ->html(
-                '<h1>Nouvelle mission, ' . $firstname . ' !</h1>' .
+                '<h1>Nouvelle mission, ' . self::e($firstname) . ' !</h1>' .
                 '<p>Une nouvelle mission vous a été assignée :</p>' .
                 '<ul>' .
-                '<li><strong>Logement :</strong> ' . $property . '</li>' .
-                '<li><strong>Date :</strong> ' . $date . '</li>' .
-                '<li><strong>Heure :</strong> ' . $time . '</li>' .
+                '<li><strong>Logement :</strong> ' . self::e($property) . '</li>' .
+                '<li><strong>Date :</strong> ' . self::e($date) . '</li>' .
+                '<li><strong>Heure :</strong> ' . self::e($time) . '</li>' .
                 '</ul>' .
                 '<p>Connectez-vous sur DP Services pour voir les détails.</p>'
             );
@@ -51,35 +55,80 @@ class EmailService
     public function sendMissionCompleted(string $to, string $firstname, string $property, string $date): void
     {
         $email = (new Email())
-            ->from('dpservicesud@gmail.com')
             ->to($to)
-            ->subject('Mission terminée — ' . $property)
+            ->subject('Mission terminée — ' . self::oneLine($property))
+            ->text("Mission terminée !\n\n- Logement : $property\n- Date : $date")
             ->html(
                 '<h1>Mission terminée !</h1>' .
                 '<p>La mission suivante a été marquée comme terminée :</p>' .
                 '<ul>' .
-                '<li><strong>Logement :</strong> ' . $property . '</li>' .
-                '<li><strong>Date :</strong> ' . $date . '</li>' .
+                '<li><strong>Logement :</strong> ' . self::e($property) . '</li>' .
+                '<li><strong>Date :</strong> ' . self::e($date) . '</li>' .
                 '</ul>'
             );
 
         $this->mailer->send($email);
     }
 
-    public function sendDevis(string $to, string $companyName, string $pdfContent, int $devisId): void
-{
-    $email = (new Email())
-        ->from('dpservicesud@gmail.com')
-        ->to($to)
-        ->subject('Votre devis DP Services N°' . $devisId)
-        ->html(
-            '<h1>Bonjour,</h1>' .
-            '<p>Veuillez trouver ci-joint votre devis N°' . $devisId . ' établi par DP Services.</p>' .
-            '<p>N\'hésitez pas à nous contacter pour toute question.</p>' .
-            '<p>Cordialement,<br>L\'équipe DP Services</p>'
-        )
-        ->attach($pdfContent, 'devis-' . $devisId . '.pdf', 'application/pdf');
+    /**
+     * Lien d'activation de compte (décision 7) : aucun mot de passe n'est envoyé.
+     */
+    public function sendActivationLink(string $to, string $firstname, string $url, \DateTimeInterface $expiresAt): void
+    {
+        $limit = $expiresAt->format('d/m/Y à H:i');
+        $email = (new Email())
+            ->to($to)
+            ->subject('Activez votre compte DP Services')
+            ->text(
+                "Bonjour $firstname,\n\n" .
+                "Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, ouvrez ce lien :\n$url\n\n" .
+                "Ce lien ne fonctionne qu'une fois et expire le $limit.\n" .
+                "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."
+            )
+            ->html(
+                '<h1>Bonjour ' . self::e($firstname) . ',</h1>' .
+                '<p>Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, cliquez sur le lien ci-dessous :</p>' .
+                '<p><a href="' . self::e($url) . '">Activer mon compte</a></p>' .
+                '<p>Ce lien ne fonctionne qu\'une fois et expire le ' . self::e($limit) . '.</p>' .
+                '<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.</p>'
+            );
 
-    $this->mailer->send($email);
-}
+        $this->mailer->send($email);
+    }
+
+    public function sendDevis(string $to, string $companyName, string $pdfContent, int $devisId): void
+    {
+        $email = (new Email())
+            ->to($to)
+            ->subject('Votre devis DP Services N°' . $devisId)
+            ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par DP Services.\n\nCordialement,\nL'équipe DP Services")
+            ->html(
+                '<h1>Bonjour,</h1>' .
+                '<p>Veuillez trouver ci-joint votre devis N°' . $devisId . ' établi par DP Services.</p>' .
+                '<p>N\'hésitez pas à nous contacter pour toute question.</p>' .
+                '<p>Cordialement,<br>L\'équipe DP Services</p>'
+            )
+            ->attach($pdfContent, 'devis-' . $devisId . '.pdf', 'application/pdf');
+
+        $this->mailer->send($email);
+    }
+
+    /**
+     * @deprecated remplacé par sendActivationLink() (décision 7). Conservé le temps
+     *             de basculer UserController, puis supprimé.
+     */
+    public function sendWelcome(string $to, string $firstname, string $password): void
+    {
+        $email = (new Email())
+            ->to($to)
+            ->subject('Bienvenue sur DP Services')
+            ->html(
+                '<h1>Bienvenue ' . self::e($firstname) . ' !</h1>' .
+                '<p>Votre compte a été créé sur DP Services.</p>' .
+                '<p><strong>Email :</strong> ' . self::e($to) . '</p>' .
+                '<p><strong>Mot de passe :</strong> ' . self::e($password) . '</p>'
+            );
+
+        $this->mailer->send($email);
+    }
 }
