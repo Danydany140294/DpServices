@@ -107,17 +107,9 @@ class CleaningRequestController extends AbstractController
         $cleaningRequest->setNeedsConfirmation(false);
         $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
 
-        // Remet l'event Google à l'état actuel de la mission (J26)
-        $cleaningRequest->setSyncInProgress(true);
         $em->flush();
-
-        try {
-            $this->googleSyncService->revertGoogleEvent($cleaningRequest);
-        } finally {
-            $cleaningRequest->setSyncInProgress(false);
-            $cleaningRequest->setLastSyncAt(new \DateTime());
-            $em->flush();
-        }
+        // Remet l'événement Google à l'état actuel de la mission.
+        $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
 
         $this->logger->log('Modification Google refusée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
         $this->addFlash('success', 'Modification refusée, Google Agenda remis à jour.');
@@ -138,7 +130,7 @@ class CleaningRequestController extends AbstractController
             $em->persist($cleaningRequest);
             $em->flush();
 
-            $this->googleSyncService->pushCreate($cleaningRequest);
+            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
 
             if ($cleaningRequest->getAssignedCleaner()) {
                 $cleaningRequest->setAssignedAt(new \DateTime());
@@ -169,6 +161,7 @@ class CleaningRequestController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
             $em->flush();
+            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
 
             if ($cleaningRequest->getAssignedCleaner()) {
                 try {
@@ -229,6 +222,7 @@ class CleaningRequestController extends AbstractController
             }
             $cleaningRequest->setStatus(CleaningRequest::STATUS_CANCELLED);
             $em->flush();
+            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
 
             if ($cleaningRequest->getAssignedCleaner()) {
                 $this->notificationService->notifyMissionCancelled($cleaningRequest->getAssignedCleaner(), $cleaningRequest);

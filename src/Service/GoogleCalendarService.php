@@ -163,22 +163,38 @@ class GoogleCalendarService implements CalendarGatewayInterface
         // Pagination complète : au-delà de 250 événements, Google renvoie un
         // nextPageToken. Toute erreur sur une page remonte à l'appelant, qui ne
         // doit alors rien déduire de la liste (elle est incomplète).
+        return self::collectPages(function (?string $pageToken) use ($calendar, $params) {
+            if (null !== $pageToken) {
+                $params['pageToken'] = $pageToken;
+            }
+
+            return $calendar->events->listEvents($this->googleCalendarId, $params);
+        });
+    }
+
+    /**
+     * Parcourt toutes les pages (nextPageToken). Toute erreur sur une page
+     * interrompt et remonte : l'appelant ne reçoit jamais une liste partielle.
+     *
+     * @param callable(?string): \Google\Service\Calendar\Events $fetchPage
+     *
+     * @return GoogleEvent[]
+     */
+    public static function collectPages(callable $fetchPage, int $maxPages = 100): array
+    {
         $items = [];
         $pageToken = null;
         $pages = 0;
         do {
-            if ($pageToken !== null) {
-                $params['pageToken'] = $pageToken;
+            if (++$pages > $maxPages) {
+                throw new \RuntimeException(sprintf('Pagination Google anormale (plus de %d pages) : liste considérée comme incomplète.', $maxPages));
             }
-            $page = $calendar->events->listEvents($this->googleCalendarId, $params);
+            $page = $fetchPage($pageToken);
             foreach ($page->getItems() as $item) {
                 $items[] = $item;
             }
             $pageToken = $page->getNextPageToken();
-            if (++$pages > 100) {
-                throw new \RuntimeException('Pagination Google anormale (plus de 100 pages) : liste considérée comme incomplète.');
-            }
-        } while ($pageToken !== null && $pageToken !== '');
+        } while (null !== $pageToken && '' !== $pageToken);
 
         return $items;
     }
@@ -277,6 +293,14 @@ class GoogleCalendarService implements CalendarGatewayInterface
         $colorId = $this->resolveGoogleColorId($cleaningRequest->getProperty()?->getColor());
         if ($colorId !== null) {
             $event->setColorId($colorId);
+        }
+
+        // Identifiant de la mission caché dans l'événement : permet de reconnaître
+        // un événement créé par l'application même si son id n'a pas été enregistré.
+        if (null !== $cleaningRequest->getId()) {
+            $extended = new \Google\Service\Calendar\EventExtendedProperties();
+            $extended->setPrivate(['dpServicesMissionId' => (string) $cleaningRequest->getId()]);
+            $event->setExtendedProperties($extended);
         }
 
         $eventStart = new EventDateTime();

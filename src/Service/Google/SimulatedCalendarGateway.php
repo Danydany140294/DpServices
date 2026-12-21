@@ -19,6 +19,9 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
     private array $writes = [];
     private ?\Throwable $listFailure = null;
     private ?\Throwable $writeFailure = null;
+    private ?\Throwable $getFailure = null;
+    /** @var array<string, true> événements qui existent mais n'apparaissent pas dans la liste */
+    private array $hidden = [];
     private int $sequence = 0;
 
     public function listEvents(?\DateTimeInterface $timeMin = null, ?\DateTimeInterface $timeMax = null): array
@@ -27,13 +30,13 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
             throw $this->listFailure;
         }
 
-        return array_values($this->events);
+        return array_values(array_filter($this->events, fn (GoogleEvent $e) => !isset($this->hidden[$e->getId()])));
     }
 
     public function getEvent(string $googleEventId): ?GoogleEvent
     {
-        if ($this->listFailure !== null) {
-            throw $this->listFailure;
+        if ($this->getFailure !== null) {
+            throw $this->getFailure;
         }
 
         return $this->events[$googleEventId] ?? null;
@@ -93,6 +96,19 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
         $this->listFailure = $e;
     }
 
+    /** Simule une liste incomplète : ces événements existent mais ne sont pas listés. */
+    public function hideFromListing(string ...$ids): void
+    {
+        foreach ($ids as $id) {
+            $this->hidden[$id] = true;
+        }
+    }
+
+    public function failGetEventWith(?\Throwable $e): void
+    {
+        $this->getFailure = $e;
+    }
+
     public function failWritesWith(?\Throwable $e): void
     {
         $this->writeFailure = $e;
@@ -110,6 +126,8 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
         $this->writes = [];
         $this->listFailure = null;
         $this->writeFailure = null;
+        $this->getFailure = null;
+        $this->hidden = [];
     }
 
     private function failIfNeeded(): void

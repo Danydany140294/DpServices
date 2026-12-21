@@ -2,7 +2,10 @@
 
 namespace App\Controller;
 
+use App\Repository\CleaningRequestRepository;
+use App\Repository\GoogleUnmatchedEventRepository;
 use App\Repository\SyncLogRepository;
+use App\Service\GoogleSyncService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -13,7 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SyncStatusController extends AbstractController
 {
     #[Route('', name: 'app_sync_status')]
-    public function index(SyncLogRepository $syncLogRepository): Response
+    public function index(SyncLogRepository $syncLogRepository, GoogleUnmatchedEventRepository $unmatched, CleaningRequestRepository $missions): Response
     {
         $lastSuccessful = $syncLogRepository->findLastSuccessful();
         $errorsLast24h = $syncLogRepository->countErrorsSince(new \DateTime('-24 hours'));
@@ -23,6 +26,8 @@ class SyncStatusController extends AbstractController
             'lastSuccessful' => $lastSuccessful,
             'errorsLast24h' => $errorsLast24h,
             'recentLogs' => $recentLogs,
+            'unmatched' => $unmatched->findForDiagnostic(),
+            'pendingPushes' => $missions->findBy(['syncStatus' => GoogleSyncService::SYNC_ERROR], ['scheduledDate' => 'ASC'], 100),
         ]);
     }
 }

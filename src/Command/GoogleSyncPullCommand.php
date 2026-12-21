@@ -30,8 +30,8 @@ class GoogleSyncPullCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Date de début (Y-m-d), active la détection de suppression (J34)')
-            ->addOption('to', null, InputOption::VALUE_REQUIRED, 'Date de fin (Y-m-d), active la détection de suppression (J34)');
+            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Date de début (Y-m-d), par défaut hier')
+            ->addOption('to', null, InputOption::VALUE_REQUIRED, 'Date de fin (Y-m-d), par défaut sans limite');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -62,6 +62,12 @@ class GoogleSyncPullCommand extends Command
             return Command::FAILURE;
         }
 
+        if ($stats['locked']) {
+            $io->note('Une synchronisation est déjà en cours : passage ignoré.');
+
+            return Command::SUCCESS;
+        }
+
         if ($stats['errors'] > 0) {
             $io->warning(sprintf(
                 'Synchronisation terminée avec %d erreur(s) ponctuelle(s) sur des événements individuels. Voir le journal de synchronisation pour le détail.',
@@ -72,8 +78,8 @@ class GoogleSyncPullCommand extends Command
         }
 
         $io->table(
-            ['Missions créées', 'Événements ignorés (déjà connus)', 'Missions supprimées', 'Erreurs'],
-            [[$stats['created'], $stats['skipped'], $stats['deleted'] ?? 0, $stats['errors']]]
+            ['Créées', 'Mises à jour depuis Google', 'Annulées (supprimées dans Google)', 'Non associées', 'Inchangées', 'Renvois vers Google', 'Erreurs'],
+            [[$stats['created'], $stats['updated'], $stats['cancelled'], $stats['unmatched'], $stats['skipped'], $stats['retried'], $stats['errors']]]
         );
 
         return Command::SUCCESS;

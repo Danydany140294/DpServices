@@ -75,6 +75,10 @@ class CleaningRequest
     #[ORM\Column(length: 30, nullable: true)]
     private ?string $syncStatus = null;
 
+    /** Dernière modification faite dans l'application (sert à départager un conflit avec Google). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $localChangedAt = null;
+
     #[ORM\Column(options: ['default' => false])]
     private bool $needsConfirmation = false;
 
@@ -234,6 +238,18 @@ class CleaningRequest
     public function getSyncStatus(): ?string
     {
         return $this->syncStatus;
+    }
+
+    public function getLocalChangedAt(): ?\DateTimeImmutable
+    {
+        return $this->localChangedAt;
+    }
+
+    public function setLocalChangedAt(?\DateTimeImmutable $localChangedAt): static
+    {
+        $this->localChangedAt = $localChangedAt;
+
+        return $this;
     }
 
     public function setSyncStatus(?string $syncStatus): static

@@ -23,6 +23,7 @@ class OwnerRequestController extends AbstractController
         private ActivityLogService $logger,
         private NotificationService $notificationService,
         private UserRepository $userRepository,
+        private \App\Service\GoogleSyncService $googleSync,
     ) {
     }
 
@@ -48,6 +49,7 @@ class OwnerRequestController extends AbstractController
 
             $em->persist($cleaningRequest);
             $em->flush();
+            $this->googleSync->syncMissionToGoogle($cleaningRequest);
 
             $this->logger->log(
                 'Demande créée (propriétaire)',
@@ -97,6 +99,7 @@ class OwnerRequestController extends AbstractController
             }
 
             $em->flush();
+            $this->googleSync->syncMissionToGoogle($cleaningRequest);
 
             $this->logger->log(
                 'Demande modifiée (propriétaire)',
@@ -129,6 +132,7 @@ class OwnerRequestController extends AbstractController
 
         $cleaningRequest->setStatus(CleaningRequest::STATUS_CANCELLED);
         $em->flush();
+        $this->googleSync->syncMissionToGoogle($cleaningRequest);
 
         $user = $this->getUser();
 

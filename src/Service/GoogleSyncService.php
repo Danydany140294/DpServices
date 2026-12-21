@@ -4,426 +4,513 @@ namespace App\Service;
 
 use App\Entity\CleaningRequest;
 use App\Entity\CleaningService;
-use App\Entity\Property;
+use App\Entity\GoogleUnmatchedEvent;
+use App\Entity\Notification;
 use App\Entity\SyncLog;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\CleaningServiceRepository;
-use App\Repository\PropertyRepository;
+use App\Repository\GoogleUnmatchedEventRepository;
+use App\Service\Google\CalendarGatewayInterface;
+use App\Service\Google\GoogleEventTime;
+use App\Service\Google\PropertyMatcher;
 use Doctrine\ORM\EntityManagerInterface;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Service de synchronisation Google Calendar -> Symfony (sens "pull").
+ * Synchronisation bidirectionnelle Google Agenda <-> missions.
  *
- * Transforme les événements Google Agenda en missions CleaningRequest,
- * avec détection des doublons (via googleEventId) et affectation automatique
- * du salarié selon le secteur géographique du bien.
+ * Application -> Google (décision 3) : création, validation, déplacement (date
+ * ET heure) et annulation sont envoyés à Google par syncMissionToGoogle(). En
+ * cas d'échec (Google indisponible, délai dépassé), la mission est marquée
+ * « error » et renvoyée au passage suivant de la synchronisation.
  *
- * Règle V3 : Google Agenda n'est jamais la source de vérité. Cette méthode
- * ne fait que CRÉER de nouvelles missions à partir de nouveaux événements.
- *
- * J37 : si un salarié est affecté automatiquement, il est notifié (in-app +
- * SMS) exactement comme pour une création manuelle côté admin.
+ * Google -> application :
+ *  - un déplacement fait dans Google est appliqué directement, sans validation ;
+ *    l'admin est notifié avec l'ancienne et la nouvelle valeur, l'agent aussi,
+ *    et c'est journalisé (SyncLog) ;
+ *  - si les deux côtés ont changé, la modification la plus récente l'emporte ;
+ *  - une mission terminée ou en attente de validation n'est jamais modifiée ;
+ *  - un événement supprimé dans Google (statut « cancelled ») annule la mission,
+ *    qui n'est jamais supprimée ; l'admin est notifié (décision 4). L'absence
+ *    d'un événement dans une liste n'est PAS une suppression : seul Google qui
+ *    confirme (statut cancelled, ou 404/410 sur l'événement lui-même) compte ;
+ *  - un nouvel événement ne devient une mission que si son logement est
+ *    identifié sans ambiguïté (décision 12) ; sinon il est « non associé ».
  */
 class GoogleSyncService
 {
-    private const DEFAULT_SERVICE_NAME = 'Ménage Standard  T1/T2';
+    public const DEFAULT_SERVICE_NAME = 'Ménage Standard  T1/T2';
+    public const SYNC_OK = 'synced';
+    public const SYNC_ERROR = 'error';
+
+    /** Nombre maximal de vérifications individuelles d'événements absents de la liste. */
+    private const MAX_INDIVIDUAL_CHECKS = 50;
+    private const MAX_RETRIES_PER_RUN = 50;
+    private const LOCK_KEY = 727001;
 
     public function __construct(
-        private readonly \App\Service\Google\CalendarGatewayInterface $googleCalendarService,
+        private readonly CalendarGatewayInterface $googleCalendarService,
         private readonly SectorAssignmentService $sectorAssignmentService,
         private readonly CleaningRequestRepository $cleaningRequestRepository,
-        private readonly PropertyRepository $propertyRepository,
         private readonly CleaningServiceRepository $cleaningServiceRepository,
+        private readonly GoogleUnmatchedEventRepository $unmatchedRepository,
+        private readonly PropertyMatcher $propertyMatcher,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
         private readonly NotificationService $notificationService,
-        private readonly \Symfony\Component\Routing\Generator\UrlGeneratorInterface $urlGenerator,
-        private readonly \App\Repository\UserRepository $userRepository,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
+
+    // ------------------------------------------------------------------
+    //  Application -> Google
+    // ------------------------------------------------------------------
+
+    /**
+     * À appeler après toute création / validation / modification d'horaire /
+     * annulation faite dans l'application. Ne lève jamais d'exception.
+     */
+    public function syncMissionToGoogle(CleaningRequest $mission): bool
+    {
+        $mission->setLocalChangedAt(new \DateTimeImmutable());
+
+        return $this->pushMission($mission);
+    }
+
+    private function pushMission(CleaningRequest $mission): bool
+    {
+        $eventId = $mission->getGoogleEventId();
+        try {
+            if (CleaningRequest::STATUS_CANCELLED === $mission->getStatus()) {
+                if (empty($eventId)) {
+                    $mission->setSyncStatus(self::SYNC_OK);
+                } else {
+                    $this->googleCalendarService->deleteGoogleEvent($eventId);
+                    $this->markSynced($mission);
+                    $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_APP, sprintf('Mission #%d annulée dans l\'application : événement Google supprimé', $mission->getId()));
+                }
+            } elseif (empty($eventId)) {
+                if (null === $mission->getId()) {
+                    $this->entityManager->persist($mission);
+                    $this->entityManager->flush();
+                }
+                $mission->setGoogleEventId($this->googleCalendarService->createGoogleEvent($mission));
+                $mission->setSyncSource(SyncLog::SOURCE_APP);
+                $this->markSynced($mission);
+                $this->log($mission, SyncLog::ACTION_CREATE, SyncLog::SOURCE_APP, sprintf('Événement Google créé pour la mission #%d', $mission->getId()));
+            } else {
+                $this->googleCalendarService->updateGoogleEvent($mission);
+                $this->markSynced($mission);
+                $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_APP, sprintf('Événement Google mis à jour pour la mission #%d (%s)', $mission->getId(), GoogleEventTime::format(GoogleEventTime::missionStart($mission))));
+            }
+            $ok = true;
+        } catch (\Throwable $e) {
+            $mission->setSyncStatus(self::SYNC_ERROR);
+            $this->log($mission, SyncLog::ACTION_ERROR, SyncLog::SOURCE_APP, sprintf('Envoi vers Google impossible pour la mission #%d (nouvel essai au prochain passage) : %s', $mission->getId(), mb_substr($e->getMessage(), 0, 300)));
+            $this->logger->warning('GoogleSyncService: envoi vers Google en échec', ['mission' => $mission->getId(), 'exception' => $e->getMessage()]);
+            $ok = false;
+        }
+        $this->entityManager->flush();
+
+        return $ok;
+    }
+
+    /** Compatibilité avec les anciens appels. */
+    public function pushCreate(CleaningRequest $mission): void
+    {
+        $this->syncMissionToGoogle($mission);
+    }
+
+    public function revertGoogleEvent(CleaningRequest $mission): void
+    {
+        $this->syncMissionToGoogle($mission);
+    }
+
+    // ------------------------------------------------------------------
+    //  Google -> application
+    // ------------------------------------------------------------------
+
+    /**
+     * @return array{created: int, updated: int, cancelled: int, unmatched: int, skipped: int, retried: int, errors: int, locked: bool}
+     */
     public function pullFromGoogle(?\DateTimeInterface $timeMin = null, ?\DateTimeInterface $timeMax = null): array
     {
-        $stats = ['created' => 0, 'skipped' => 0, 'errors' => 0, 'deleted' => 0];
+        $stats = ['created' => 0, 'updated' => 0, 'cancelled' => 0, 'unmatched' => 0, 'skipped' => 0, 'retried' => 0, 'errors' => 0, 'locked' => false];
 
-        $defaultService = $this->cleaningServiceRepository->findOneBy(['name' => self::DEFAULT_SERVICE_NAME]);
-if ($defaultService === null) {
-    throw new \RuntimeException(sprintf(
-        'CleaningService par défaut ("%s") introuvable en base. Créez-le via la page Prestations avant de lancer la sync.',
-        self::DEFAULT_SERVICE_NAME
-    ));
-}
+        if (!$this->acquireLock()) {
+            $stats['locked'] = true;
+            $this->logger->info('GoogleSyncService: synchronisation déjà en cours, passage ignoré');
 
-        $events = $this->googleCalendarService->listEvents($timeMin, $timeMax);
+            return $stats;
+        }
 
-        $seenGoogleEventIds = [];
-
-        foreach ($events as $event) {
-            $seenGoogleEventIds[] = $event->getId();
-
-            try {
-                $result = $this->processEvent($event, $defaultService);
-
-                if ($result === null) {
-                    ++$stats['skipped'];
-                } else {
-                    ++$stats['created'];
-                }
-            } catch (\Throwable $e) {
-                ++$stats['errors'];
-                $this->logSyncAction(
-                    null,
-                    SyncLog::ACTION_ERROR,
-                    SyncLog::SOURCE_GOOGLE,
-                    sprintf('Erreur lors du traitement de l\'event %s : %s', $event->getId(), $e->getMessage())
-                );
-                $this->logger->error('GoogleSyncService: erreur de traitement event', [
-                    'google_event_id' => $event->getId(),
-                    'exception' => $e->getMessage(),
-                ]);
+        try {
+            $defaultService = $this->cleaningServiceRepository->findOneBy(['name' => self::DEFAULT_SERVICE_NAME]);
+            if (null === $defaultService) {
+                throw new \RuntimeException(sprintf('Prestation par défaut « %s » introuvable : créez-la dans Prestations avant de lancer la synchronisation.', self::DEFAULT_SERVICE_NAME));
             }
-        }
 
-        if ($timeMin !== null && $timeMax !== null) {
-            $stats['deleted'] = $this->detectAndDeleteRemovedEvents($timeMin, $timeMax, $seenGoogleEventIds);
-        }
+            $timeMin ??= new \DateTimeImmutable('-1 day');
+            // Une erreur ici (réseau, délai, quota, page manquante) remonte AVANT
+            // toute modification : une liste incomplète ne doit rien déclencher.
+            $events = $this->googleCalendarService->listEvents($timeMin, $timeMax);
 
-        $this->entityManager->flush();
+            $seen = [];
+            foreach ($events as $event) {
+                $seen[(string) $event->getId()] = true;
+                try {
+                    $this->processEvent($event, $defaultService, $stats);
+                } catch (\Throwable $e) {
+                    ++$stats['errors'];
+                    $this->log(null, SyncLog::ACTION_ERROR, SyncLog::SOURCE_GOOGLE, sprintf('Événement %s non traité : %s', $event->getId(), mb_substr($e->getMessage(), 0, 300)));
+                    $this->logger->error('GoogleSyncService: erreur de traitement', ['google_event_id' => $event->getId(), 'exception' => $e->getMessage()]);
+                }
+                $this->entityManager->flush();
+            }
+
+            $this->checkMissingKnownMissions($timeMin, $timeMax, $seen, $stats);
+            $this->retryFailedPushes($stats);
+            $this->entityManager->flush();
+        } finally {
+            $this->releaseLock();
+        }
 
         return $stats;
     }
 
-    private function processEvent(GoogleEvent $event, CleaningService $defaultService): ?CleaningRequest
+    /**
+     * @param array<string, int|bool> $stats
+     */
+    private function processEvent(GoogleEvent $event, CleaningService $defaultService, array &$stats): void
     {
-        $googleEventId = $event->getId();
+        $eventId = (string) $event->getId();
+        $mission = $this->cleaningRequestRepository->findOneBy(['googleEventId' => $eventId]);
 
-        $existing = $this->cleaningRequestRepository->findOneBy(['googleEventId' => $googleEventId]);
-
-        if ($existing !== null) {
-            $this->detectExternalModification($existing, $event);
-            return null;
-        }
-
-        $cleaningRequest = $this->googleEventToMission($event, $defaultService);
-
-        if ($cleaningRequest === null) {
-            $this->logSyncAction(
-                null,
-                SyncLog::ACTION_ERROR,
-                SyncLog::SOURCE_GOOGLE,
-                sprintf('Event "%s" (%s) ignoré : aucun secteur/bien correspondant trouvé', $event->getSummary(), $googleEventId)
-            );
-
-            return null;
-        }
-
-        $this->entityManager->persist($cleaningRequest);
-        $this->logSyncAction($cleaningRequest, SyncLog::ACTION_CREATE, SyncLog::SOURCE_GOOGLE, sprintf(
-            'Mission créée depuis l\'event Google "%s" (%s)',
-            $event->getSummary(),
-            $googleEventId
-        ));
-
-        // J37 : notifier le salarié (in-app + SMS) si une affectation automatique a eu lieu.
-        if ($cleaningRequest->getAssignedCleaner() !== null) {
-            $this->notificationService->notifyMissionAssigned(
-                $cleaningRequest->getAssignedCleaner(),
-                $cleaningRequest,
-                $this->urlGenerator->generate('app_calendar')
-            );
-        }
-
-        return $cleaningRequest;
-    }
-
-    private function detectExternalModification(CleaningRequest $cleaningRequest, GoogleEvent $event): void
-    {
-        if ($cleaningRequest->isSyncInProgress()) {
-            return;
-        }
-
-        $googleUpdated = $event->getUpdated();
-        $lastSyncAt = $cleaningRequest->getLastSyncAt();
-
-        if ($googleUpdated !== null && $lastSyncAt !== null) {
-            $googleUpdatedAt = new \DateTime($googleUpdated);
-            if ($googleUpdatedAt <= $lastSyncAt) {
-                return;
+        if (null === $mission) {
+            $mission = $this->findMissionByPrivateTag($event);
+            if (null !== $mission) {
+                $mission->setGoogleEventId($eventId);
             }
         }
 
-        if ($cleaningRequest->isNeedsConfirmation()) {
+        if ('cancelled' === $event->getStatus()) {
+            $this->removeUnmatched($eventId);
+            if (null !== $mission && $this->handleCancellation($mission)) {
+                ++$stats['cancelled'];
+            } else {
+                ++$stats['skipped'];
+            }
+
             return;
         }
 
-        $start = $event->getStart();
-        $startDateTime = $start->getDateTime() ?? $start->getDate();
+        if (null !== $mission) {
+            $this->removeUnmatched($eventId);
+            if ($this->reconcile($mission, $event)) {
+                ++$stats['updated'];
+            } else {
+                ++$stats['skipped'];
+            }
 
-        if ($startDateTime === null) {
             return;
         }
 
-        $newDateTime = new \DateTime($startDateTime);
+        $start = GoogleEventTime::startInParis($event);
+        if (null === $start) {
+            $this->recordUnmatched($event, null, 'Événement « journée entière » ou sans heure : non transformé en mission');
+            ++$stats['unmatched'];
 
-        $sameDate = $cleaningRequest->getScheduledDate()?->format('Y-m-d') === $newDateTime->format('Y-m-d');
-        $sameTime = $cleaningRequest->getScheduledTime()?->format('H:i') === $newDateTime->format('H:i');
-        $sameComment = ($cleaningRequest->getComment() ?? '') === ($event->getDescription() ?? '');
-
-        if ($sameDate && $sameTime && $sameComment) {
             return;
         }
 
-        $cleaningRequest->setPendingScheduledDate(clone $newDateTime);
-        $cleaningRequest->setPendingScheduledTime(clone $newDateTime);
-        $cleaningRequest->setPendingComment($event->getDescription());
-        $cleaningRequest->setNeedsConfirmation(true);
-        $cleaningRequest->setStatus('pending_modification');
+        $match = $this->propertyMatcher->match((string) $event->getSummary());
+        if (null === $match['property']) {
+            $this->recordUnmatched($event, $start, $match['reason']);
+            ++$stats['unmatched'];
 
-        $this->logSyncAction(
-            $cleaningRequest,
-            SyncLog::ACTION_UPDATE,
-            SyncLog::SOURCE_GOOGLE,
-            sprintf(
-                'Modification détectée hors admin pour la mission #%d (event "%s") : en attente de confirmation',
-                $cleaningRequest->getId(),
-                $event->getSummary()
-            )
-        );
+            return;
+        }
 
-        $this->notifyAdmins($cleaningRequest);
+        $mission = new CleaningRequest();
+        $mission->setProperty($match['property']);
+        $mission->setService($defaultService);
+        $mission->setScheduledDate(new \DateTime($start->format('Y-m-d')));
+        $mission->setScheduledTime(new \DateTime($start->format('H:i:s')));
+        $mission->setComment($event->getDescription());
+        $mission->setStatus(CleaningRequest::STATUS_PENDING);
+        $mission->setGoogleEventId($eventId);
+        $mission->setSyncSource(SyncLog::SOURCE_GOOGLE);
+        $this->markSynced($mission);
+
+        $cleaner = $this->sectorAssignmentService->findCleanerForProperty($match['property']);
+        if (null !== $cleaner && $cleaner->isActive()) {
+            $mission->setAssignedCleaner($cleaner);
+            $mission->setAssignedAt(new \DateTime());
+        }
+
+        $this->entityManager->persist($mission);
+        $this->removeUnmatched($eventId);
+        $this->log($mission, SyncLog::ACTION_CREATE, SyncLog::SOURCE_GOOGLE, sprintf('Mission créée depuis l\'événement « %s » (%s, %s)', $event->getSummary(), $match['reason'], $start->format('d/m/Y H:i')));
+
+        if (null !== $mission->getAssignedCleaner()) {
+            $this->entityManager->flush();
+            $this->notificationService->notifyMissionAssigned($mission->getAssignedCleaner(), $mission, $this->urlGenerator->generate('app_calendar'));
+        }
+        ++$stats['created'];
     }
 
     /**
-     * Notifie tous les administrateurs qu'une modification Google attend
-     * leur confirmation (J38).
+     * Rapproche une mission connue de son événement Google. Retourne vrai si la
+     * mission a été modifiée par Google.
      */
-    private function notifyAdmins(CleaningRequest $cleaningRequest): void
+    private function reconcile(CleaningRequest $mission, GoogleEvent $event): bool
     {
-        $admins = $this->userRepository->findByRole('ROLE_ADMIN');
+        $googleStart = GoogleEventTime::startInParis($event);
+        $appStart = GoogleEventTime::missionStart($mission);
+        $googleUpdated = GoogleEventTime::updatedAt($event);
+        $pendingLocal = self::SYNC_ERROR === $mission->getSyncStatus();
 
-        foreach ($admins as $admin) {
-            $this->notificationService->notify(
-                $admin,
-                \App\Entity\Notification::TYPE_MODIFICATION_PENDING,
-                sprintf(
-                    'Modification Google en attente : %s (mission #%d)',
-                    $cleaningRequest->getProperty()->getName(),
-                    $cleaningRequest->getId()
-                ),
-                $this->urlGenerator->generate('app_requests_pending')
-            );
+        // Mission annulée dans l'app dont la suppression n'a pas encore pu partir.
+        if (CleaningRequest::STATUS_CANCELLED === $mission->getStatus()) {
+            if ($pendingLocal) {
+                $this->pushMission($mission);
+            }
+
+            return false;
         }
+
+        if (null === $googleStart || (null !== $appStart && $googleStart->format('Y-m-d H:i') === $appStart->format('Y-m-d H:i'))) {
+            if ($pendingLocal) {
+                $this->pushMission($mission); // statut, commentaire… restés en attente
+            } elseif (self::SYNC_OK !== $mission->getSyncStatus()) {
+                $this->markSynced($mission);
+            }
+
+            return false;
+        }
+
+        // Horaires différents : qui a raison ?
+        $googleIsNewer = $this->googleIsNewer($mission, $googleUpdated, $pendingLocal);
+
+        if (in_array($mission->getStatus(), [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
+            if ($googleIsNewer) {
+                $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_GOOGLE, sprintf('Déplacement Google ignoré pour la mission #%d (terminée ou en attente de validation) : %s → %s', $mission->getId(), GoogleEventTime::format($appStart), GoogleEventTime::format($googleStart)));
+                $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, sprintf('Google : %s déplacé au %s, mais la mission est terminée ou en attente de validation : elle n\'a pas été modifiée.', $mission->getProperty()->getName(), GoogleEventTime::format($googleStart)), '/admin/requests');
+                $mission->setLastSyncAt(new \DateTime());
+            }
+
+            return false;
+        }
+
+        if (!$googleIsNewer) {
+            // L'application a la modification la plus récente : on la renvoie à Google.
+            $this->pushMission($mission);
+
+            return false;
+        }
+
+        // Google l'emporte : application directe (décision 3).
+        $mission->setScheduledDate(new \DateTime($googleStart->format('Y-m-d')));
+        $mission->setScheduledTime(new \DateTime($googleStart->format('H:i:s')));
+        if ($mission->isNeedsConfirmation() || CleaningRequest::STATUS_PENDING_MODIFICATION === $mission->getStatus()) {
+            $mission->setNeedsConfirmation(false);
+            $mission->setPendingScheduledDate(null);
+            $mission->setPendingScheduledTime(null);
+            $mission->setPendingComment(null);
+            if (CleaningRequest::STATUS_PENDING_MODIFICATION === $mission->getStatus()) {
+                $mission->setStatus(CleaningRequest::STATUS_VALIDATED);
+            }
+        }
+        $this->markSynced($mission);
+
+        $change = sprintf('%s : %s → %s', $mission->getProperty()->getName(), GoogleEventTime::format($appStart), GoogleEventTime::format($googleStart));
+        $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_GOOGLE, sprintf('Mission #%d déplacée dans Google et mise à jour : %s', $mission->getId(), $change));
+        $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, 'Modifié dans Google Agenda — '.$change, '/admin/requests');
+        if (null !== ($agent = $mission->getAssignedCleaner()) && $agent->isActive()) {
+            $this->notificationService->notify($agent, Notification::TYPE_GOOGLE_CHANGE, 'Mission déplacée — '.$change, '/cleaner');
+        }
+
+        return true;
     }
 
-    public function googleEventToMission(GoogleEvent $event, CleaningService $defaultService): ?CleaningRequest
+    private function googleIsNewer(CleaningRequest $mission, ?\DateTimeImmutable $googleUpdated, bool $pendingLocal): bool
     {
-        $property = $this->matchProperty($event);
-
-        if ($property === null) {
-            return null;
+        if (null === $googleUpdated) {
+            return !$pendingLocal;
         }
+        if ($pendingLocal) {
+            $local = $mission->getLocalChangedAt();
 
-        $start = $event->getStart();
-        $startDateTime = $start->getDateTime() ?? $start->getDate();
-
-        if ($startDateTime === null) {
-            return null;
+            return null === $local || $googleUpdated > $local;
         }
+        $lastSync = $mission->getLastSyncAt();
 
-        $dateTime = new \DateTime($startDateTime);
-
-        $cleaningRequest = new CleaningRequest();
-        $cleaningRequest->setProperty($property);
-        $cleaningRequest->setService($defaultService);
-        $cleaningRequest->setScheduledDate((clone $dateTime));
-        $cleaningRequest->setScheduledTime((clone $dateTime));
-        $cleaningRequest->setComment($event->getDescription());
-        $cleaningRequest->setStatus('PENDING');
-        $cleaningRequest->setGoogleEventId($event->getId());
-        $cleaningRequest->setSyncSource(SyncLog::SOURCE_GOOGLE);
-        $cleaningRequest->setSyncStatus('synced');
-        $cleaningRequest->setLastSyncAt(new \DateTime());
-
-        $cleaner = $this->sectorAssignmentService->findCleanerForProperty($property);
-        if ($cleaner !== null) {
-            $cleaningRequest->setAssignedCleaner($cleaner);
-            $cleaningRequest->setAssignedAt(new \DateTime());
-        }
-
-        return $cleaningRequest;
+        return null === $lastSync || $googleUpdated > \DateTimeImmutable::createFromMutable($lastSync);
     }
 
-    public function pushCreate(CleaningRequest $cleaningRequest): void
+    /**
+     * Décision 4 : événement supprimé dans Google → mission annulée (jamais supprimée).
+     */
+    private function handleCancellation(CleaningRequest $mission): bool
     {
-        try {
-            $googleEventId = $this->googleCalendarService->createGoogleEvent($cleaningRequest);
+        if (CleaningRequest::STATUS_CANCELLED === $mission->getStatus()) {
+            if (self::SYNC_OK !== $mission->getSyncStatus()) {
+                $this->markSynced($mission);
+            }
 
-            $cleaningRequest->setGoogleEventId($googleEventId);
-            $cleaningRequest->setSyncSource(SyncLog::SOURCE_APP);
-            $cleaningRequest->setSyncStatus('synced');
-            $cleaningRequest->setLastSyncAt(new \DateTime());
-
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_CREATE,
-                SyncLog::SOURCE_APP,
-                sprintf('Event Google créé depuis l\'admin pour la mission #%d', $cleaningRequest->getId())
-            );
-        } catch (\Throwable $e) {
-            $cleaningRequest->setSyncStatus('error');
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_ERROR,
-                SyncLog::SOURCE_APP,
-                sprintf('Échec création event Google pour mission #%d : %s', $cleaningRequest->getId(), $e->getMessage())
-            );
-            $this->logger->error('GoogleSyncService::pushCreate a échoué', ['exception' => $e->getMessage()]);
+            return false;
         }
 
-        $this->entityManager->flush();
+        if (in_array($mission->getStatus(), [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
+            if (null === $mission->getLastSyncAt() || $mission->getLastSyncAt() < new \DateTime('-1 hour')) {
+                $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_GOOGLE, sprintf('Événement supprimé dans Google, mission #%d conservée (terminée ou en attente de validation)', $mission->getId()));
+                $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, sprintf('Google : l\'événement de %s du %s a été supprimé, mais la mission est terminée ou en attente de validation : elle est conservée.', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission))), '/admin/requests');
+                $mission->setLastSyncAt(new \DateTime());
+            }
+
+            return false;
+        }
+
+        $mission->setStatus(CleaningRequest::STATUS_CANCELLED);
+        $mission->setNeedsConfirmation(false);
+        $this->markSynced($mission);
+        $label = sprintf('%s du %s', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission)));
+        $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_GOOGLE, sprintf('Événement supprimé dans Google : mission #%d annulée (%s)', $mission->getId(), $label));
+        $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, 'Supprimé dans Google Agenda — mission annulée : '.$label, '/admin/requests');
+        if (null !== ($agent = $mission->getAssignedCleaner()) && $agent->isActive()) {
+            $this->notificationService->notifyMissionCancelled($agent, $mission);
+        }
+
+        return true;
     }
 
-    public function pushUpdate(CleaningRequest $cleaningRequest): void
+    /**
+     * Missions connues absentes de la liste : on interroge Google événement par
+     * événement. Seule une réponse explicite (introuvable, ou « cancelled »)
+     * vaut suppression ; une erreur ne change rien.
+     *
+     * @param array<string, true>     $seen
+     * @param array<string, int|bool> $stats
+     */
+    private function checkMissingKnownMissions(\DateTimeInterface $timeMin, ?\DateTimeInterface $timeMax, array $seen, array &$stats): void
     {
-        if (empty($cleaningRequest->getGoogleEventId())) {
-            $this->pushCreate($cleaningRequest);
-            return;
+        $qb = $this->cleaningRequestRepository->createQueryBuilder('cr')
+            ->where('cr.googleEventId IS NOT NULL')
+            ->andWhere('cr.status NOT IN (:closed)')
+            ->andWhere('cr.scheduledDate >= :from')
+            ->setParameter('closed', [CleaningRequest::STATUS_CANCELLED, CleaningRequest::STATUS_COMPLETED])
+            ->setParameter('from', new \DateTime($timeMin->format('Y-m-d')))
+            ->orderBy('cr.scheduledDate', 'ASC');
+        if (null !== $timeMax) {
+            $qb->andWhere('cr.scheduledDate <= :to')->setParameter('to', new \DateTime($timeMax->format('Y-m-d')));
         }
 
-        try {
-            $this->googleCalendarService->updateGoogleEvent($cleaningRequest);
-
-            $cleaningRequest->setSyncStatus('synced');
-            $cleaningRequest->setLastSyncAt(new \DateTime());
-
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_UPDATE,
-                SyncLog::SOURCE_APP,
-                sprintf('Event Google mis à jour depuis l\'admin pour la mission #%d', $cleaningRequest->getId())
-            );
-        } catch (\Throwable $e) {
-            $cleaningRequest->setSyncStatus('error');
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_ERROR,
-                SyncLog::SOURCE_APP,
-                sprintf('Échec mise à jour event Google pour mission #%d : %s', $cleaningRequest->getId(), $e->getMessage())
-            );
-            $this->logger->error('GoogleSyncService::pushUpdate a échoué', ['exception' => $e->getMessage()]);
-            throw $e;
-        } finally {
+        $checked = 0;
+        foreach ($qb->getQuery()->getResult() as $mission) {
+            if (isset($seen[(string) $mission->getGoogleEventId()])) {
+                continue;
+            }
+            if (++$checked > self::MAX_INDIVIDUAL_CHECKS) {
+                break;
+            }
+            try {
+                $event = $this->googleCalendarService->getEvent((string) $mission->getGoogleEventId());
+            } catch (\Throwable $e) {
+                ++$stats['errors'];
+                $this->log($mission, SyncLog::ACTION_ERROR, SyncLog::SOURCE_GOOGLE, sprintf('Vérification de l\'événement de la mission #%d impossible (aucune modification) : %s', $mission->getId(), mb_substr($e->getMessage(), 0, 300)));
+                continue;
+            }
+            if (null === $event || 'cancelled' === $event->getStatus()) {
+                if ($this->handleCancellation($mission)) {
+                    ++$stats['cancelled'];
+                }
+            } elseif ($this->reconcile($mission, $event)) {
+                ++$stats['updated'];
+            }
             $this->entityManager->flush();
         }
     }
 
-    public function revertGoogleEvent(CleaningRequest $cleaningRequest): void
+    /**
+     * @param array<string, int|bool> $stats
+     */
+    private function retryFailedPushes(array &$stats): void
     {
-        $this->pushUpdate($cleaningRequest);
-    }
-
-    public function pushDelete(CleaningRequest $cleaningRequest): void
-    {
-        $googleEventId = $cleaningRequest->getGoogleEventId();
-
-        if (empty($googleEventId)) {
-            return;
-        }
-
-        try {
-            $this->googleCalendarService->deleteGoogleEvent($googleEventId);
-
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_DELETE,
-                SyncLog::SOURCE_APP,
-                sprintf('Event Google supprimé depuis l\'admin pour la mission #%d', $cleaningRequest->getId())
-            );
-        } catch (\Throwable $e) {
-            $this->logSyncAction(
-                $cleaningRequest,
-                SyncLog::ACTION_ERROR,
-                SyncLog::SOURCE_APP,
-                sprintf('Échec suppression event Google pour mission #%d : %s', $cleaningRequest->getId(), $e->getMessage())
-            );
-            $this->logger->error('GoogleSyncService::pushDelete a échoué', ['exception' => $e->getMessage()]);
-        }
-
-        $this->entityManager->flush();
-    }
-
-    private function detectAndDeleteRemovedEvents(\DateTimeInterface $timeMin, \DateTimeInterface $timeMax, array $seenGoogleEventIds): int
-    {
-        $knownRequests = $this->cleaningRequestRepository->createQueryBuilder('cr')
-            ->where('cr.googleEventId IS NOT NULL')
-            ->andWhere('cr.scheduledDate >= :timeMin')
-            ->andWhere('cr.scheduledDate <= :timeMax')
-            ->setParameter('timeMin', $timeMin)
-            ->setParameter('timeMax', $timeMax)
-            ->getQuery()
-            ->getResult();
-
-        $deletedCount = 0;
-
-        foreach ($knownRequests as $cleaningRequest) {
-            if (in_array($cleaningRequest->getGoogleEventId(), $seenGoogleEventIds, true)) {
-                continue;
+        $failed = $this->cleaningRequestRepository->findBy(['syncStatus' => self::SYNC_ERROR], ['id' => 'ASC'], self::MAX_RETRIES_PER_RUN);
+        foreach ($failed as $mission) {
+            if ($this->pushMission($mission)) {
+                ++$stats['retried'];
             }
-
-            $this->logSyncAction(
-                null,
-                SyncLog::ACTION_DELETE,
-                SyncLog::SOURCE_GOOGLE,
-                sprintf(
-                    'Mission #%d supprimée : event Google %s introuvable (supprimé dans Google Agenda)',
-                    $cleaningRequest->getId(),
-                    $cleaningRequest->getGoogleEventId()
-                )
-            );
-
-            $this->entityManager->remove($cleaningRequest);
-            ++$deletedCount;
         }
-
-        return $deletedCount;
     }
 
-    private function matchProperty(GoogleEvent $event): ?Property
+    private function findMissionByPrivateTag(GoogleEvent $event): ?CleaningRequest
     {
-        $summary = $event->getSummary() ?? '';
-        $properties = $this->propertyRepository->findAll();
-
-        if (count($properties) === 0) {
+        $private = $event->getExtendedProperties()?->getPrivate();
+        $id = is_array($private) ? ($private['dpServicesMissionId'] ?? null) : null;
+        if (null === $id || !ctype_digit((string) $id)) {
             return null;
         }
+        $mission = $this->cleaningRequestRepository->find((int) $id);
 
-        $sectorFromTitle = $this->sectorAssignmentService->guessSectorFromText($summary);
-
-        if ($sectorFromTitle !== null) {
-            foreach ($properties as $property) {
-                if ($this->sectorAssignmentService->resolveSector($property) === $sectorFromTitle) {
-                    return $property;
-                }
-            }
-        }
-
-        if (count($properties) === 1) {
-            return $properties[0];
-        }
-
-        return null;
+        return (null !== $mission && empty($mission->getGoogleEventId())) ? $mission : null;
     }
 
-    private function logSyncAction(?CleaningRequest $cleaningRequest, string $action, string $source, string $message): void
+    private function recordUnmatched(GoogleEvent $event, ?\DateTimeImmutable $start, string $reason): void
+    {
+        $eventId = (string) $event->getId();
+        $entry = $this->unmatchedRepository->findOneBy(['googleEventId' => $eventId]);
+        $isNew = null === $entry;
+        if ($isNew) {
+            $entry = new GoogleUnmatchedEvent($eventId);
+            $this->entityManager->persist($entry);
+        }
+        $entry->refresh((string) $event->getSummary(), $start, $reason);
+        if ($isNew) {
+            $this->log(null, SyncLog::ACTION_ERROR, SyncLog::SOURCE_GOOGLE, sprintf('Événement « %s » non associé : %s', $event->getSummary(), $reason));
+        }
+    }
+
+    private function removeUnmatched(string $eventId): void
+    {
+        $entry = $this->unmatchedRepository->findOneBy(['googleEventId' => $eventId]);
+        if (null !== $entry) {
+            $this->entityManager->remove($entry);
+        }
+    }
+
+    private function markSynced(CleaningRequest $mission): void
+    {
+        $mission->setSyncStatus(self::SYNC_OK);
+        $mission->setLastSyncAt(new \DateTime());
+    }
+
+    private function log(?CleaningRequest $mission, string $action, string $source, string $message): void
     {
         $log = new SyncLog();
-        $log->setCleaningRequest($cleaningRequest);
+        $log->setCleaningRequest($mission);
         $log->setAction($action);
         $log->setSource($source);
-        $log->setMessage($message);
-
+        $log->setMessage(mb_substr($message, 0, 1000));
         $this->entityManager->persist($log);
+    }
+
+    private function acquireLock(): bool
+    {
+        try {
+            return (bool) $this->entityManager->getConnection()->fetchOne('SELECT pg_try_advisory_lock(?)', [self::LOCK_KEY]);
+        } catch (\Throwable) {
+            return true; // base sans verrou consultatif : on continue sans protection
+        }
+    }
+
+    private function releaseLock(): void
+    {
+        try {
+            $this->entityManager->getConnection()->fetchOne('SELECT pg_advisory_unlock(?)', [self::LOCK_KEY]);
+        } catch (\Throwable) {
+        }
     }
 }

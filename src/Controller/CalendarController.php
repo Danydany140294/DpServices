@@ -212,7 +212,8 @@ class CalendarController extends AbstractController
 public function moveEvent(
     CleaningRequest $request,
     Request $httpRequest,
-    EntityManagerInterface $em
+    EntityManagerInterface $em,
+    GoogleSyncService $googleSync,
 ): JsonResponse {
     $this->denyUnlessCsrf('calendar_move', $httpRequest);
     $data = json_decode($httpRequest->getContent(), true);
@@ -221,16 +222,24 @@ public function moveEvent(
         return $this->json(['success' => false, 'error' => 'Date manquante'], 400);
     }
 
-    try {
-        $newStart = new \DateTime($data['start']);
-        $request->setScheduledDate($newStart);
-        $em->flush();
-
-        return $this->json(['success' => true]);
-
-    } catch (\Exception $e) {
-        return $this->json(['success' => false, 'error' => $e->getMessage()], 500);
+    if (in_array($request->getStatus(), [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION, CleaningRequest::STATUS_CANCELLED], true)) {
+        return $this->json(['success' => false, 'error' => 'Une mission terminée, à valider ou annulée ne peut pas être déplacée.'], 422);
     }
+
+    try {
+        // Le navigateur envoie une date ISO (UTC) : on la ramène à l'heure de Paris.
+        $newStart = (new \DateTimeImmutable((string) $data['start']))->setTimezone(new \DateTimeZone('Europe/Paris'));
+    } catch (\Exception) {
+        return $this->json(['success' => false, 'error' => 'Date invalide'], 400);
+    }
+
+    $request->setScheduledDate(new \DateTime($newStart->format('Y-m-d')));
+    $request->setScheduledTime(new \DateTime($newStart->format('H:i:s')));
+    $em->flush();
+
+    $synced = $googleSync->syncMissionToGoogle($request);
+
+    return $this->json(['success' => true, 'warning' => $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.']);
 }
 
     private function googleColorToHex(?string $colorId): string

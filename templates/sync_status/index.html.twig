@@ -39,6 +39,36 @@
         </div>
     </div>
 
+    <h2>Événements Google non associés ({{ unmatched|length }})</h2>
+    <p class="text-muted">Ces événements ne sont pas devenus des missions : le logement n'a pas pu être identifié sans ambiguïté. Mettez le nom exact du logement dans le titre de l'événement Google ; il sera repris au prochain passage.</p>
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Début</th><th>Titre dans Google</th><th>Raison</th><th>Vu pour la dernière fois</th></tr>
+        </thead>
+        <tbody>
+            {% for u in unmatched %}
+                <tr>
+                    <td>{{ u.startsAt ? u.startsAt|date('d/m/Y H:i', 'Europe/Paris') : 'journée entière' }}</td>
+                    <td>{{ u.summary }}</td>
+                    <td>{{ u.reason }}</td>
+                    <td>{{ u.lastSeenAt|date('d/m/Y H:i') }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-center text-muted">Aucun événement non associé.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Missions en attente d'envoi vers Google ({{ pendingPushes|length }})</h2>
+    <p class="text-muted">Google n'a pas pu être mis à jour pour ces missions ; un nouvel essai est fait à chaque synchronisation.</p>
+    <ul>
+        {% for m in pendingPushes %}
+            <li>#{{ m.id }} — {{ m.property.name }} — {{ m.scheduledDate|date('d/m/Y') }} {{ m.scheduledTime|date('H:i') }} ({{ m.status }})</li>
+        {% else %}
+            <li class="text-muted">Aucune.</li>
+        {% endfor %}
+    </ul>
+
     <h2>Journal de synchronisation (50 derniers événements)</h2>
 
     <table class="table table-striped">
