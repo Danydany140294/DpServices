@@ -1,0 +1,17 @@
+# Jamais dans une image : secrets locaux, données, dépendances reconstruites.
+.git
+.github
+.env.local
+.env.*.local
+.env.prod*
+.env.demo*
+var/
+vendor/
+node_modules/
+public/build/
+public/uploads/
+tests/
+phpunit.xml
+.phpunit.cache/
+*.log
+backups/

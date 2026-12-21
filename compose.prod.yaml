@@ -1,0 +1,74 @@
+# Production DP Services. Une installation par fichier .env.prod.local :
+#   réel :  docker compose -f compose.prod.yaml --env-file .env.prod.local -p dpservices up -d
+#   démo :  docker compose -f compose.prod.yaml --env-file .env.demo.local -p dpdemo up -d
+# Aucun port de base de données ni de Redis n'est publié ; seul Nginx écoute,
+# sur 127.0.0.1 (le proxy HTTPS de l'hôte relaie vers lui). Voir DEPLOY.md.
+
+x-app: &app
+  image: ${APP_IMAGE:-dpservices}:${APP_TAG:?Indiquer APP_TAG (commit déployé)}
+  restart: unless-stopped
+  env_file: ${APP_ENV_FILE:-.env.prod.local}
+  environment:
+    APP_ENV: prod
+    APP_DEBUG: "0"
+    TZ: Europe/Paris
+  volumes:
+    - uploads:/var/www/html/public/uploads
+  depends_on:
+    postgres:
+      condition: service_healthy
+  networks: [internal]
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  php:
+    <<: *app
+
+  cron:
+    <<: *app
+    user: root
+    command: ["sh", "-c", "cat /var/www/html/docker/prod/${CRONTAB:-crontab} > /etc/crontabs/www-data && exec crond -f -l 8"]
+    healthcheck:
+      disable: true
+
+  web:
+    image: ${APP_IMAGE:-dpservices}-web:${APP_TAG}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    volumes:
+      - uploads:/var/www/html/public/uploads:ro
+    depends_on: [php]
+    networks: [internal]
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+    networks: [internal]
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [internal]
+    logging: *logging
+
+volumes:
+  pgdata:
+  uploads:
+
+networks:
+  internal:

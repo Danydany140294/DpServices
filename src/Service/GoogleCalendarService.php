@@ -408,7 +408,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
      *       'https://votre-domaine.fr/webhook/google-calendar'
      *   );
      *
-     * @return array{id: string, expiration: string} Infos du canal créé par Google
+     * @return array{id: string, resourceId: string|null, expiration: string|null} Infos du canal créé par Google
      */
     public function watch(string $channelId, string $channelToken, string $callbackUrl): array
     {

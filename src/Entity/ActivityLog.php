@@ -24,7 +24,7 @@ class ActivityLog
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\ManyToOne]
-    private ?user $author = null;
+    private ?User $author = null;
 
     public function getId(): ?int
     {
@@ -67,12 +67,12 @@ class ActivityLog
         return $this;
     }
 
-    public function getAuthor(): ?user
+    public function getAuthor(): ?User
     {
         return $this->author;
     }
 
-    public function setAuthor(?user $author): static
+    public function setAuthor(?User $author): static
     {
         $this->author = $author;
 

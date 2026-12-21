@@ -1,5 +1,7 @@
 # Cron de synchronisation Google Calendar — DP Services V3
 
+> Document historique (installation sans Docker). La procédure à jour est dans DEPLOY.md, section « Tâches planifiées » (conteneur cron, docker/prod/crontab).
+
 ## Commande à automatiser
 
 ```bash

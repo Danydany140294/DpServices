@@ -1,0 +1,82 @@
+# Variables d'environnement — DP Services
+
+Les valeurs par défaut, **sans aucun secret**, sont dans `.env` (versionné).
+Les vraies valeurs vont :
+
+- en développement : dans `.env.local` (jamais versionné) ;
+- en production : dans `.env.prod.local` (installation réelle) et `.env.demo.local` (démonstration), sur le serveur uniquement, droits `600`, jamais dans le dépôt ni dans l'image Docker (`.dockerignore`).
+
+Obligatoire = l'application ne démarre pas ou une fonction est inutilisable sans elle.
+
+## Socle
+
+| Variable | Obligatoire | Rôle | Réel | Démo |
+|---|---|---|---|---|
+| `APP_ENV` | oui | `prod` en production (forcé par `compose.prod.yaml`) | `prod` | `prod` |
+| `APP_SECRET` | oui | Clé de signature (CSRF, liens de désinscription, « se souvenir de moi »). 32 caractères aléatoires ou plus, **différente** entre réel et démo. La changer invalide les liens de désinscription déjà envoyés. | secret | secret |
+| `DEFAULT_URI` | oui | Adresse publique, utilisée pour les liens dans les e-mails/SMS envoyés par les commandes | `https://dpservicessud.fr` | `https://demo.dpservicessud.fr` |
+| `TRUSTED_PROXIES` | selon serveur | IP du proxy HTTPS placé devant l'application, séparées par des virgules (`REMOTE_ADDR` = le proxy direct). Vide = pas de proxy. Mal réglée : l'application se croit en HTTP (pas de HSTS, cookie non « secure ») et la limitation des tentatives de connexion vise l'IP du proxy. | à fournir | à fournir |
+| `DATABASE_URL` | oui | Connexion PostgreSQL, ex. `postgresql://USER:MDP@postgres:5432/BASE?serverVersion=16&charset=utf8`. En démo, le nom de base **doit contenir `demo`** (garde-fou de `app:demo:reset`). | base réelle | ex. `dp_demo` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | oui (Docker) | Création du conteneur PostgreSQL ; doivent correspondre à `DATABASE_URL` | secret | secret |
+| `REDIS_URL` | non | Présent dans `.env`, non utilisé par le code actuel | — | — |
+| `MESSENGER_TRANSPORT_DSN` | oui | File de messages (Doctrine par défaut) ; les e-mails sont envoyés en direct (`sync`) | défaut | défaut |
+| `MAILER_DSN` | oui pour envoyer | Fournisseur d'e-mails, ex. `brevo+api://CLE@default`. `null://null` = aucun envoi. L'expéditeur est fixé dans `config/packages/mailer.yaml`. | secret | sans effet (simulé) |
+
+## Modes
+
+| Variable | Valeurs | Rôle |
+|---|---|---|
+| `DEMO_MODE` | `0` / `1` | `1` = installation de démonstration : bandeau, statistiques fictives autorisées, `app:demo:reset` autorisé, **tous** les services externes simulés même si de vraies clés sont présentes (décisions 1 et 2), webhook Google désactivé. **Jamais `1` sur le vrai site.** |
+| `DEMO_PASSWORD` | 8 caractères ou plus | Mot de passe commun des comptes inventés recréés par `app:demo:reset`. Démo uniquement. |
+| `EXTERNAL_SIMULATION` | `0` / `1` | `1` = aucun SMS, e-mail, appel Google, Mistral ou Nominatim réel, hors démo (recette). |
+| `HTTP_PORT` | ex. `8080` / `8081` | Port local (127.0.0.1) de Nginx, différent pour chaque installation sur le même serveur. |
+| `CRONTAB` | `crontab` / `crontab.demo` | Tâches planifiées du conteneur `cron` (`docker/prod/`). |
+| `APP_TAG`, `APP_ENV_FILE` | — | Fixées par `bin/ops/deploy.sh` (version déployée, fichier d'environnement). |
+
+## Prospection (décision 5)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PROSPECTION_MAX_EMAILS_PER_DAY` | `10` | Plafond quotidien d'e-mails de prospection (manuels, groupés et planifiés confondus ; les envois simulés comptent). |
+| `PROSPECTION_MAX_SMS_PER_DAY` | `15` | Idem pour les SMS. |
+| `PROSPECTION_SIMULATION` | `1` | `1` = rien ne part, chaque envoi est tracé « simulé ». Passer à `0` sur le vrai site seulement quand les fiches prospects ont un type renseigné. Toujours simulé en démo. |
+
+## Services externes
+
+| Variable | Rôle |
+|---|---|
+| `BREVO_API_KEY`, `SMS_SENDER_NAME` | Envoi de SMS (Brevo) ; nom d'expéditeur affiché (11 caractères max). |
+| `MISTRAL_API_KEY` | Génération de textes (résumés, propositions de messages). |
+| `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, `GOOGLE_CALENDAR_ID` | Accès à l'agenda Google synchronisé. Le jeton se génère avec `app:google-auth`. `GOOGLE_CALENDAR_REDIRECT_URI` doit être déclarée dans la console Google. |
+| `GOOGLE_WEBHOOK_URL` | Adresse **https** publique du webhook, ex. `https://dpservicessud.fr/webhook/google-calendar` (décision 6). Vide = pas de webhook, seul le cron des 15 minutes synchronise. |
+| `GOOGLE_WEBHOOK_CHANNEL_TOKEN` | Jeton partagé avec Google (32 caractères aléatoires ou plus), vérifié à chaque notification. |
+| `GOOGLE_PLACES_API_KEY` | Présente dans `.env`, non utilisée (la recherche de prospects passe par Nominatim). |
+| `GOOGLE_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_AUTH_CONFIG` | Lues par `config/packages/google_apiclient.yaml` (recette du paquet), service non utilisé par le code : à laisser non définies. |
+
+## Production : exemple de `.env.prod.local` (valeurs à remplacer)
+
+```dotenv
+APP_SECRET=<32+ caractères aléatoires>
+DEFAULT_URI=https://dpservicessud.fr
+TRUSTED_PROXIES=<IP du proxy, ex. 172.18.0.1>
+POSTGRES_DB=dp_services
+POSTGRES_USER=dp_services
+POSTGRES_PASSWORD=<mot de passe long>
+DATABASE_URL=postgresql://dp_services:<mot de passe>@postgres:5432/dp_services?serverVersion=16&charset=utf8
+MAILER_DSN=brevo+api://<clé>@default
+BREVO_API_KEY=<clé>
+MISTRAL_API_KEY=<clé>
+GOOGLE_CALENDAR_CLIENT_ID=<…>
+GOOGLE_CALENDAR_CLIENT_SECRET=<…>
+GOOGLE_CALENDAR_REDIRECT_URI=https://dpservicessud.fr/google/callback
+GOOGLE_CALENDAR_REFRESH_TOKEN=<…>
+GOOGLE_WEBHOOK_URL=https://dpservicessud.fr/webhook/google-calendar
+GOOGLE_WEBHOOK_CHANNEL_TOKEN=<32+ caractères aléatoires>
+DEMO_MODE=0
+EXTERNAL_SIMULATION=0
+PROSPECTION_SIMULATION=1
+HTTP_PORT=8080
+CRONTAB=crontab
+```
+
+Pour la démo (`.env.demo.local`) : autre `APP_SECRET`, base dont le nom contient `demo`, `DEFAULT_URI=https://demo.dpservicessud.fr`, `DEMO_MODE=1`, `DEMO_PASSWORD=<…>`, `HTTP_PORT=8081`, `CRONTAB=crontab.demo`, et **aucune vraie clé** (elles seraient de toute façon ignorées).

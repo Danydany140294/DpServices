@@ -1,0 +1,49 @@
+# Image de PRODUCTION de DP Services (décision : déploiement Docker).
+# Construction : docker build -f docker/prod/Dockerfile -t dpservices:$(git rev-parse --short HEAD) .
+# Aucune clé ni donnée dans l'image : la configuration vient de l'environnement (.env.prod.local monté ou variables).
+
+# --- 1. Dépendances PHP (sans outils de développement) ---
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock symfony.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --ignore-platform-reqs
+COPY . .
+RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction
+
+# --- 2. Fichiers front (Webpack Encore) ---
+FROM node:22-alpine AS assets
+WORKDIR /app
+COPY package.json package-lock.json webpack.config.js ./
+RUN npm ci --no-audit --no-fund
+COPY assets ./assets
+COPY --from=vendor /app/vendor ./vendor
+RUN npm run build
+
+# --- 3. Image finale PHP-FPM ---
+FROM php:8.4-fpm-alpine AS app
+RUN apk add --no-cache icu-libs libzip libpq fcgi \
+ && apk add --no-cache --virtual .build icu-dev libzip-dev postgresql-dev oniguruma-dev $PHPIZE_DEPS \
+ && docker-php-ext-install pdo_pgsql intl zip opcache \
+ && pecl install redis && docker-php-ext-enable redis \
+ && apk del .build
+
+COPY docker/prod/php.ini /usr/local/etc/php/conf.d/zz-prod.ini
+COPY docker/prod/fpm.conf /usr/local/etc/php-fpm.d/zz-prod.conf
+
+WORKDIR /var/www/html
+ENV APP_ENV=prod APP_DEBUG=0
+COPY --chown=www-data:www-data . .
+COPY --chown=www-data:www-data --from=vendor /app/vendor ./vendor
+COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
+RUN rm -rf tests var/* .env.local .env.*.local docker/php docs/audit \
+ && mkdir -p var public/uploads/properties \
+ && chown -R www-data:www-data var public/uploads
+
+USER www-data
+HEALTHCHECK --interval=30s --timeout=5s CMD SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 || exit 1
+CMD ["php-fpm"]
+
+# --- 4. Serveur web (fichiers statiques + relais vers PHP) ---
+FROM nginx:1.27-alpine AS web
+COPY docker/prod/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=app /var/www/html/public /var/www/html/public

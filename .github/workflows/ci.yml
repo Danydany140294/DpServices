@@ -1,0 +1,69 @@
+# Intégration continue : à chaque push et pull request.
+# Aucune vraie clé : l'environnement de test simule SMS, e-mails, Google,
+# Mistral et Nominatim (.env.test), et la base PostgreSQL est jetable.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dp_user
+          POSTGRES_PASSWORD: dp_password
+          POSTGRES_DB: dp_services
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dp_user"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APP_ENV: test
+      DATABASE_URL: "postgresql://dp_user:dp_password@127.0.0.1:5432/dp_services?serverVersion=16&charset=utf8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, intl, zip, gd
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Fichiers front (les pages en ont besoin pour s'afficher)
+        run: npm ci --no-audit --no-fund && npm run build
+
+      - name: Dépendances PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Vulnérabilités connues
+        run: composer audit
+
+      - name: Base de test (suffixe _test) et migrations depuis une base vide
+        run: |
+          php bin/console doctrine:database:create --env=test
+          php bin/console doctrine:migrations:migrate --no-interaction --env=test
+          php bin/console doctrine:schema:validate --env=test
+
+      - name: Vérifications de configuration
+        run: |
+          php bin/console lint:container --env=test
+          php bin/console lint:twig templates --env=test
+          php bin/console lint:yaml config translations --parse-tags --env=test
+
+      - name: Analyse statique (PHPStan, progressive)
+        run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+
+      - name: Tests
+        run: php bin/phpunit

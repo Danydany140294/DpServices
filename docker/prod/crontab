@@ -1,0 +1,10 @@
+# Tâches planifiées de PRODUCTION (conteneur « cron », utilisateur www-data).
+# Heure : Europe/Paris (TZ du conteneur).
+# min heure jour mois jsem  commande
+*/15 *    *    *    *     php /var/www/html/bin/console app:sync-google-pull --no-interaction
+30   3    *    *    *     php /var/www/html/bin/console app:google-watch --no-interaction
+0    18   *    *    *     php /var/www/html/bin/console app:notify-pending-missions --no-interaction
+15   4    *    *    0     php /var/www/html/bin/console app:sync-log-purge --no-interaction
+# Prospection : désactivée par défaut. À décommenter seulement si voulu ;
+# les plafonds et règles de la décision 5 s'appliquent aussi ici.
+# 0  9    1    *    *     php /var/www/html/bin/console app:monthly-follow-up --no-interaction

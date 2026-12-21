@@ -1,0 +1,14 @@
+# Analyse statique progressive : niveau 5 avec une liste des erreurs déjà
+# présentes (phpstan-baseline.neon). Tout NOUVEAU code doit passer sans erreur.
+# Pour monter d'un niveau : corriger, puis régénérer la baseline
+#   vendor/bin/phpstan analyse --generate-baseline
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+    tmpDir: var/phpstan
