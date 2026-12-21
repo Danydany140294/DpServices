@@ -45,12 +45,19 @@ class UserType extends AbstractType
         'Nîmes' => 'nimes',
     ],
 ])
-            ->add('plainPassword', PasswordType::class, [
-                'label' => 'Mot de passe',
+        ;
+        // Décision 7 : à la création, aucun mot de passe n'est choisi par l'admin ;
+        // le titulaire reçoit un lien d'activation. En modification, l'admin peut
+        // encore en imposer un (champ facultatif).
+        if (!$options['is_new']) {
+            $builder->add('plainPassword', PasswordType::class, [
+                'label' => 'Nouveau mot de passe (laisser vide pour ne pas changer)',
                 'mapped' => false,
-                'required' => $options['is_new'],
-                'constraints' => $options['is_new'] ? [new NotBlank(), new Length(min: 12, minMessage: 'Au moins {{ limit }} caractères.')] : [],
-            ])
+                'required' => false,
+                'constraints' => [new Length(min: 12, minMessage: 'Au moins {{ limit }} caractères.')],
+            ]);
+        }
+        $builder
             ->add('roles', ChoiceType::class, [
                 'label' => 'Rôle',
                 'choices' => [

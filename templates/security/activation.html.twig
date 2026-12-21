@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Activation du compte — DP Services</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-box">
+        <h1>DP Services</h1>
+        <p>Bonjour {{ firstname }}, choisissez le mot de passe de votre compte <strong>{{ email }}</strong>.</p>
+
+        {% if error %}
+            <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+            <div class="form-group">
+                <label for="password">Mot de passe ({{ min_length }} caractères minimum)</label>
+                <input type="password" id="password" name="password" required minlength="{{ min_length }}" autocomplete="new-password" autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password_confirm">Confirmez le mot de passe</label>
+                <input type="password" id="password_confirm" name="password_confirm" required minlength="{{ min_length }}" autocomplete="new-password">
+            </div>
+            <input type="hidden" name="_token" value="{{ csrf_token('activation') }}">
+            <button type="submit">Activer mon compte</button>
+        </form>
+    </div>
+</body>
+</html>

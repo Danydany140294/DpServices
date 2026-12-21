@@ -256,7 +256,7 @@ public function convert(
     Request $request,
     EntityManagerInterface $em,
     ActivityLogService $logger,
-    \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $passwordHasher
+    \App\Service\AccountActivationService $activation
 ): Response {
     $this->denyUnlessCsrf('lead_convert'.$lead->getId(), $request);
     if (!$lead->getEmail()) {
@@ -279,16 +279,20 @@ public function convert(
     $user->setLastname($nameParts[1] ?? '');
     $user->setPhone($lead->getPhone());
 
-    $tempPassword = bin2hex(random_bytes(8));
-    $user->setPassword($passwordHasher->hashPassword($user, $tempPassword));
-
+    // Décision 7 : pas de mot de passe temporaire, un lien d'activation est envoyé.
+    $activation->createToken($user);
     $em->persist($user);
 
     $lead->setStatus('CLIENT');
     $em->flush();
 
     $logger->log('Prospect converti en client', $lead->getCompanyName() . ' → ' . $lead->getEmail());
-    $this->addFlash('success', $lead->getCompanyName() . ' converti en client ! Mot de passe temporaire : ' . $tempPassword);
+    try {
+        $activation->sendActivationLink($user);
+        $this->addFlash('success', $lead->getCompanyName() . ' converti en client. Un lien d\'activation valable 48 h a été envoyé à ' . $user->getEmail() . '.');
+    } catch (\Throwable) {
+        $this->addFlash('error', $lead->getCompanyName() . ' converti en client, mais le lien d\'activation n\'a pas pu être envoyé : utilisez « Renvoyer le lien » dans Utilisateurs.');
+    }
 
     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
 }

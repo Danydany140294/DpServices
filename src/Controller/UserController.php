@@ -8,7 +8,7 @@ use App\Entity\User;
 use App\Form\UserType;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
-use App\Service\EmailService;
+use App\Service\AccountActivationService;
 use App\Service\UserDeactivationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,24 +32,23 @@ class UserController extends AbstractController
     }
 
     #[Route('/new', name: 'app_user_new')]
-    public function new(Request $request, EntityManagerInterface $em, UserPasswordHasherInterface $hasher, ActivityLogService $activityLogger, EmailService $emailSvc): Response
+    public function new(Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger, AccountActivationService $activation): Response
     {
         $user = new User();
         $form = $this->createForm(UserType::class, $user, ['is_new' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $plainPassword = $form->get('plainPassword')->getData();
-            $user->setPassword($hasher->hashPassword($user, $plainPassword));
+            $activation->createToken($user);
             $em->persist($user);
             $em->flush();
             $activityLogger->log('Utilisateur créé', $user->getFirstname() . ' ' . $user->getLastname() . ' (' . $user->getEmail() . ')');
 
             try {
-                $emailSvc->sendWelcome($user->getEmail(), $user->getFirstname(), $plainPassword);
-                $this->addFlash('success', 'Utilisateur créé avec succès. Un email de bienvenue a été envoyé.');
+                $activation->sendActivationLink($user);
+                $this->addFlash('success', 'Utilisateur créé. Un lien d\'activation valable 48 h lui a été envoyé.');
             } catch (\Throwable $e) {
-                $this->addFlash('success', 'Utilisateur créé avec succès.');
+                $this->addFlash('error', 'Utilisateur créé, mais l\'e-mail d\'activation n\'a pas pu partir. Utilisez « Renvoyer le lien ».');
             }
 
             return $this->redirectToRoute('app_users');
@@ -132,6 +131,30 @@ class UserController extends AbstractController
             $activityLogger->log('Utilisateur supprimé', $name);
             $this->addFlash('success', 'Utilisateur supprimé.');
         }
+        return $this->redirectToRoute('app_users');
+    }
+
+    /**
+     * Décision 7 : (re)envoi d'un lien d'activation ; l'ancien lien ne fonctionne plus.
+     */
+    #[Route('/{id}/send-activation', name: 'app_user_send_activation', methods: ['POST'])]
+    public function sendActivation(User $user, Request $request, AccountActivationService $activation): Response
+    {
+        if (!$this->isCsrfTokenValid('send_activation'.$user->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide.');
+        }
+        if (!$user->isActive()) {
+            $this->addFlash('error', 'Ce compte est désactivé : réactivez-le avant d\'envoyer un lien.');
+
+            return $this->redirectToRoute('app_users');
+        }
+        try {
+            $activation->sendActivationLink($user);
+            $this->addFlash('success', sprintf('Nouveau lien d\'activation envoyé à %s (valable 48 h).', $user->getEmail()));
+        } catch (\Throwable) {
+            $this->addFlash('error', 'L\'e-mail n\'a pas pu être envoyé.');
+        }
+
         return $this->redirectToRoute('app_users');
     }
 }

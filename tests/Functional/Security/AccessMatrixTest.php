@@ -42,6 +42,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_home' => ['GET', self::ALL],
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
             'app_logout' => ['GET', self::ALL],
+            'app_activation' => ['GET', self::ALL], // jeton inconnu → 404, voir AccountActivationTest
             // Tout utilisateur connecté
             'app_dashboard' => ['GET', self::LOGGED],
             'app_calendar' => ['GET', self::LOGGED],
@@ -90,6 +91,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_user_edit' => ['GET', $a],
             'app_user_toggle' => ['POST', $a],
             'app_user_delete' => ['POST', $a],
+            'app_user_send_activation' => ['POST', $a],
             // Prospection et devis
             'app_acquisition' => ['GET', $a],
             'app_acquisition_dashboard' => ['GET', $a],
@@ -192,7 +194,9 @@ final class AccessMatrixTest extends AppWebTestCase
                     self::assertNotSame(403, $status, $label.' : refus inattendu');
                     // La déconnexion renvoie logiquement vers /login.
                     self::assertFalse('app_logout' !== $route && self::ANON !== $role && str_ends_with($location, '/login'), $label.' : renvoyé vers la connexion');
-                    self::assertNotSame(404, $status, $label.' : page introuvable');
+                    if ('app_activation' !== $route) {
+                        self::assertNotSame(404, $status, $label.' : page introuvable');
+                    }
                 }
                 continue;
             }
@@ -214,7 +218,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion' => ['id' => $ids['mission']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
-            'app_user_edit', 'app_user_toggle', 'app_user_delete' => ['id' => $ids['user']],
+            'app_user_edit', 'app_user_toggle', 'app_user_delete', 'app_user_send_activation' => ['id' => $ids['user']],
+            'app_activation' => ['token' => str_repeat('a', 43)],
             'app_lead_show', 'app_lead_edit', 'app_lead_summarize', 'app_lead_ai_suggest', 'app_lead_convert',
             'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms' => ['id' => $ids['lead']],
             'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],

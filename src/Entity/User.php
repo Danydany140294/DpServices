@@ -76,6 +76,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
+    /** Empreinte SHA-256 du jeton d'activation (le jeton en clair n'est jamais stocké). */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $activationTokenHash = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $activationTokenExpiresAt = null;
+
     public function __construct()
 {
     $this->createdAt = new \DateTimeImmutable();
@@ -269,6 +276,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
                 $cleaningRequest->setAssignedCleaner(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getActivationTokenHash(): ?string
+    {
+        return $this->activationTokenHash;
+    }
+
+    public function setActivationTokenHash(?string $hash): static
+    {
+        $this->activationTokenHash = $hash;
+
+        return $this;
+    }
+
+    public function getActivationTokenExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->activationTokenExpiresAt;
+    }
+
+    public function setActivationTokenExpiresAt(?\DateTimeImmutable $expiresAt): static
+    {
+        $this->activationTokenExpiresAt = $expiresAt;
 
         return $this;
     }

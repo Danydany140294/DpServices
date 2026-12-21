@@ -49,6 +49,12 @@
                     <td data-label="Actions">
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: owner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+                            {% if owner.active %}
+                            <form method="post" action="{{ path('app_user_send_activation', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Envoyer un nouveau lien d\x27activation ? L\x27ancien ne fonctionnera plus.')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('send_activation' ~ owner.id) }}">
+                                <button type="submit" class="action-btn action-btn--edit" title="Renvoyer le lien d'activation"><i class="fa-solid fa-envelope"></i></button>
+                            </form>
+                            {% endif %}
                             <form method="post" action="{{ path('app_user_toggle', {id: owner.id}) }}" class="inline">
                                 <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ owner.id) }}">
                                 <button type="submit" class="action-btn {{ not owner.active ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ not owner.active ? 'Activer' : 'Désactiver' }}">
@@ -109,6 +115,12 @@
                     <td data-label="Actions">
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: cleaner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
+                            {% if cleaner.active %}
+                            <form method="post" action="{{ path('app_user_send_activation', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Envoyer un nouveau lien d\x27activation ? L\x27ancien ne fonctionnera plus.')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('send_activation' ~ cleaner.id) }}">
+                                <button type="submit" class="action-btn action-btn--edit" title="Renvoyer le lien d'activation"><i class="fa-solid fa-envelope"></i></button>
+                            </form>
+                            {% endif %}
                             <form method="post" action="{{ path('app_user_toggle', {id: cleaner.id}) }}" class="inline">
                                 <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ cleaner.id) }}">
                                 <button type="submit" class="action-btn {{ not cleaner.active ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ not cleaner.active ? 'Activer' : 'Désactiver' }}">

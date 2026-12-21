@@ -11,6 +11,10 @@
     <div class="login-box">
         <h1>DP Services</h1>
 
+        {% for message in app.flashes('success') %}
+            <div class="success">{{ message }}</div>
+        {% endfor %}
+
         {% if error %}
             <div class="error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
         {% endif %}

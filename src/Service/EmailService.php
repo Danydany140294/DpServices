@@ -112,23 +112,4 @@ class EmailService
 
         $this->mailer->send($email);
     }
-
-    /**
-     * @deprecated remplacé par sendActivationLink() (décision 7). Conservé le temps
-     *             de basculer UserController, puis supprimé.
-     */
-    public function sendWelcome(string $to, string $firstname, string $password): void
-    {
-        $email = (new Email())
-            ->to($to)
-            ->subject('Bienvenue sur DP Services')
-            ->html(
-                '<h1>Bienvenue ' . self::e($firstname) . ' !</h1>' .
-                '<p>Votre compte a été créé sur DP Services.</p>' .
-                '<p><strong>Email :</strong> ' . self::e($to) . '</p>' .
-                '<p><strong>Mot de passe :</strong> ' . self::e($password) . '</p>'
-            );
-
-        $this->mailer->send($email);
-    }
 }

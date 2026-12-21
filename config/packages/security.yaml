@@ -31,6 +31,8 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        # Lien d'activation de compte (décision 7) : public, protégé par le jeton.
+        - { path: ^/activation/, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }
         # Défense en profondeur : tout le CRM (leads, devis, campagnes) est réservé à l'admin.
         - { path: ^/acquisition, roles: ROLE_ADMIN }
