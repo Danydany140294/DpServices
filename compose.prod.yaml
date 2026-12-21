@@ -29,7 +29,14 @@ services:
   cron:
     <<: *app
     user: root
-    command: ["sh", "-c", "cat /var/www/html/docker/prod/${CRONTAB:-crontab} > /etc/crontabs/www-data && exec crond -f -l 8"]
+    # crond ne transmet pas l'environnement du conteneur aux tâches : on l'écrit
+    # dans /run/cron.env (lisible par www-data seul), chargé par chaque ligne de crontab.
+    command: ["sh", "-c", "umask 077 && export -p > /run/cron.env && chown www-data /run/cron.env && cat /var/www/html/docker/prod/$${CRONTAB:-crontab} > /etc/crontabs/www-data && exec crond -f -l 8"]
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      TZ: Europe/Paris
+      CRONTAB: ${CRONTAB:-crontab}
     healthcheck:
       disable: true
 

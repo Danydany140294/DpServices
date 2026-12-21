@@ -1,3 +1,3 @@
 # Tâches planifiées de la DÉMONSTRATION (DEMO_MODE=1) : remise à zéro toutes les 6 heures.
 # La commande refuse de s'exécuter si DEMO_MODE n'est pas activé.
-0    */6  *    *    *     php /var/www/html/bin/console app:demo:reset --no-interaction
+0    */6  *    *    *     . /run/cron.env && php /var/www/html/bin/console app:demo:reset --no-interaction
