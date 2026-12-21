@@ -3,78 +3,30 @@
 namespace App\Service;
 
 use App\Entity\User;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
+use App\Service\Sms\PhoneNumberNormalizer;
+use App\Service\Sms\SmsSenderInterface;
 
 /**
- * Service d'envoi de SMS aux salariés (femmes de ménage), via l'API Brevo.
- * Reprend la même logique que LeadSmsService (V2), adaptée à l'entité User
- * plutôt que Lead, pour ne pas coupler les deux usages.
+ * Envoi de SMS aux utilisateurs (agents, propriétaires).
+ * L'envoi réel ou simulé est décidé par SmsSenderFactory (DEMO_MODE / EXTERNAL_SIMULATION).
  */
 class CleanerSmsService
 {
     public function __construct(
-        private HttpClientInterface $httpClient,
-        private string $brevoApiKey,
+        private readonly SmsSenderInterface $smsSender,
     ) {
     }
 
     /**
-     * Envoie un SMS à un salarié. Ne lève pas d'exception bloquante si le
-     * salarié n'a pas de téléphone : l'appelant doit pouvoir continuer
-     * (notification in-app envoyée même si le SMS échoue).
+     * Lève une exception si l'utilisateur n'a pas de téléphone : l'appelant
+     * l'attrape pour que la notification in-app parte quand même.
      */
     public function sendSms(User $recipient, string $message): void
     {
         if (!$recipient->getPhone()) {
-            throw new \Exception(sprintf(
-                '%s %s n\'a pas de numéro de téléphone renseigné.',
-                $recipient->getFirstname(),
-                $recipient->getLastname()
-            ));
+            throw new \RuntimeException('Aucun numéro de téléphone renseigné pour cet utilisateur.');
         }
 
-        $phone = $this->normalizePhoneNumber($recipient->getPhone());
-
-        $response = $this->httpClient->request('POST', 'https://api.brevo.com/v3/transactionalSMS/sms', [
-            'headers' => [
-                'api-key' => $this->brevoApiKey,
-                'Content-Type' => 'application/json',
-            ],
-            'json' => [
-                'sender' => 'DPServices',
-                'recipient' => $phone,
-                'content' => $message,
-            ],
-        ]);
-
-        if ($response->getStatusCode() >= 400) {
-            throw new \Exception('Erreur envoi SMS : ' . $response->getContent(false));
-        }
-    }
-
-    /**
-     * Normalise un numéro de téléphone français vers le format international
-     * attendu par Brevo (ex: "0673297542" -> "+33673297542").
-     * Si le numéro est déjà au format international (+33... ou 0033...),
-     * il est conservé tel quel.
-     */
-    private function normalizePhoneNumber(string $phone): string
-    {
-        $phone = trim($phone);
-        $phone = preg_replace('/[\s.\-()]/', '', $phone);
-
-        if (str_starts_with($phone, '+')) {
-            return $phone;
-        }
-
-        if (str_starts_with($phone, '0033')) {
-            return '+' . substr($phone, 2);
-        }
-
-        if (str_starts_with($phone, '0')) {
-            return '+33' . substr($phone, 1);
-        }
-
-        return $phone;
+        $this->smsSender->send(PhoneNumberNormalizer::normalize($recipient->getPhone()), $message);
     }
 }

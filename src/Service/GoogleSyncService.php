@@ -32,7 +32,7 @@ class GoogleSyncService
     private const DEFAULT_SERVICE_NAME = 'Ménage Standard  T1/T2';
 
     public function __construct(
-        private readonly GoogleCalendarService $googleCalendarService,
+        private readonly \App\Service\Google\CalendarGatewayInterface $googleCalendarService,
         private readonly SectorAssignmentService $sectorAssignmentService,
         private readonly CleaningRequestRepository $cleaningRequestRepository,
         private readonly PropertyRepository $propertyRepository,

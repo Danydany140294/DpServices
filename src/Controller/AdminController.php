@@ -7,7 +7,7 @@ use App\Repository\ActivityLogRepository;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\PropertyRepository;
 use App\Repository\UserRepository;
-use App\Service\GoogleCalendarService;
+use App\Service\Google\CalendarGatewayInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,7 +23,7 @@ class AdminController extends AbstractController
         PropertyRepository $propertyRepo,
         CleaningRequestRepository $requestRepo,
         ActivityLogRepository $logRepo,
-        GoogleCalendarService $googleCalendarService
+        CalendarGatewayInterface $googleCalendarService
     ): Response {
         $owners = $userRepo->findByRole('ROLE_OWNER');
         $cleaners = $userRepo->findByRole('ROLE_CLEANER');

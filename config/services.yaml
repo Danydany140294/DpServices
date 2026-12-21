@@ -1,43 +1,22 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
-# This file is the entry point to configure your own services.
-# Files in the packages/ subdirectory configure your dependencies.
-# See also https://symfony.com/doc/current/service_container/import.html
-
-# Put parameters here that don't need to change on each machine where the app is deployed
-# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
 
 services:
-    # default configuration for services in *this* file
     _defaults:
-        autowire: true      # Automatically injects dependencies in your services.
-        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        autowire: true
+        autoconfigure: true
 
-    # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
 
-    # add more service definitions when explicit configuration is needed
-    # please note that last definitions always *replace* previous ones
+    # ---- Services externes : réels ou simulés selon DEMO_MODE / EXTERNAL_SIMULATION (décision 2) ----
+    App\Service\Sms\SmsSenderInterface:
+        factory: ['@App\Service\Sms\SmsSenderFactory', 'create']
 
-    # App\Service\GooglePlacesService:
-    #     arguments:
-    #         $googlePlacesApiKey: '%env(GOOGLE_PLACES_API_KEY)%'
+    App\Service\Google\CalendarGatewayInterface:
+        factory: ['@App\Service\Google\CalendarGatewayFactory', 'create']
 
-    App\Service\LeadSmsService:
-        arguments:
-            $brevoApiKey: '%env(BREVO_API_KEY)%'
-
-    App\Service\CleanerSmsService:
-        arguments:
-            $brevoApiKey: '%env(BREVO_API_KEY)%'
-
-    App\Service\MistralService:
-        arguments:
-            $mistralApiKey: '%env(MISTRAL_API_KEY)%'
-    
     App\Service\GoogleCalendarService:
         arguments:
             $googleClientId: '%env(GOOGLE_CALENDAR_CLIENT_ID)%'
@@ -46,8 +25,18 @@ services:
             $googleCalendarId: '%env(GOOGLE_CALENDAR_ID)%'
             $googleRefreshToken: '%env(default::GOOGLE_CALENDAR_REFRESH_TOKEN)%'
 
-
     App\Controller\GoogleWebhookController:
         arguments:
-            $googleWebhookChannelToken: '%env(default::GOOGLE_WEBHOOK_CHANNEL_TOKEN)%'
+            $googleWebhookChannelToken: '%env(GOOGLE_WEBHOOK_CHANNEL_TOKEN)%'
 
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\Tests\Support\ForbiddenHttpResponseFactory: ~
+        # Accès direct aux doubles depuis les tests.
+        App\Service\Sms\SimulatedSmsSender:
+            public: true
+        App\Service\Google\SimulatedCalendarGateway:
+            public: true

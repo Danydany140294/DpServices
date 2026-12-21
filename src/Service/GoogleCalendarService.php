@@ -3,6 +3,8 @@
 namespace App\Service;
 
 use App\Entity\CleaningRequest;
+use App\Service\Google\CalendarGatewayInterface;
+use GuzzleHttp\Client as GuzzleHttpClient;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Calendar\Event as GoogleEvent;
@@ -17,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * puis stocké dans .env.local pour permettre un accès automatique sans
  * ré-authentification manuelle.
  */
-class GoogleCalendarService
+class GoogleCalendarService implements CalendarGatewayInterface
 {
     private GoogleClient $client;
     private ?GoogleCalendar $calendarService = null;
@@ -51,6 +53,11 @@ class GoogleCalendarService
         $this->client->addScope(GoogleCalendar::CALENDAR);
         $this->client->setAccessType('offline');
         $this->client->setPrompt('consent');
+        // Délais d'attente : une API Google lente ne doit pas bloquer PHP.
+        $this->client->setHttpClient(new GuzzleHttpClient([
+            'timeout' => 15,
+            'connect_timeout' => 5,
+        ]));
     }
 
     /**
@@ -143,6 +150,9 @@ class GoogleCalendarService
             'maxResults' => $maxResults,
             'orderBy' => 'startTime',
             'singleEvents' => true,
+            // Les événements supprimés reviennent avec le statut "cancelled" :
+            // c'est la preuve fiable d'une suppression (décision 4).
+            'showDeleted' => true,
             'timeMin' => ($timeMin ?? new \DateTime('-1 day'))->format(\DateTime::RFC3339),
         ];
 
@@ -150,9 +160,47 @@ class GoogleCalendarService
             $params['timeMax'] = $timeMax->format(\DateTime::RFC3339);
         }
 
-        $events = $calendar->events->listEvents($this->googleCalendarId, $params);
+        // Pagination complète : au-delà de 250 événements, Google renvoie un
+        // nextPageToken. Toute erreur sur une page remonte à l'appelant, qui ne
+        // doit alors rien déduire de la liste (elle est incomplète).
+        $items = [];
+        $pageToken = null;
+        $pages = 0;
+        do {
+            if ($pageToken !== null) {
+                $params['pageToken'] = $pageToken;
+            }
+            $page = $calendar->events->listEvents($this->googleCalendarId, $params);
+            foreach ($page->getItems() as $item) {
+                $items[] = $item;
+            }
+            $pageToken = $page->getNextPageToken();
+            if (++$pages > 100) {
+                throw new \RuntimeException('Pagination Google anormale (plus de 100 pages) : liste considérée comme incomplète.');
+            }
+        } while ($pageToken !== null && $pageToken !== '');
 
-        return $events->getItems();
+        return $items;
+    }
+
+    public function getEvent(string $googleEventId): ?GoogleEvent
+    {
+        try {
+            return $this->getCalendarService()->events->get($this->googleCalendarId, $googleEventId);
+        } catch (\Google\Service\Exception $e) {
+            if (in_array($e->getCode(), [404, 410], true)) {
+                return null;
+            }
+            throw $e;
+        }
+    }
+
+    public function stopChannel(string $channelId, string $resourceId): void
+    {
+        $channel = new \Google\Service\Calendar\Channel();
+        $channel->setId($channelId);
+        $channel->setResourceId($resourceId);
+        $this->getCalendarService()->channels->stop($channel);
     }
 
     /**
@@ -357,6 +405,7 @@ class GoogleCalendarService
 
         return [
             'id' => $result->getId(),
+            'resourceId' => $result->getResourceId(),
             'expiration' => $result->getExpiration(),
         ];
     }

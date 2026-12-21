@@ -6,7 +6,7 @@ use App\Repository\CleaningRequestRepository;
 use App\Entity\CleaningRequest;
 use App\Repository\UserRepository;
 use App\Repository\LeadRepository;
-use App\Service\GoogleCalendarService;
+use App\Service\Google\CalendarGatewayInterface;
 use App\Service\GoogleSyncService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,7 +42,7 @@ class CalendarController extends AbstractController
     public function events(
         CleaningRequestRepository $repo,
         LeadRepository $leadRepo,
-        GoogleCalendarService $googleCalendarService,
+        CalendarGatewayInterface $googleCalendarService,
         Request $request
     ): JsonResponse {
         $cleanerId = $request->query->get('cleaner');
