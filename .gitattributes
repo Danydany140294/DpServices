@@ -1,0 +1,3 @@
+# Scripts exécutés sur Linux (serveur, conteneurs) : toujours en fins de ligne LF.
+*.sh text eol=lf
+docker/prod/crontab* text eol=lf
