@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\LeadRepository;
+use App\Service\AppMode;
 use App\Repository\DevisRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +22,7 @@ class AcquisitionController extends AbstractController
     }
 
     #[Route('/dashboard', name: 'app_acquisition_dashboard')]
-    public function dashboard(LeadRepository $leadRepo, EntityManagerInterface $em): Response
+    public function dashboard(LeadRepository $leadRepo, EntityManagerInterface $em, AppMode $appMode): Response
     {
         $allLeads = $leadRepo->findAll();
 
@@ -29,7 +30,8 @@ class AcquisitionController extends AbstractController
         // visiteur qui teste le module), on affiche un jeu de données fictives plutôt
         // qu'un dashboard vide à 0 partout. Dès qu'un vrai lead existe, les vraies
         // statistiques reprennent la main automatiquement.
-        $isDemoData = count($allLeads) === 0;
+        // Décision 1 : statistiques fictives UNIQUEMENT sur l'installation de démonstration.
+        $isDemoData = $appMode->isDemo() && count($allLeads) === 0;
 
         if ($isDemoData) {
             return $this->render('acquisition/dashboard_acquisition.html.twig', $this->getDemoStats());

@@ -2,6 +2,9 @@ twig:
     file_name_pattern: '*.twig'
     form_themes:
         - 'form/fields.html.twig'
+    globals:
+        # Décision 1 : bandeau sur l'installation de démonstration.
+        demo_mode: '%env(bool:DEMO_MODE)%'
 
 when@test:
     twig:

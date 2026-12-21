@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Service\Demo;
+
+use App\Entity\CleaningRequest;
+use App\Entity\CleaningService;
+use App\Entity\Lead;
+use App\Entity\LeadCategory;
+use App\Entity\Notification;
+use App\Entity\Property;
+use App\Entity\TarifPrestation;
+use App\Entity\User;
+use App\Service\GoogleSyncService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Données INVENTÉES de l'installation de démonstration (décision 1).
+ * Noms, adresses, e-mails (domaine réservé .test) et téléphones (plage
+ * fictive 06 39 98) ne correspondent à personne.
+ */
+final class DemoDataSeeder
+{
+    public const ADMIN_EMAIL = 'admin@demo.test';
+    public const OWNER_EMAIL = 'proprietaire@demo.test';
+    public const CLEANER_EMAIL = 'agent@demo.test';
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly UserPasswordHasherInterface $hasher,
+    ) {
+    }
+
+    /**
+     * @return array<string, int> nombre d'éléments créés par type
+     */
+    public function seed(string $password): array
+    {
+        // Les tables viennent d'être vidées (identifiants réutilisés) : on oublie les objets en mémoire.
+        $this->em->clear();
+
+        $categories = [];
+        foreach (['Conciergerie Airbnb' => 50, 'Gestion locative' => 30, 'Agence immobilière' => 20, 'Location saisonnière' => 25, 'Hôtellerie' => 35, 'Services immobiliers' => 15, 'Ménage professionnel' => 40, 'Ménage particulier' => 20] as $name => $bonus) {
+            $c = (new LeadCategory())->setName($name)->setScoreBonus($bonus);
+            $this->em->persist($c);
+            $categories[] = $c;
+        }
+
+        foreach ([
+            ['Ménage Standard ≤45m²', 'menage_standard', 35, 0, 45],
+            ['Ménage Standard 45-65m²', 'menage_standard', 45, 45, 65],
+            ['Ménage Standard 65-90m²', 'menage_standard', 55, 65, 90],
+            ['Option Linge', 'option', 9, null, null],
+            ['Ménage approfondi', 'specifique', 180, null, null],
+        ] as [$nom, $cat, $prix, $min, $max]) {
+            $t = (new TarifPrestation())->setNom($nom)->setCategorie($cat)->setPrix($prix)->setUnite('par prestation')
+                ->setSurfaceMin($min)->setSurfaceMax($max)->setSurDevis(false);
+            $this->em->persist($t);
+        }
+
+        $services = [];
+        foreach ([[GoogleSyncService::DEFAULT_SERVICE_NAME, 120], ['Ménage approfondi', 240], ['Check-in / Check-out', 30]] as [$name, $duration]) {
+            $s = (new CleaningService())->setName($name)->setDuration($duration);
+            $this->em->persist($s);
+            $services[] = $s;
+        }
+
+        $admin = $this->user(self::ADMIN_EMAIL, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');
+        $owners = [
+            $this->user(self::OWNER_EMAIL, 'Camille', 'Exemple', 'ROLE_OWNER', null, $password, '0639980101'),
+            $this->user('proprietaire2@demo.test', 'Hugo', 'Fictif', 'ROLE_OWNER', null, $password, '0639980102'),
+        ];
+        $cleaners = [
+            $this->user(self::CLEANER_EMAIL, 'Léa', 'Test', 'ROLE_CLEANER', 'Montpellier', $password, '0639980103'),
+            $this->user('agent2@demo.test', 'Yanis', 'Essai', 'ROLE_CLEANER', 'Nimes', $password, '0639980104'),
+            $this->user('agent3@demo.test', 'Inès', 'Modèle', 'ROLE_CLEANER', 'Montpellier', $password, '0639980105'),
+        ];
+
+        $properties = [];
+        foreach ([
+            ['Studio Écusson', 'Montpellier', 'Montpellier', '#039be5', 0],
+            ['T2 Antigone', 'Montpellier', 'Montpellier', '#33b679', 0],
+            ['Villa des Pins', 'Nîmes', 'Nimes', '#f4511e', 0],
+            ['Mas des Oliviers', 'Nîmes', 'Nimes', '#8e24aa', 1],
+            ['Loft Port Marianne', 'Montpellier', 'Montpellier', '#f6bf26', 1],
+        ] as $i => [$name, $city, $sector, $color, $ownerIndex]) {
+            $p = new Property();
+            $p->setName($name)->setCity($city)->setSector($sector)->setColor($color)
+                ->setAddress(sprintf('%d rue de l\'Exemple', 10 + $i))->setOwner($owners[$ownerIndex]);
+            $this->em->persist($p);
+            $properties[] = $p;
+        }
+
+        // Missions de J-20 à J+20 : passées terminées, une à valider, futures validées ou en attente.
+        $missions = 0;
+        for ($day = -20; $day <= 20; $day += 2) {
+            foreach ([0, 1] as $slot) {
+                $property = $properties[($day + 20 + $slot) % count($properties)];
+                $cleaner = 'Nimes' === $property->getSector() ? $cleaners[1] : $cleaners[$slot % 2 ? 2 : 0];
+                $status = match (true) {
+                    $day < -2 => CleaningRequest::STATUS_COMPLETED,
+                    $day < 0 => CleaningRequest::STATUS_AWAITING_VALIDATION,
+                    $day > 10 && $slot => CleaningRequest::STATUS_PENDING,
+                    default => CleaningRequest::STATUS_VALIDATED,
+                };
+                $m = new CleaningRequest();
+                $m->setProperty($property)->setService($services[$day % 6 ? 0 : 1])
+                    ->setScheduledDate(new \DateTime(sprintf('%+d days', $day)))
+                    ->setScheduledTime(new \DateTime($slot ? '14:00' : '10:30'))
+                    ->setStatus($status);
+                if (CleaningRequest::STATUS_PENDING !== $status) {
+                    $m->setAssignedCleaner($cleaner)->setAssignedAt(new \DateTime(sprintf('%+d days', $day - 5)));
+                }
+                $this->em->persist($m);
+                ++$missions;
+            }
+        }
+
+        $leads = 0;
+        foreach (['Conciergerie Azur Exemple', 'Clés du Sud (démo)', 'Gestion Garrigue Fictive', 'Séjours Camargue Démo', 'Hôtel du Test', 'Agence Exemple Immo', 'Locations Cévennes Démo', 'Welcome Fictif'] as $i => $company) {
+            $lead = new Lead();
+            $lead->setCompanyName($company)->setCity($i % 2 ? 'Nîmes' : 'Montpellier')
+                ->setEmail(sprintf('contact%d@prospect-demo.test', $i))->setPhone(sprintf('06399802%02d', $i))
+                ->setCategory($categories[$i % count($categories)])->setProspectType(Lead::TYPE_PROFESSIONAL)
+                ->setStatus(Lead::STATUSES[$i % count(Lead::STATUSES)])->setScore(30 + 8 * $i)->setSource('Démo');
+            $this->em->persist($lead);
+            ++$leads;
+        }
+
+        foreach ([[$admin, 'Une mission attend votre validation (démo).'], [$cleaners[0], 'Nouvelle mission assignée : Studio Écusson (démo).']] as [$recipient, $message]) {
+            $n = new Notification();
+            $n->setRecipient($recipient)->setType(Notification::TYPE_MISSION_ASSIGNED)->setMessage($message);
+            $this->em->persist($n);
+        }
+
+        $this->em->flush();
+
+        return ['utilisateurs' => 6, 'logements' => count($properties), 'missions' => $missions, 'prospects' => $leads];
+    }
+
+    private function user(string $email, string $first, string $last, string $role, ?string $sector, string $password, string $phone): User
+    {
+        $u = new User();
+        $u->setEmail($email)->setFirstname($first)->setLastname($last)->setRoles([$role])->setSector($sector)->setPhone($phone);
+        $u->setPassword($this->hasher->hashPassword($u, $password));
+        $this->em->persist($u);
+
+        return $u;
+    }
+}

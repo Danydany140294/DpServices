@@ -181,6 +181,9 @@
         </div>
 
         <div class="content">
+            {% if demo_mode %}
+                <div class="alert alert--info">🧪 Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé.</div>
+            {% endif %}
             {% for type, messages in app.flashes %}
                 {% for message in messages %}
                     {% if type == 'ai_summary' %}

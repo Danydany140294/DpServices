@@ -95,10 +95,16 @@ class GooglePlacesService
 
     public function __construct(
         private HttpClientInterface $client,
+        private AppMode $appMode,
     ) {}
 
     public function searchPlaces(string $query, string $city): array
     {
+        // Démo et tests (décision 2) : aucun appel à un service externe.
+        if ($this->appMode->isExternalSimulated()) {
+            return $this->simulatedResults($query, $city);
+        }
+
         $keywords = self::KEYWORDS[$query] ?? [$query];
         $results = [];
         $seenIds = [];
@@ -138,6 +144,24 @@ class GooglePlacesService
 
             // Pause pour respecter les limites Nominatim (1 req/sec)
             usleep(1100000);
+        }
+
+        return $results;
+    }
+
+    private function simulatedResults(string $query, string $city): array
+    {
+        $results = [];
+        foreach (['Conciergerie du Soleil', 'Clés & Séjours', 'Les Gîtes de la Garrigue'] as $i => $name) {
+            $results[] = [
+                'name' => $name.' (exemple)',
+                'address' => $city.', France',
+                'rating' => null,
+                'reviews' => null,
+                'place_id' => 'demo-'.$i,
+                'types' => ['demo'],
+                'keyword' => $query,
+            ];
         }
 
         return $results;
