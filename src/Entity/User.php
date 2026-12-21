@@ -61,6 +61,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $sector = null;
 
+    /** Compte désactivé : connexion refusée et session coupée (décision 10). */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $active = true;
+
     public function __construct()
 {
     $this->createdAt = new \DateTimeImmutable();
@@ -254,6 +258,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
                 $cleaningRequest->setAssignedCleaner(null);
             }
         }
+
+        return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function setActive(bool $active): static
+    {
+        $this->active = $active;
 
         return $this;
     }

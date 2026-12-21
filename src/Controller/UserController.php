@@ -7,6 +7,7 @@ use App\Form\UserType;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
 use App\Service\EmailService;
+use App\Service\UserDeactivationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -74,19 +75,29 @@ class UserController extends AbstractController
         return $this->render('user/edit.html.twig', ['form' => $form->createView(), 'user' => $user]);
     }
 
-    #[Route('/{id}/toggle', name: 'app_user_toggle')]
-    public function toggle(User $user, EntityManagerInterface $em, ActivityLogService $activityLogger): Response
+    #[Route('/{id}/toggle', name: 'app_user_toggle', methods: ['POST'])]
+    public function toggle(User $user, Request $request, UserDeactivationService $deactivation): Response
     {
-        $roles = $user->getRoles();
-        if (in_array('ROLE_DISABLED', $roles)) {
-            $user->setRoles(array_values(array_filter($roles, fn($r) => $r !== 'ROLE_DISABLED' && $r !== 'ROLE_USER')));
-            $activityLogger->log('Utilisateur activé', $user->getFirstname() . ' ' . $user->getLastname());
-        } else {
-            $user->setRoles([...$user->getRoles(), 'ROLE_DISABLED']);
-            $activityLogger->log('Utilisateur désactivé', $user->getFirstname() . ' ' . $user->getLastname());
+        if (!$this->isCsrfTokenValid('toggle'.$user->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_users');
         }
-        $em->flush();
-        $this->addFlash('success', 'Statut modifié.');
+
+        if ($user === $this->getUser()) {
+            $this->addFlash('error', 'Vous ne pouvez pas désactiver votre propre compte.');
+
+            return $this->redirectToRoute('app_users');
+        }
+
+        if ($user->isActive()) {
+            $count = $deactivation->deactivate($user);
+            $this->addFlash('success', sprintf('Compte désactivé. %d mission(s) à venir repassée(s) en « non assignée ».', $count));
+        } else {
+            $deactivation->activate($user);
+            $this->addFlash('success', 'Compte réactivé.');
+        }
+
         return $this->redirectToRoute('app_users');
     }
 

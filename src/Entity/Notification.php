@@ -14,6 +14,10 @@ class Notification
     public const TYPE_MISSION_CANCELLED = 'mission_cancelled';
     public const TYPE_MISSION_REMINDER = 'mission_reminder';
     public const TYPE_MISSION_COMPLETED = 'mission_completed';
+    public const TYPE_USER_DEACTIVATED = 'user_deactivated';
+    public const TYPE_MISSION_AWAITING_VALIDATION = 'mission_awaiting_validation';
+    public const TYPE_MISSION_REJECTED = 'mission_rejected';
+    public const TYPE_GOOGLE_CHANGE = 'google_change';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

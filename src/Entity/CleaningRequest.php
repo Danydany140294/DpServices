@@ -15,12 +15,17 @@ class CleaningRequest
     public const STATUS_VALIDATED = 'VALIDATED';
     public const STATUS_COMPLETED = 'COMPLETED';
     public const STATUS_CANCELLED = 'CANCELLED';
+    /** Terminée par l'agent, en attente de la validation finale de l'admin (décision 11). */
+    public const STATUS_AWAITING_VALIDATION = 'AWAITING_VALIDATION';
+    /** Modification venue de Google en attente (ancien circuit, conservé pour les données existantes). */
+    public const STATUS_PENDING_MODIFICATION = 'pending_modification';
 
     public const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_VALIDATED,
         self::STATUS_COMPLETED,
         self::STATUS_CANCELLED,
+        self::STATUS_AWAITING_VALIDATION,
     ];
 
 

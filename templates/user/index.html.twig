@@ -29,7 +29,7 @@
             </thead>
             <tbody>
                 {% for owner in owners %}
-                <tr class="{{ 'ROLE_DISABLED' in owner.roles ? 'data-table__row--disabled' : '' }}">
+                <tr class="{{ not owner.active ? 'data-table__row--disabled' : '' }}">
                     <td data-label="Nom">
                         <div class="user-cell">
                             <span class="user-avatar">{{ owner.firstname|first }}{{ owner.lastname|first }}</span>
@@ -40,7 +40,7 @@
                     <td data-label="Téléphone">{{ owner.phone ?? '-' }}</td>
                     <td data-label="Créé le">{{ owner.createdAt|date('d/m/Y') }}</td>
                     <td data-label="Statut">
-                        {% if 'ROLE_DISABLED' in owner.roles %}
+                        {% if not owner.active %}
                             <span class="status-badge status-badge--sm status-badge--danger">Désactivé</span>
                         {% else %}
                             <span class="status-badge status-badge--sm status-badge--success">Actif</span>
@@ -49,9 +49,12 @@
                     <td data-label="Actions">
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: owner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
-                            <a href="{{ path('app_user_toggle', {id: owner.id}) }}" class="action-btn {{ 'ROLE_DISABLED' in owner.roles ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ 'ROLE_DISABLED' in owner.roles ? 'Activer' : 'Désactiver' }}">
-                                <i class="fa-solid {{ 'ROLE_DISABLED' in owner.roles ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
-                            </a>
+                            <form method="post" action="{{ path('app_user_toggle', {id: owner.id}) }}" class="inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ owner.id) }}">
+                                <button type="submit" class="action-btn {{ not owner.active ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ not owner.active ? 'Activer' : 'Désactiver' }}">
+                                    <i class="fa-solid {{ not owner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
+                                </button>
+                            </form>
                             <form method="post" action="{{ path('app_user_delete', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ owner.firstname }} {{ owner.lastname }} ?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ owner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
@@ -86,7 +89,7 @@
             </thead>
             <tbody>
                 {% for cleaner in cleaners %}
-                <tr class="{{ 'ROLE_DISABLED' in cleaner.roles ? 'data-table__row--disabled' : '' }}">
+                <tr class="{{ not cleaner.active ? 'data-table__row--disabled' : '' }}">
                     <td data-label="Nom">
                         <div class="user-cell">
                             <span class="user-avatar">{{ cleaner.firstname|first }}{{ cleaner.lastname|first }}</span>
@@ -97,7 +100,7 @@
                     <td data-label="Téléphone">{{ cleaner.phone ?? '-' }}</td>
                     <td data-label="Créé le">{{ cleaner.createdAt|date('d/m/Y') }}</td>
                     <td data-label="Statut">
-                        {% if 'ROLE_DISABLED' in cleaner.roles %}
+                        {% if not cleaner.active %}
                             <span class="status-badge status-badge--sm status-badge--danger">Désactivé</span>
                         {% else %}
                             <span class="status-badge status-badge--sm status-badge--success">Actif</span>
@@ -106,9 +109,12 @@
                     <td data-label="Actions">
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: cleaner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
-                            <a href="{{ path('app_user_toggle', {id: cleaner.id}) }}" class="action-btn {{ 'ROLE_DISABLED' in cleaner.roles ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ 'ROLE_DISABLED' in cleaner.roles ? 'Activer' : 'Désactiver' }}">
-                                <i class="fa-solid {{ 'ROLE_DISABLED' in cleaner.roles ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
-                            </a>
+                            <form method="post" action="{{ path('app_user_toggle', {id: cleaner.id}) }}" class="inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ cleaner.id) }}">
+                                <button type="submit" class="action-btn {{ not cleaner.active ? 'action-btn--enable' : 'action-btn--disable' }}" title="{{ not cleaner.active ? 'Activer' : 'Désactiver' }}">
+                                    <i class="fa-solid {{ not cleaner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
+                                </button>
+                            </form>
                             <form method="post" action="{{ path('app_user_delete', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ cleaner.firstname }} {{ cleaner.lastname }} ?')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ cleaner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
