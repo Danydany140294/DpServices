@@ -46,6 +46,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_dashboard' => ['GET', self::LOGGED],
             'app_calendar' => ['GET', self::LOGGED],
             'app_calendar_events' => ['GET', self::LOGGED],
+            'app_calendar_details' => ['GET', self::LOGGED], // + contrôle par mission, voir MissionVisibilityAndReminderTest
+            'app_calendar_open' => ['POST', self::LOGGED],
             'app_notification_read' => ['POST', self::LOGGED],
             // Propriétaire
             'app_owner' => ['GET', [self::OWNER]],
@@ -206,6 +208,7 @@ final class AccessMatrixTest extends AppWebTestCase
     {
         $params = match ($route) {
             'app_owner_request_edit', 'app_owner_request_cancel', 'app_cleaner_complete', 'app_calendar_move',
+            'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel' => ['id' => $ids['mission']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],

@@ -42,22 +42,9 @@
     </div>
     {% endif %}
 
-    <div id="calendar"{% if is_granted('ROLE_ADMIN') %} data-csrf-move="{{ csrf_token('calendar_move') }}"{% endif %}></div>
+    <div id="calendar" data-csrf-open="{{ csrf_token('calendar_open') }}"{% if is_granted('ROLE_ADMIN') %} data-csrf-move="{{ csrf_token('calendar_move') }}"{% endif %}></div>
 
-    <div id="mission-modal" class="mission-modal-overlay" style="display:none;">
-        <div class="mission-modal">
-            <button type="button" class="mission-modal-close" onclick="closeMissionModal()">&times;</button>
-            <h2 id="mission-modal-property"></h2>
-            <div class="mission-modal-row"><strong>Prestation :</strong> <span id="mission-modal-service"></span></div>
-            <div class="mission-modal-row"><strong>Date :</strong> <span id="mission-modal-date"></span></div>
-            <div class="mission-modal-row"><strong>Heure :</strong> <span id="mission-modal-time"></span></div>
-            <div class="mission-modal-row"><strong>Statut :</strong> <span id="mission-modal-status"></span></div>
-            <div class="mission-modal-row"><strong>FdM :</strong> <span id="mission-modal-cleaner"></span></div>
-            <div class="mission-modal-row" id="mission-modal-comment-row" style="display:none;">
-                <strong>Commentaire :</strong> <span id="mission-modal-comment"></span>
-            </div>
-        </div>
-    </div>
+    {% include 'calendar/_mission_modal.html.twig' %}
 
     {% if is_granted('ROLE_OWNER') %}
         {% include 'owner/_bottom_nav.html.twig' %}

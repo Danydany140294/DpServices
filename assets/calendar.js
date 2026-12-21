@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const realId = eventId.replace('cr_', '');
-            fetch('/api/calendar/events/' + realId + '/open', { method: 'POST' }).catch(() => {});
+            fetch('/api/calendar/events/' + realId + '/open', { method: 'POST', headers: { 'X-CSRF-Token': calendarEl.dataset.csrfOpen || '' } }).catch(() => {});
             openMissionModal(realId);
         },
 

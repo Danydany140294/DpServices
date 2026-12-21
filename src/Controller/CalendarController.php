@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Repository\CleaningRequestRepository;
 use App\Entity\CleaningRequest;
+use App\Security\MissionVoter;
 use App\Repository\UserRepository;
 use App\Repository\LeadRepository;
 use App\Service\Google\CalendarGatewayInterface;
@@ -250,7 +251,45 @@ public function moveEvent(
         };
     }
 
-    
+    /**
+     * Marque la mission comme consultée par l'agent assigné (arrête la relance
+     * « mission non consultée »). Pour l'admin ou le propriétaire : rien à faire.
+     */
+    #[Route('/api/calendar/events/{id}/open', name: 'app_calendar_open', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function open(CleaningRequest $mission, Request $httpRequest, EntityManagerInterface $em): JsonResponse
+    {
+        $this->denyUnlessCsrf('calendar_open', $httpRequest);
+        $this->denyAccessUnlessGranted(MissionVoter::VIEW, $mission);
 
-    // (le reste de tes méthodes moveEvent, open, details reste inchangé)
+        $user = $this->getUser();
+        if ($mission->getAssignedCleaner() === $user && null === $mission->getOpenedAt()) {
+            $mission->setOpenedAt(new \DateTime());
+            $em->flush();
+        }
+
+        return $this->json(['success' => true]);
+    }
+
+    /**
+     * Détails d'une mission pour la fenêtre du calendrier.
+     */
+    #[Route('/api/calendar/events/{id}/details', name: 'app_calendar_details', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function details(CleaningRequest $mission): JsonResponse
+    {
+        $this->denyAccessUnlessGranted(MissionVoter::VIEW, $mission);
+        $cleaner = $mission->getAssignedCleaner();
+
+        return $this->json([
+            'id' => $mission->getId(),
+            'property' => $mission->getProperty()?->getName(),
+            'service' => $mission->getService()?->getName(),
+            'date' => $mission->getScheduledDate()?->format('d/m/Y'),
+            'time' => $mission->getScheduledTime()?->format('H:i'),
+            'status' => $mission->getStatus(),
+            'cleaner' => $cleaner ? trim($cleaner->getFirstname().' '.$cleaner->getLastname()) : null,
+            'comment' => $mission->getComment(),
+        ]);
+    }
 }

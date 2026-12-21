@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Entity\CleaningRequest;
 use App\Repository\CleaningRequestRepository;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,12 +38,19 @@ class NotifyPendingMissionsCommand extends Command
 
         $threshold = new \DateTime(sprintf('-%d hours', self::HOURS_THRESHOLD));
 
+        // Jamais de relance (SMS payant) pour une mission annulée, terminée,
+        // en attente de validation ou déjà passée, ni pour un agent désactivé.
         $candidates = $this->repo->createQueryBuilder('cr')
-            ->where('cr.assignedCleaner IS NOT NULL')
-            ->andWhere('cr.openedAt IS NULL')
+            ->join('cr.assignedCleaner', 'u')
+            ->where('cr.openedAt IS NULL')
             ->andWhere('cr.assignedAt <= :threshold')
             ->andWhere('cr.reminderSentAt IS NULL')
+            ->andWhere('cr.status = :validated')
+            ->andWhere('cr.scheduledDate >= :today')
+            ->andWhere('u.active = true')
             ->setParameter('threshold', $threshold)
+            ->setParameter('validated', CleaningRequest::STATUS_VALIDATED)
+            ->setParameter('today', new \DateTime('today'))
             ->getQuery()
             ->getResult();
 

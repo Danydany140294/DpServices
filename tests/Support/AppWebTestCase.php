@@ -85,7 +85,7 @@ abstract class AppWebTestCase extends WebTestCase
         $p->setName($o['name'] ?? 'Logement '.$n);
         $p->setColor($o['color'] ?? '#039be5');
         $p->setCity($o['city'] ?? 'Montpellier');
-        $p->setSector($o['sector'] ?? 'montpellier');
+        $p->setSector(array_key_exists('sector', $o) ? $o['sector'] : 'montpellier');
         $p->setAddress($o['address'] ?? '1 rue Fictive');
         $p->setOwner($owner);
         $this->em->persist($p);

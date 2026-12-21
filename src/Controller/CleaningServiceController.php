@@ -67,6 +67,13 @@ class CleaningServiceController extends AbstractController
     public function delete(CleaningService $service, Request $request, EntityManagerInterface $em): Response
     {
         $this->denyUnlessCsrf('delete_service'.$service->getId(), $request);
+        $used = (int) $em->createQuery('SELECT COUNT(r.id) FROM App\Entity\CleaningRequest r WHERE r.service = :s')
+            ->setParameter('s', $service)->getSingleScalarResult();
+        if ($used > 0) {
+            $this->addFlash('error', sprintf('Suppression impossible : cette prestation est utilisée par %d demande(s).', $used));
+
+            return $this->redirectToRoute('app_services');
+        }
         $em->remove($service);
         $em->flush();
         $this->addFlash('success', 'Prestation supprimée.');

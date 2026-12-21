@@ -14,7 +14,9 @@
 
 {% block body %}
 
-    <div id="calendar"></div>
+    <div id="calendar" data-csrf-open="{{ csrf_token('calendar_open') }}"></div>
+
+    {% include 'calendar/_mission_modal.html.twig' %}
 
     {% if is_granted('ROLE_OWNER') %}
         {% include 'owner/_bottom_nav.html.twig' %}

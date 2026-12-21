@@ -77,8 +77,22 @@ class PropertyController extends AbstractController
     public function delete(Property $property, Request $request, EntityManagerInterface $em): Response
     {
         $this->denyUnlessCsrf('delete_property'.$property->getId(), $request);
+        $used = (int) $em->createQuery('SELECT COUNT(r.id) FROM App\Entity\CleaningRequest r WHERE r.property = :p')
+            ->setParameter('p', $property)->getSingleScalarResult();
+        if ($used > 0) {
+            $this->addFlash('error', sprintf('Suppression impossible : ce logement a %d demande(s) de ménage dans son historique.', $used));
+
+            return $this->redirectToRoute('app_properties');
+        }
+        $photo = $property->getPhoto();
         $em->remove($property);
         $em->flush();
+        if ($photo) {
+            $path = $this->getParameter('kernel.project_dir').'/public/uploads/properties/'.basename($photo);
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
         $this->addFlash('success', 'Logement supprimé.');
         return $this->redirectToRoute('app_properties');
     }

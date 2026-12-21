@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Entity\ActivityLog;
+use App\Entity\Notification;
 use App\Entity\User;
 use App\Form\UserType;
 use App\Repository\UserRepository;
@@ -105,7 +107,26 @@ class UserController extends AbstractController
     public function delete(User $user, Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger): Response
     {
         if ($this->isCsrfTokenValid('delete' . $user->getId(), $request->request->get('_token'))) {
+            if ($user === $this->getUser()) {
+                $this->addFlash('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+
+                return $this->redirectToRoute('app_users');
+            }
+            $properties = (int) $em->createQuery('SELECT COUNT(p.id) FROM App\Entity\Property p WHERE p.owner = :u')->setParameter('u', $user)->getSingleScalarResult();
+            $missions = (int) $em->createQuery('SELECT COUNT(r.id) FROM App\Entity\CleaningRequest r WHERE r.assignedCleaner = :u')->setParameter('u', $user)->getSingleScalarResult();
+            if ($properties + $missions > 0) {
+                $this->addFlash('error', sprintf('Suppression impossible : ce compte a %d logement(s) et %d mission(s) dans l\'historique. Pour lui couper l\'accès, désactivez-le.', $properties, $missions));
+
+                return $this->redirectToRoute('app_users');
+            }
             $name = $user->getFirstname() . ' ' . $user->getLastname();
+            // Ses notifications partent avec lui ; le journal garde l'action sans l'auteur.
+            foreach ($em->getRepository(Notification::class)->findBy(['recipient' => $user]) as $notification) {
+                $em->remove($notification);
+            }
+            foreach ($em->getRepository(ActivityLog::class)->findBy(['author' => $user]) as $log) {
+                $log->setAuthor(null);
+            }
             $em->remove($user);
             $em->flush();
             $activityLogger->log('Utilisateur supprimé', $name);

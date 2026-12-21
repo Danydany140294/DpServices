@@ -29,10 +29,8 @@ class CleaningRequestRepository extends ServiceEntityRepository
             ->orderBy('r.scheduledDate', 'ASC')
             ->addOrderBy('r.scheduledTime', 'ASC');
 
-       if ($user->getSector()) {
-    $qb->andWhere('p.sector = :sector')
-       ->setParameter('sector', strtolower($user->getSector()));
-}
+        // Une mission explicitement assignée à l'agent lui est toujours visible,
+        // quel que soit le secteur du logement (vide ou différent du sien).
 
         return $qb->getQuery()->getResult();
     }
