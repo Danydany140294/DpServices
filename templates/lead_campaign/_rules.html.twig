@@ -1,0 +1,13 @@
+{# Décision 5 : rappel des règles de prospection et raison d'un blocage éventuel. #}
+{% if simulation is defined and simulation %}
+    <div class="alert alert--info alert--mb-sm">🧪 Mode simulation : aucun message ne partira réellement ; l'envoi sera tracé comme « simulé ».</div>
+{% endif %}
+{% if blockReason is defined and blockReason %}
+    <div class="alert alert--danger alert--mb-sm">⛔ Envoi impossible : {{ blockReason }}.
+        {% if lead is defined %}<a href="{{ path('app_lead_edit', {id: lead.id}) }}">Modifier la fiche</a>{% endif %}
+    </div>
+{% endif %}
+{% if remaining is defined %}
+    <p class="text-secondary">Encore {{ remaining }} e-mail(s) de prospection possible(s) aujourd'hui.</p>
+{% endif %}
+<p class="text-secondary">Prospection réservée aux professionnels. Une mention d'information et un lien de désinscription sont ajoutés automatiquement à chaque message.</p>

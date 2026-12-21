@@ -4,6 +4,7 @@
 
 {% block body %}
 <div class="welcome">
+    {% include 'lead_campaign/_rules.html.twig' %}
     <form method="post">
         <input type="hidden" name="_token" value="{{ csrf_token('campaign_group') }}">
         <div class="form-group">
@@ -30,13 +31,13 @@ L'équipe DP Services</textarea>
         <div class="form-group">
             <label class="form-label">
                 Sélectionner les prospects
-                <span class="text-secondary fw-normal">(uniquement ceux avec un email)</span>
+                <span class="text-secondary fw-normal">(professionnels avec un e-mail, hors « ne plus contacter » ; aucun n'est coché d'office)</span>
             </label>
             <div class="checkbox-list">
                 {% for lead in leads %}
-                    {% if lead.email %}
+                    {% if lead.email and lead.prospectType == 'professional' and not lead.doNotContact %}
                     <label class="checkbox-list__item">
-                        <input type="checkbox" name="lead_ids[]" value="{{ lead.id }}" checked>
+                        <input type="checkbox" name="lead_ids[]" value="{{ lead.id }}">
                         <span>{{ lead.companyName }}</span>
                         <span class="checkbox-list__meta">— {{ lead.city }} — {{ lead.email }}</span>
                     </label>

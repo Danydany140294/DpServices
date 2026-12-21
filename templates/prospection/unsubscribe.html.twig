@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>Ne plus être contacté — DP Services</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-box">
+        <h1>DP Services</h1>
+        {% if state == 'invalid' %}
+            <div class="error">Ce lien de désinscription est invalide.</div>
+            <p>Vous pouvez aussi répondre « STOP » au message reçu : votre demande sera prise en compte.</p>
+        {% elseif state == 'done' %}
+            <div class="success">C'est noté : vous ne recevrez plus de messages commerciaux de DP Services.</div>
+        {% else %}
+            <p>Vous ne souhaitez plus recevoir de messages commerciaux de DP Services ?</p>
+            <form method="post">
+                <button type="submit">Ne plus être contacté</button>
+            </form>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -3,7 +3,8 @@
 namespace App\Command;
 
 use App\Repository\LeadRepository;
-use App\Service\LeadEmailService;
+use App\Entity\ProspectionSend;
+use App\Service\Prospection\ProspectionSender;
 use App\Service\ActivityLogService;
 use App\Entity\LeadActivity;
 use Doctrine\ORM\EntityManagerInterface;
@@ -17,7 +18,7 @@ class MonthlyFollowUpCommand extends Command
 {
     public function __construct(
         private LeadRepository $leadRepo,
-        private LeadEmailService $emailService,
+        private ProspectionSender $sender,
         private EntityManagerInterface $em,
         private ActivityLogService $logger,
     ) {
@@ -30,34 +31,39 @@ class MonthlyFollowUpCommand extends Command
 
         $output->writeln(count($leads) . ' prospect(s) à relancer trouvé(s).');
 
+        // Décision 5 : mêmes règles et même plafond quotidien que les envois manuels.
         $sent = 0;
+        $blocked = 0;
         foreach ($leads as $lead) {
             if (!$lead->getEmail()) {
                 continue;
+            }
+            if (0 === $this->sender->remainingToday(ProspectionSend::CHANNEL_EMAIL)) {
+                $output->writeln('Plafond quotidien atteint : les relances restantes partiront un autre jour.');
+                break;
             }
 
             $subject = 'DP Services — Toujours intéressé(e) ?';
             $body = "Bonjour,\n\nNous revenons vers vous concernant nos services de ménage Airbnb à " . $lead->getCity() . ".\n\nÊtes-vous toujours intéressé(e) par un devis ou souhaitez-vous qu'on échange à nouveau ?\n\nCordialement,\nL'équipe DP Services";
 
-            try {
-                $this->emailService->sendProspectionEmail($lead, $subject, $body);
-
-                $activity = new LeadActivity();
-                $activity->setLead($lead);
-                $activity->setType('EMAIL');
-                $activity->setResult('sent');
-                $activity->setNote('Relance mensuelle automatique');
-                $this->em->persist($activity);
-
-                $sent++;
-            } catch (\Throwable $e) {
-                $output->writeln('Erreur pour ' . $lead->getCompanyName() . ' : ' . $e->getMessage());
+            $send = $this->sender->sendEmail($lead, $subject, $body, 'auto');
+            if (!in_array($send->getStatus(), [ProspectionSend::STATUS_SENT, ProspectionSend::STATUS_SIMULATED], true)) {
+                ++$blocked;
+                $output->writeln(sprintf('%s : %s', $lead->getCompanyName(), $send->getReason()));
+                continue;
             }
+            $activity = new LeadActivity();
+            $activity->setLead($lead);
+            $activity->setType('EMAIL');
+            $activity->setResult($send->getStatus());
+            $activity->setNote('Relance mensuelle automatique');
+            $this->em->persist($activity);
+            ++$sent;
         }
 
         $this->em->flush();
-        $this->logger->log('Relance mensuelle', $sent . ' email(s) envoyé(s)');
-        $output->writeln('✅ ' . $sent . ' email(s) de relance envoyé(s).');
+        $this->logger->log('Relance mensuelle', $sent.' email(s) envoyé(s) ou simulé(s), '.$blocked.' non envoyé(s)');
+        $output->writeln($sent.' email(s) de relance envoyé(s) ou simulé(s), '.$blocked.' non envoyé(s).');
 
         return Command::SUCCESS;
     }

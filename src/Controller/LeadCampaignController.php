@@ -4,8 +4,9 @@ namespace App\Controller;
 
 use App\Entity\LeadActivity;
 use App\Repository\LeadRepository;
-use App\Service\LeadEmailService;
-use App\Service\LeadSmsService;
+use App\Entity\Lead;
+use App\Entity\ProspectionSend;
+use App\Service\Prospection\ProspectionSender;
 use App\Service\ActivityLogService;
 use App\Service\MistralService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,7 +27,7 @@ class LeadCampaignController extends AbstractController
         int $id,
         Request $request,
         LeadRepository $repo,
-        LeadEmailService $emailService,
+        ProspectionSender $sender,
         EntityManagerInterface $em,
         ActivityLogService $logger,
         MistralService $mistral
@@ -54,24 +55,9 @@ class LeadCampaignController extends AbstractController
             }
 
             if ($request->request->get('confirmed')) {
-                try {
-                    $emailService->sendProspectionEmail($lead, $subject, $body);
-
-                    $activity = new LeadActivity();
-                    $activity->setLead($lead);
-                    $activity->setType('EMAIL');
-                    $activity->setResult('sent');
-                    $activity->setNote('Email envoyé : ' . $subject);
-                    $em->persist($activity);
-
-                    $lead->setStatus('CONTACTED');
-                    $em->flush();
-
-                    $logger->log('Email envoyé', $lead->getCompanyName());
-                    $this->addFlash('success', 'Email envoyé à ' . $lead->getCompanyName());
+                $send = $sender->sendEmail($lead, (string) $subject, (string) $body);
+                if ($this->recordOutcome($send, $lead, 'EMAIL', 'Email : '.$subject, $em, $logger)) {
                     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-                } catch (\Throwable $e) {
-                    $this->addFlash('error', 'Erreur : ' . $e->getMessage());
                 }
             }
 
@@ -82,7 +68,7 @@ class LeadCampaignController extends AbstractController
             ]);
         }
 
-        return $this->render('lead_campaign/email.html.twig', ['lead' => $lead]);
+        return $this->render('lead_campaign/email.html.twig', ['lead' => $lead, 'blockReason' => $sender->blockReason($lead, ProspectionSend::CHANNEL_EMAIL), 'simulation' => $sender->isSimulation()]);
     }
 
     #[Route('/sms/{id}', name: 'app_lead_sms', methods: ['GET', 'POST'])]
@@ -90,7 +76,7 @@ class LeadCampaignController extends AbstractController
         int $id,
         Request $request,
         LeadRepository $repo,
-        LeadSmsService $smsService,
+        ProspectionSender $sender,
         EntityManagerInterface $em,
         ActivityLogService $logger,
         MistralService $mistral
@@ -116,24 +102,9 @@ class LeadCampaignController extends AbstractController
             }
 
             if ($request->request->get('confirmed')) {
-                try {
-                    $smsService->sendSms($lead, $message);
-
-                    $activity = new LeadActivity();
-                    $activity->setLead($lead);
-                    $activity->setType('SMS');
-                    $activity->setResult('sent');
-                    $activity->setNote('SMS envoyé');
-                    $em->persist($activity);
-
-                    $lead->setStatus('CONTACTED');
-                    $em->flush();
-
-                    $logger->log('SMS envoyé', $lead->getCompanyName());
-                    $this->addFlash('success', 'SMS envoyé à ' . $lead->getCompanyName());
+                $send = $sender->sendSms($lead, (string) $message);
+                if ($this->recordOutcome($send, $lead, 'SMS', 'SMS', $em, $logger)) {
                     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-                } catch (\Throwable $e) {
-                    $this->addFlash('error', 'Erreur : ' . $e->getMessage());
                 }
             }
 
@@ -143,14 +114,14 @@ class LeadCampaignController extends AbstractController
             ]);
         }
 
-        return $this->render('lead_campaign/sms.html.twig', ['lead' => $lead]);
+        return $this->render('lead_campaign/sms.html.twig', ['lead' => $lead, 'blockReason' => $sender->blockReason($lead, ProspectionSend::CHANNEL_SMS), 'simulation' => $sender->isSimulation()]);
     }
 
     #[Route('/group-email', name: 'app_lead_group_email', methods: ['GET', 'POST'])]
     public function groupEmail(
         Request $request,
         LeadRepository $repo,
-        LeadEmailService $emailService,
+        ProspectionSender $sender,
         ActivityLogService $logger,
         EntityManagerInterface $em
     ): Response {
@@ -163,22 +134,19 @@ class LeadCampaignController extends AbstractController
             $leadIds = $request->request->all('lead_ids');
 
             if ($request->request->get('confirmed') && !empty($leadIds)) {
-                $selectedLeads = $repo->findBy(['id' => $leadIds]);
-                $sent = $emailService->sendGroupEmail($selectedLeads, $subject, $body);
-
-                foreach ($selectedLeads as $lead) {
-                    $activity = new LeadActivity();
-                    $activity->setLead($lead);
-                    $activity->setType('EMAIL');
-                    $activity->setResult('sent');
-                    $activity->setNote('Email groupé : ' . $subject);
-                    $em->persist($activity);
-                    $lead->setStatus('CONTACTED');
+                $counts = [ProspectionSend::STATUS_SENT => 0, ProspectionSend::STATUS_SIMULATED => 0, ProspectionSend::STATUS_BLOCKED => 0, ProspectionSend::STATUS_ERROR => 0];
+                foreach ($repo->findBy(['id' => $leadIds]) as $lead) {
+                    $send = $sender->sendEmail($lead, (string) $subject, (string) $body, 'group');
+                    ++$counts[$send->getStatus()];
+                    if (in_array($send->getStatus(), [ProspectionSend::STATUS_SENT, ProspectionSend::STATUS_SIMULATED], true)) {
+                        $this->addActivity($lead, 'EMAIL', $send, 'Email groupé : '.$subject, $em);
+                    }
                 }
                 $em->flush();
 
-                $logger->log('Email groupé envoyé', $sent . ' emails envoyés');
-                $this->addFlash('success', $sent . ' emails envoyés avec succès.');
+                $summary = sprintf('%d envoyé(s), %d simulé(s), %d bloqué(s), %d en erreur. Détail dans le journal de prospection.', $counts['sent'], $counts['simulated'], $counts['blocked'], $counts['error']);
+                $logger->log('Email groupé', $summary);
+                $this->addFlash($counts['blocked'] + $counts['error'] > 0 ? 'warning' : 'success', $summary);
                 return $this->redirectToRoute('app_leads');
             }
 
@@ -193,6 +161,45 @@ class LeadCampaignController extends AbstractController
             }
         }
 
-        return $this->render('lead_campaign/group_email.html.twig', ['leads' => $leads]);
+        return $this->render('lead_campaign/group_email.html.twig', ['leads' => $leads, 'remaining' => $sender->remainingToday(ProspectionSend::CHANNEL_EMAIL), 'simulation' => $sender->isSimulation()]);
+    }
+
+    /**
+     * Traduit le résultat d'un envoi en message et en historique. Vrai si quelque chose est parti (ou simulé).
+     */
+    private function recordOutcome(ProspectionSend $send, Lead $lead, string $type, string $note, EntityManagerInterface $em, ActivityLogService $logger): bool
+    {
+        switch ($send->getStatus()) {
+            case ProspectionSend::STATUS_SENT:
+            case ProspectionSend::STATUS_SIMULATED:
+                $this->addActivity($lead, $type, $send, $note, $em);
+                $em->flush();
+                $simulated = ProspectionSend::STATUS_SIMULATED === $send->getStatus();
+                $logger->log($simulated ? $type.' simulé' : $type.' envoyé', (string) $lead->getCompanyName());
+                $this->addFlash('success', ($simulated ? 'Mode simulation : rien n\'est parti. ' : 'Envoyé à ').$lead->getCompanyName());
+
+                return true;
+            case ProspectionSend::STATUS_BLOCKED:
+                $this->addFlash('error', 'Envoi bloqué : '.$send->getReason());
+
+                return false;
+            default:
+                $this->addFlash('error', (string) $send->getReason());
+
+                return false;
+        }
+    }
+
+    private function addActivity(Lead $lead, string $type, ProspectionSend $send, string $note, EntityManagerInterface $em): void
+    {
+        $activity = new LeadActivity();
+        $activity->setLead($lead);
+        $activity->setType($type);
+        $activity->setResult(ProspectionSend::STATUS_SIMULATED === $send->getStatus() ? 'simulated' : 'sent');
+        $activity->setNote(mb_substr($note, 0, 250));
+        $em->persist($activity);
+        if (in_array($lead->getStatus(), ['NEW', 'TO_FOLLOW_UP'], true)) {
+            $lead->setStatus('CONTACTED');
+        }
     }
 }

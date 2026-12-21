@@ -4,6 +4,7 @@
 
 {% block body %}
 <div class="welcome">
+    {% include 'lead_campaign/_rules.html.twig' %}
     <p class="text-secondary mb-lg">
         Destinataire : <strong>{{ lead.email ?? 'Aucun email renseigné' }}</strong>
     </p>

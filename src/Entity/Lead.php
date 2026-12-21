@@ -15,6 +15,12 @@ class Lead
     /** Seuls statuts autorisés (liste blanche, validée côté serveur). */
     public const STATUSES = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
 
+    /** Décision 5 : seule une entreprise (professionnel) peut recevoir de la prospection. */
+    public const TYPE_PROFESSIONAL = 'professional';
+    public const TYPE_INDIVIDUAL = 'individual';
+    public const TYPE_UNKNOWN = 'unknown';
+    public const TYPES = [self::TYPE_PROFESSIONAL, self::TYPE_INDIVIDUAL, self::TYPE_UNKNOWN];
+
     public static function isValidStatus(?string $status): bool
     {
         return in_array($status, self::STATUSES, true);
@@ -58,6 +64,14 @@ class Lead
     #[ORM\Column(length: 20)]
         #[Assert\Choice(choices: self::STATUSES)]
     private ?string $status = null;
+
+    #[ORM\Column(length: 20, options: ['default' => 'unknown'])]
+    #[Assert\Choice(choices: self::TYPES)]
+    private string $prospectType = self::TYPE_UNKNOWN;
+
+    /** « Ne plus contacter » : bouton admin ou lien de désinscription. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $doNotContact = false;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
@@ -112,6 +126,30 @@ class Lead
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getProspectType(): string
+    {
+        return $this->prospectType;
+    }
+
+    public function setProspectType(string $prospectType): static
+    {
+        $this->prospectType = $prospectType;
+
+        return $this;
+    }
+
+    public function isDoNotContact(): bool
+    {
+        return $this->doNotContact;
+    }
+
+    public function setDoNotContact(bool $doNotContact): static
+    {
+        $this->doNotContact = $doNotContact;
+
+        return $this;
     }
 
     public function getCompanyName(): ?string

@@ -7,6 +7,7 @@ use App\Form\LeadType;
 use App\Repository\LeadCategoryRepository;
 use App\Repository\LeadRepository;
 use App\Service\ActivityLogService;
+use App\Service\Prospection\OppositionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -332,6 +333,16 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
 
     return $this->json(['success' => true]);
 }
+
+    #[Route('/{id}/do-not-contact', name: 'app_lead_do_not_contact', methods: ['POST'])]
+    public function doNotContact(Lead $lead, Request $request, OppositionService $opposition): Response
+    {
+        $this->denyUnlessCsrf('lead_do_not_contact'.$lead->getId(), $request);
+        $opposition->opposeLead($lead, 'bouton administrateur');
+        $this->addFlash('success', $lead->getCompanyName().' ne sera plus contacté (liste d\'opposition).');
+
+        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+    }
 
     #[Route('/{id}', name: 'app_lead_show')]
     public function show(Lead $lead): Response

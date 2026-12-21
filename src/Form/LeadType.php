@@ -71,6 +71,15 @@ class LeadType extends AbstractType
                 'required' => false,
                 'placeholder' => 'Choisir une catégorie',
             ])
+            ->add('prospectType', ChoiceType::class, [
+                'label' => 'Type de prospect',
+                'help' => 'La prospection (e-mail, SMS) n\'est possible qu\'envers un professionnel.',
+                'choices' => [
+                    'Inconnu' => Lead::TYPE_UNKNOWN,
+                    'Professionnel (entreprise)' => Lead::TYPE_PROFESSIONAL,
+                    'Particulier' => Lead::TYPE_INDIVIDUAL,
+                ],
+            ])
             ->add('status', ChoiceType::class, [
                 'label' => 'Statut',
                 'choices' => [

@@ -118,6 +118,15 @@
                     <a href="{{ path('app_leads') }}" class="btn btn--block btn--secondary">← Retour liste</a>
                     <a href="{{ path('app_lead_email', {id: lead.id}) }}" class="btn btn--block btn--success">📧 Envoyer un email</a>
                     <a href="{{ path('app_lead_sms', {id: lead.id}) }}" class="btn btn--block btn--accent">📱 Envoyer un SMS</a>
+                    <p class="text-secondary">Type : {{ {professional: 'Professionnel', individual: 'Particulier (prospection interdite)', unknown: 'Inconnu (prospection bloquée)'}[lead.prospectType] ?? lead.prospectType }}</p>
+                    {% if lead.doNotContact %}
+                        <p class="alert alert--danger">⛔ Ne plus contacter</p>
+                    {% else %}
+                    <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" onsubmit="return confirm('Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d\'opposition.')">
+                        <input type="hidden" name="_token" value="{{ csrf_token('lead_do_not_contact' ~ lead.id) }}">
+                        <button type="submit" class="btn btn--block btn--danger">⛔ Ne plus contacter</button>
+                    </form>
+                    {% endif %}
                     <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">📄 Nouveau devis</a>
                     <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">📋 Voir les devis</a>
                     {% if lead.status != 'CLIENT' %}

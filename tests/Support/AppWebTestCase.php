@@ -132,6 +132,7 @@ abstract class AppWebTestCase extends WebTestCase
         $lead->setPhone($o['phone'] ?? '0639980001');
         $lead->setStatus($o['status'] ?? 'NEW');
         $lead->setScore($o['score'] ?? 50);
+        $lead->setProspectType($o['type'] ?? Lead::TYPE_PROFESSIONAL);
         foreach ($o['setters'] ?? [] as $setter => $value) {
             $lead->$setter($value);
         }

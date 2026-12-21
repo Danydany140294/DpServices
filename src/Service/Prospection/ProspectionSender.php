@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Service\Prospection;
+
+use App\Entity\Lead;
+use App\Entity\ProspectionSend;
+use App\Repository\ProspectionSendRepository;
+use App\Repository\ProspectOppositionRepository;
+use App\Service\AppMode;
+use App\Service\LeadEmailService;
+use App\Service\LeadSmsService;
+use App\Service\Sms\PhoneNumberNormalizer;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+/**
+ * Point de passage OBLIGATOIRE de tout envoi de prospection (décision 5),
+ * manuel comme planifié :
+ *  - destinataires professionnels uniquement (particulier ou type inconnu : bloqué) ;
+ *  - liste d'opposition et « ne plus contacter » respectés ;
+ *  - plafond quotidien par canal (PROSPECTION_MAX_EMAILS_PER_DAY / _SMS_) ;
+ *  - mode simulation (PROSPECTION_SIMULATION, et toujours en démo) ;
+ *  - information du destinataire et lien de désinscription signé ;
+ *  - chaque tentative est tracée (ProspectionSend).
+ */
+class ProspectionSender
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly ProspectionSendRepository $sends,
+        private readonly ProspectOppositionRepository $oppositions,
+        private readonly LeadEmailService $emailService,
+        private readonly LeadSmsService $smsService,
+        private readonly UnsubscribeSigner $signer,
+        private readonly UrlGeneratorInterface $urls,
+        private readonly AppMode $appMode,
+        private readonly LoggerInterface $logger,
+        #[Autowire('%env(int:PROSPECTION_MAX_EMAILS_PER_DAY)%')]
+        private readonly int $maxEmailsPerDay,
+        #[Autowire('%env(int:PROSPECTION_MAX_SMS_PER_DAY)%')]
+        private readonly int $maxSmsPerDay,
+        #[Autowire('%env(bool:PROSPECTION_SIMULATION)%')]
+        private readonly bool $simulation,
+    ) {
+    }
+
+    public function isSimulation(): bool
+    {
+        // En démo, toujours simulé (décision 2). Hors démo, EXTERNAL_SIMULATION rend
+        // déjà les transports (SMS, e-mail) inoffensifs.
+        return $this->simulation || $this->appMode->isDemo();
+    }
+
+    public function remainingToday(string $channel): int
+    {
+        $max = ProspectionSend::CHANNEL_SMS === $channel ? $this->maxSmsPerDay : $this->maxEmailsPerDay;
+
+        return max(0, $max - $this->sends->countToday($channel));
+    }
+
+    public function sendEmail(Lead $lead, string $subject, string $body, string $origin = 'manual'): ProspectionSend
+    {
+        // Contrôles AVANT d'enregistrer la tentative (elle compterait sinon dans le plafond).
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, $subject, $body);
+        $send = $this->start($lead, ProspectionSend::CHANNEL_EMAIL, $origin)->setSubject($subject);
+        if (null !== $blocked) {
+            return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
+        }
+
+        $url = $this->unsubscribeUrl($send);
+        $fullBody = rtrim($body)."\n\n--\n".sprintf(
+            "Vous recevez ce message car %s est référencée publiquement comme professionnel%s. Expéditeur : DP Services.\nPour ne plus recevoir de messages de notre part : %s",
+            $lead->getCompanyName(),
+            $lead->getCity() ? ' à '.$lead->getCity() : '',
+            $url,
+        );
+
+        if ($this->isSimulation()) {
+            return $this->finish($send, ProspectionSend::STATUS_SIMULATED, 'Mode simulation : rien n\'est parti');
+        }
+        try {
+            $this->emailService->sendProspectionEmail($lead, $subject, $fullBody, $url);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Prospection : envoi e-mail en échec', ['lead' => $lead->getId(), 'exception' => $e->getMessage()]);
+
+            return $this->finish($send, ProspectionSend::STATUS_ERROR, 'Échec de l\'envoi : '.$e->getMessage());
+        }
+
+        return $this->finish($send, ProspectionSend::STATUS_SENT);
+    }
+
+    public function sendSms(Lead $lead, string $message, string $origin = 'manual'): ProspectionSend
+    {
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_SMS, null, $message);
+        $send = $this->start($lead, ProspectionSend::CHANNEL_SMS, $origin);
+        if (null !== $blocked) {
+            return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
+        }
+
+        $fullMessage = trim($message).' DP Services. STOP : '.$this->unsubscribeUrl($send);
+
+        if ($this->isSimulation()) {
+            return $this->finish($send, ProspectionSend::STATUS_SIMULATED, 'Mode simulation : rien n\'est parti');
+        }
+        try {
+            $this->smsService->sendSms($lead, $fullMessage);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Prospection : envoi SMS en échec', ['lead' => $lead->getId(), 'exception' => $e->getMessage()]);
+
+            return $this->finish($send, ProspectionSend::STATUS_ERROR, 'Échec de l\'envoi : '.$e->getMessage());
+        }
+
+        return $this->finish($send, ProspectionSend::STATUS_SENT);
+    }
+
+    /**
+     * Raison du blocage, ou null si l'envoi est autorisé.
+     */
+    public function blockReason(Lead $lead, string $channel, ?string $subject = null, ?string $body = null): ?string
+    {
+        if (Lead::TYPE_PROFESSIONAL !== $lead->getProspectType()) {
+            return Lead::TYPE_INDIVIDUAL === $lead->getProspectType()
+                ? 'Particulier : la prospection n\'est autorisée qu\'envers les professionnels'
+                : 'Type de prospect inconnu : indiquez « professionnel » dans la fiche avant tout envoi';
+        }
+        if ($lead->isDoNotContact()) {
+            return 'Prospect marqué « ne plus contacter »';
+        }
+        if ($this->oppositions->anyOf([self::emailHash($lead->getEmail()), self::phoneHash($lead->getPhone())])) {
+            return 'Destinataire inscrit sur la liste d\'opposition';
+        }
+        if (ProspectionSend::CHANNEL_EMAIL === $channel && !$lead->getEmail()) {
+            return 'Aucune adresse e-mail';
+        }
+        if (ProspectionSend::CHANNEL_SMS === $channel && !$lead->getPhone()) {
+            return 'Aucun numéro de téléphone';
+        }
+        if (null !== $body && '' === trim($body)) {
+            return 'Message vide';
+        }
+        if (ProspectionSend::CHANNEL_EMAIL === $channel && (null === $subject || '' === trim($subject))) {
+            return 'Objet vide';
+        }
+        if (0 === $this->remainingToday($channel)) {
+            return sprintf('Plafond quotidien atteint (%d %s par jour)', ProspectionSend::CHANNEL_SMS === $channel ? $this->maxSmsPerDay : $this->maxEmailsPerDay, ProspectionSend::CHANNEL_SMS === $channel ? 'SMS' : 'e-mails');
+        }
+
+        return null;
+    }
+
+    public static function emailHash(?string $email): ?string
+    {
+        $email = mb_strtolower(trim((string) $email));
+
+        return '' === $email ? null : hash('sha256', 'email:'.$email);
+    }
+
+    public static function phoneHash(?string $phone): ?string
+    {
+        $phone = trim((string) $phone);
+        if ('' === $phone) {
+            return null;
+        }
+        try {
+            $phone = PhoneNumberNormalizer::normalize($phone);
+        } catch (\Throwable) {
+            $phone = (string) preg_replace('/\D+/', '', $phone);
+        }
+
+        return hash('sha256', 'phone:'.$phone);
+    }
+
+    private function start(Lead $lead, string $channel, string $origin): ProspectionSend
+    {
+        $send = new ProspectionSend($lead, $channel, $origin);
+        $send->setHashes(self::emailHash($lead->getEmail()), self::phoneHash($lead->getPhone()));
+        $this->em->persist($send);
+        $this->em->flush(); // l'identifiant sert au lien de désinscription
+
+        return $send;
+    }
+
+    private function finish(ProspectionSend $send, string $status, ?string $reason = null): ProspectionSend
+    {
+        $send->setOutcome($status, $reason);
+        $this->em->flush();
+
+        return $send;
+    }
+
+    private function unsubscribeUrl(ProspectionSend $send): string
+    {
+        return $this->urls->generate('app_prospect_unsubscribe', [
+            'id' => $send->getId(),
+            'sig' => $this->signer->sign((int) $send->getId()),
+        ], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+}

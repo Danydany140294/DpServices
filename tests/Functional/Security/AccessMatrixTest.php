@@ -43,6 +43,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
             'app_logout' => ['GET', self::ALL],
             'app_activation' => ['GET', self::ALL], // jeton inconnu → 404, voir AccountActivationTest
+            'app_prospect_unsubscribe' => ['GET', self::ALL], // signature invalide → 404, voir ProspectionRulesTest
             // Tout utilisateur connecté
             'app_dashboard' => ['GET', self::LOGGED],
             'app_calendar' => ['GET', self::LOGGED],
@@ -116,6 +117,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_email' => ['GET', $a],
             'app_lead_sms' => ['GET', $a],
             'app_lead_group_email' => ['GET', $a],
+            'app_lead_do_not_contact' => ['POST', $a],
+            'app_prospection_journal' => ['GET', $a],
             'devis_nouveau' => ['GET', $a],
             'devis_liste' => ['GET', $a],
             'devis_apercu' => ['GET', $a],
@@ -194,7 +197,7 @@ final class AccessMatrixTest extends AppWebTestCase
                     self::assertNotSame(403, $status, $label.' : refus inattendu');
                     // La déconnexion renvoie logiquement vers /login.
                     self::assertFalse('app_logout' !== $route && self::ANON !== $role && str_ends_with($location, '/login'), $label.' : renvoyé vers la connexion');
-                    if ('app_activation' !== $route) {
+                    if (!in_array($route, ['app_activation', 'app_prospect_unsubscribe'], true)) {
                         self::assertNotSame(404, $status, $label.' : page introuvable');
                     }
                 }
@@ -220,8 +223,9 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
             'app_user_edit', 'app_user_toggle', 'app_user_delete', 'app_user_send_activation' => ['id' => $ids['user']],
             'app_activation' => ['token' => str_repeat('a', 43)],
+            'app_prospect_unsubscribe' => ['id' => 1, 'sig' => str_repeat('0', 16)],
             'app_lead_show', 'app_lead_edit', 'app_lead_summarize', 'app_lead_ai_suggest', 'app_lead_convert',
-            'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms' => ['id' => $ids['lead']],
+            'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms', 'app_lead_do_not_contact' => ['id' => $ids['lead']],
             'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],
             'app_lead_activity_delete' => ['id' => $ids['lead'], 'activityId' => $ids['activity']],
             'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],

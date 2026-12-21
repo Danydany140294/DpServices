@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+{% block title %}Journal de prospection{% endblock %}
+{% block page_title %}📒 Journal de prospection{% endblock %}
+
+{% block body %}
+<div class="welcome">
+    {% if simulation %}
+        <div class="alert alert--info alert--mb-sm">🧪 Mode simulation actif : aucun message de prospection ne part réellement.</div>
+    {% endif %}
+    <p>Reste aujourd'hui : <strong>{{ remainingEmails }}</strong> e-mail(s) et <strong>{{ remainingSms }}</strong> SMS. Liste d'opposition : <strong>{{ oppositionCount }}</strong> coordonnée(s).</p>
+
+    <table class="table">
+        <thead>
+            <tr><th>Date</th><th>Canal</th><th>Origine</th><th>Prospect</th><th>Objet</th><th>Résultat</th><th>Détail</th></tr>
+        </thead>
+        <tbody>
+        {% for s in sends %}
+            <tr>
+                <td>{{ s.createdAt|date('d/m/Y H:i') }}</td>
+                <td>{{ s.channel == 'sms' ? 'SMS' : 'E-mail' }}</td>
+                <td>{{ {manual: 'Manuel', group: 'Groupé', auto: 'Automatique'}[s.origin] ?? s.origin }}</td>
+                <td>{% if s.lead %}<a href="{{ path('app_lead_show', {id: s.lead.id}) }}">{{ s.lead.companyName }}</a>{% else %}<span class="text-secondary">prospect supprimé</span>{% endif %}</td>
+                <td>{{ s.subject }}</td>
+                <td>{{ {sent: 'Envoyé', simulated: 'Simulé', blocked: 'Bloqué', error: 'Erreur', pending: 'En cours'}[s.status] ?? s.status }}</td>
+                <td>{{ s.reason }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="7" class="text-secondary">Aucun envoi enregistré.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
