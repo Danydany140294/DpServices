@@ -39,6 +39,8 @@ abstract class AppWebTestCase extends WebTestCase
             self::fail(sprintf('Base inattendue "%s" : les tests exigent une base suffixée _test.', $dbName));
         }
 
+        // Compteurs de tentatives de connexion remis à zéro : chaque test part propre.
+        static::getContainer()->get('cache.rate_limiter')->clear();
         $this->sms()->reset();
         $this->calendar()->reset();
     }

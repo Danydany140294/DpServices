@@ -20,6 +20,11 @@ security:
                 login_path: app_login
                 check_path: app_login
                 default_target_path: /dashboard
+                enable_csrf: true
+            # 5 échecs par identifiant et par IP, puis blocage 15 minutes.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             logout:
                 path: app_logout
                 target: /login
