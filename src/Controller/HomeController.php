@@ -11,6 +11,7 @@ class HomeController extends AbstractController
     #[Route('/', name: 'app_home')]
     public function index(): RedirectResponse
     {
-        return $this->redirectToRoute('app_login');
+        // Connecté : direction le tableau de bord du rôle ; sinon la connexion.
+        return $this->redirectToRoute(null !== $this->getUser() ? 'app_dashboard' : 'app_login');
     }
 }

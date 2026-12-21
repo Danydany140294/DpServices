@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Devis — {{ lead.companyName }}{% endblock %}
+{% block page_title %}Devis — {{ lead.companyName }}{% endblock %}
+
+{% block body %}
+<div class="page-container--narrow stack">
+    {% set statusClasses = {
+        'brouillon': 'status-pill-sm--brouillon',
+        'envoye': 'status-pill-sm--envoye',
+        'accepte': 'status-pill-sm--accepte',
+        'refuse': 'status-pill-sm--refuse'
+    } %}
+
+    {% if devis is empty %}
+        <div class="empty-state">
+            <div class="emoji">📋</div>
+            <p>Aucun devis pour ce prospect.</p>
+        </div>
+    {% else %}
+        {% for d in devis %}
+            <div class="card-lg devis-header">
+                <div>
+                    <strong>Devis N°{{ d.id }}</strong>
+                    <span class="devis-header__date">Créé le {{ d.createdAt|date('d/m/Y') }}</span>
+                    <span class="status-pill-sm {{ statusClasses[d.status] ?? 'status-pill-sm--default' }}">{{ d.status|upper }}</span>
+                    <span>{{ d.total|number_format(2, ',', ' ') }} €</span>
+                </div>
+                <div class="devis-header__actions">
+                    <a href="{{ path('devis_apercu', {id: d.id}) }}" class="btn-action btn-action--neutral">👁️ Voir</a>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div>
+        <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--secondary">➕ Nouveau devis</a>
+        <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="btn btn--secondary">← Retour au prospect</a>
+    </div>
+</div>
+{% endblock %}

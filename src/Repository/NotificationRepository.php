@@ -46,4 +46,20 @@ class NotificationRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * Notifications récentes (lues ou non) d'un utilisateur, pour la page Messages.
+     *
+     * @return Notification[]
+     */
+    public function findRecentFor(User $user, int $limit = 50): array
+    {
+        return $this->createQueryBuilder('n')
+            ->where('n.recipient = :user')
+            ->setParameter('user', $user)
+            ->orderBy('n.createdAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
 }

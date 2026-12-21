@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CleaningRequestRepository;
+use App\Repository\NotificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -87,11 +88,12 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/messages', name: 'app_cleaner_messages')]
-    public function messages(): Response
+    public function messages(NotificationRepository $notifications): Response
     {
-        // Page vide pour l'instant — squelette prêt à recevoir
-        // une vraie liste de conversations plus tard
-        return $this->render('cleaner/messages.html.twig');
+        // Décision 8 : l'agent voit ses propres notifications, sans messagerie.
+        return $this->render('cleaner/messages.html.twig', [
+            'notifications' => $notifications->findRecentFor($this->getUser()),
+        ]);
     }
 
     #[Route('/profile', name: 'app_cleaner_profile')]

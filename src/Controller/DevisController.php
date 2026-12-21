@@ -205,7 +205,7 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
     }
 
     #[Route('/liste/{leadId}', name: 'devis_liste')]
-    public function liste(int $leadId, LeadRepository $leadRepo): Response
+    public function liste(int $leadId, LeadRepository $leadRepo, DevisRepository $devisRepo): Response
     {
         $lead = $leadRepo->find($leadId);
         if (!$lead) {
@@ -214,7 +214,7 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
 
         return $this->render('devis/liste.html.twig', [
             'lead' => $lead,
-            'devis' => $lead->getDevis(),
+            'devis' => $devisRepo->findBy(['lead' => $lead], ['createdAt' => 'DESC']),
         ]);
     }
 }

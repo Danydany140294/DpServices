@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Tests\Functional\Security;
+
+use App\Entity\CleaningRequest;
+use App\Entity\LeadActivity;
+use App\Entity\User;
+use App\Tests\Support\AppWebTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Routing\RouterInterface;
+
+/**
+ * Matrice rôle × route : CHAQUE route de l'application y figure.
+ * Ajouter une route sans la déclarer ici fait échouer testMatrixCoversEveryRoute().
+ *
+ * Pour chaque rôle non autorisé on vérifie le refus (redirection vers /login
+ * pour un visiteur, 403 pour un utilisateur connecté). Pour un rôle autorisé
+ * on vérifie, sur les routes GET, que la page s'affiche sans erreur ni refus.
+ * Les routes POST autorisées sont couvertes par les tests CSRF et métier.
+ */
+final class AccessMatrixTest extends AppWebTestCase
+{
+    private const ANON = 'anon';
+    private const ADMIN = 'ROLE_ADMIN';
+    private const OWNER = 'ROLE_OWNER';
+    private const CLEANER = 'ROLE_CLEANER';
+    private const LOGGED = [self::ADMIN, self::OWNER, self::CLEANER];
+    private const ALL = [self::ANON, self::ADMIN, self::OWNER, self::CLEANER];
+
+    /**
+     * route => [méthode testée, rôles autorisés].
+     *
+     * @return array<string, array{0: string, 1: list<string>}>
+     */
+    private static function matrix(): array
+    {
+        $a = [self::ADMIN];
+
+        return [
+            // Public
+            'app_login' => ['GET', self::ALL],
+            'app_home' => ['GET', self::ALL],
+            'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
+            'app_logout' => ['GET', self::ALL],
+            // Tout utilisateur connecté
+            'app_dashboard' => ['GET', self::LOGGED],
+            'app_calendar' => ['GET', self::LOGGED],
+            'app_calendar_events' => ['GET', self::LOGGED],
+            'app_notification_read' => ['POST', self::LOGGED],
+            // Propriétaire
+            'app_owner' => ['GET', [self::OWNER]],
+            'app_owner_calendar' => ['GET', [self::OWNER]],
+            'app_owner_properties' => ['GET', [self::OWNER]],
+            'app_owner_requests' => ['GET', [self::OWNER]],
+            'app_owner_request_new' => ['GET', [self::OWNER]],
+            'app_owner_request_edit' => ['GET', [self::OWNER]],
+            'app_owner_request_cancel' => ['POST', [self::OWNER]],
+            // Agent
+            'app_cleaner' => ['GET', [self::CLEANER]],
+            'app_cleaner_history' => ['GET', [self::CLEANER]],
+            'app_cleaner_messages' => ['GET', [self::CLEANER]],
+            'app_cleaner_profile' => ['GET', [self::CLEANER]],
+            'app_cleaner_complete' => ['POST', [self::CLEANER]],
+            // Administration
+            'app_admin' => ['GET', $a],
+            'app_logs' => ['GET', $a],
+            'app_sync_status' => ['GET', $a],
+            'app_calendar_move' => ['POST', $a],
+            'app_requests' => ['GET', $a],
+            'app_requests_pending' => ['GET', $a],
+            'app_request_new' => ['GET', $a],
+            'app_request_validate' => ['GET', $a],
+            'app_request_accept_modification' => ['POST', $a],
+            'app_request_reject_modification' => ['POST', $a],
+            'app_request_complete' => ['POST', $a],
+            'app_request_cancel' => ['POST', $a],
+            'app_services' => ['GET', $a],
+            'app_service_new' => ['GET', $a],
+            'app_service_edit' => ['GET', $a],
+            'app_service_delete' => ['POST', $a],
+            'app_properties' => ['GET', $a],
+            'app_property_new' => ['GET', $a],
+            'app_property_edit' => ['GET', $a],
+            'app_property_delete' => ['POST', $a],
+            'app_users' => ['GET', $a],
+            'app_user_new' => ['GET', $a],
+            'app_user_edit' => ['GET', $a],
+            'app_user_toggle' => ['POST', $a],
+            'app_user_delete' => ['POST', $a],
+            // Prospection et devis
+            'app_acquisition' => ['GET', $a],
+            'app_acquisition_dashboard' => ['GET', $a],
+            'app_leads' => ['GET', $a],
+            'app_lead_new' => ['GET', $a],
+            'app_lead_search' => ['GET', $a],
+            'app_leads_kanban' => ['GET', $a],
+            'app_lead_show' => ['GET', $a],
+            'app_lead_edit' => ['GET', $a],
+            'app_lead_import' => ['POST', $a],
+            'app_leads_rescore_all' => ['POST', $a],
+            'app_lead_summarize' => ['POST', $a],
+            'app_lead_ai_suggest' => ['POST', $a],
+            'app_lead_convert' => ['POST', $a],
+            'app_lead_kanban_status' => ['POST', $a],
+            'app_lead_status' => ['POST', $a],
+            'app_lead_activity_new' => ['GET', $a],
+            'app_lead_activity_delete' => ['POST', $a],
+            'app_lead_notes' => ['POST', $a],
+            'app_lead_export_excel' => ['GET', $a],
+            'app_lead_import_file' => ['GET', $a],
+            'app_lead_email' => ['GET', $a],
+            'app_lead_sms' => ['GET', $a],
+            'app_lead_group_email' => ['GET', $a],
+            'devis_nouveau' => ['GET', $a],
+            'devis_liste' => ['GET', $a],
+            'devis_apercu' => ['GET', $a],
+            'devis_pdf' => ['GET', $a],
+            'devis_envoyer' => ['POST', $a],
+            'devis_accepter' => ['POST', $a],
+            'devis_refuser' => ['POST', $a],
+        ];
+    }
+
+    public static function routes(): iterable
+    {
+        foreach (array_keys(self::matrix()) as $route) {
+            yield $route => [$route];
+        }
+    }
+
+    public function testMatrixCoversEveryRoute(): void
+    {
+        $router = static::getContainer()->get(RouterInterface::class);
+        $actual = array_filter(
+            array_keys($router->getRouteCollection()->all()),
+            static fn (string $name) => !str_starts_with($name, '_'),
+        );
+        sort($actual);
+        $declared = array_keys(self::matrix());
+        sort($declared);
+
+        self::assertSame([], array_values(array_diff($actual, $declared)), 'Routes absentes de la matrice d\'accès');
+        self::assertSame([], array_values(array_diff($declared, $actual)), 'Routes de la matrice qui n\'existent plus');
+    }
+
+    #[DataProvider('routes')]
+    public function testRouteAccess(string $route): void
+    {
+        [$method, $allowed] = self::matrix()[$route];
+        $users = [
+            self::ADMIN => $this->createUser(self::ADMIN),
+            self::OWNER => $owner = $this->createUser(self::OWNER),
+            self::CLEANER => $cleaner = $this->createUser(self::CLEANER),
+        ];
+        $property = $this->createProperty($owner);
+        $mission = $this->createMission($property, $cleaner, CleaningRequest::STATUS_PENDING, new \DateTime('+3 days'));
+        $lead = $this->createLead();
+        $devis = $this->createDevis($lead);
+        $service = $this->createService();
+        $activity = (new LeadActivity())->setType('CALL')->setActivityDate(new \DateTimeImmutable())->setLead($lead);
+        $this->em->persist($activity);
+        $notifications = [];
+        foreach ($users as $role => $user) {
+            $notifications[$role] = $this->createNotification($user);
+        }
+        $this->em->flush();
+
+        $ids = [
+            'mission' => $mission->getId(), 'lead' => $lead->getId(), 'devis' => $devis->getId(),
+            'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
+            'activity' => $activity->getId(),
+        ];
+
+        foreach ([self::ANON, self::ADMIN, self::OWNER, self::CLEANER] as $role) {
+            if (self::ANON !== $role) {
+                $this->login($users[$role]);
+            }
+            $url = $this->url($route, $ids, self::ANON === $role ? 0 : $notifications[$role]->getId());
+            $this->client->request($method, $url);
+            $response = $this->client->getResponse();
+            $status = $response->getStatusCode();
+            $location = (string) $response->headers->get('Location');
+            $label = sprintf('%s %s en tant que %s', $method, $url, $role);
+
+            self::assertLessThan(500, $status, $label.' : erreur serveur');
+
+            if (in_array($role, $allowed, true)) {
+                if ('GET' === $method) {
+                    self::assertNotSame(403, $status, $label.' : refus inattendu');
+                    // La déconnexion renvoie logiquement vers /login.
+                    self::assertFalse('app_logout' !== $route && self::ANON !== $role && str_ends_with($location, '/login'), $label.' : renvoyé vers la connexion');
+                    self::assertNotSame(404, $status, $label.' : page introuvable');
+                }
+                continue;
+            }
+
+            if (self::ANON === $role) {
+                self::assertTrue(302 === $status && str_ends_with($location, '/login'), $label.' : un visiteur doit être renvoyé vers /login (reçu '.$status.' '.$location.')');
+            } else {
+                self::assertSame(403, $status, $label.' : accès devait être refusé');
+            }
+        }
+    }
+
+    private function url(string $route, array $ids, int $notificationId): string
+    {
+        $params = match ($route) {
+            'app_owner_request_edit', 'app_owner_request_cancel', 'app_cleaner_complete', 'app_calendar_move',
+            'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
+            'app_request_complete', 'app_request_cancel' => ['id' => $ids['mission']],
+            'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
+            'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
+            'app_user_edit', 'app_user_toggle', 'app_user_delete' => ['id' => $ids['user']],
+            'app_lead_show', 'app_lead_edit', 'app_lead_summarize', 'app_lead_ai_suggest', 'app_lead_convert',
+            'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms' => ['id' => $ids['lead']],
+            'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],
+            'app_lead_activity_delete' => ['id' => $ids['lead'], 'activityId' => $ids['activity']],
+            'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],
+            'devis_apercu', 'devis_pdf', 'devis_envoyer', 'devis_accepter', 'devis_refuser' => ['id' => $ids['devis']],
+            'app_notification_read' => ['id' => $notificationId ?: 1],
+            default => [],
+        };
+
+        return static::getContainer()->get(RouterInterface::class)->generate($route, $params);
+    }
+}

@@ -77,15 +77,12 @@ class PropertyType extends AbstractType
                 'mapped' => false,
                 'required' => false,
                 'constraints' => [
-                    new File([
-                        'maxSize' => '4M',
-                        'mimeTypes' => [
-                            'image/jpeg',
-                            'image/png',
-                            'image/webp',
-                        ],
-                        'mimeTypesMessage' => 'Merci de déposer une image valide (JPEG, PNG ou WebP).',
-                    ]),
+                    new File(
+                        maxSize: '4M',
+                        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+                        extensions: ['jpg', 'jpeg', 'png', 'webp'],
+                        mimeTypesMessage: 'Merci de déposer une image valide (JPEG, PNG ou WebP).',
+                    ),
                 ],
             ])
         ;

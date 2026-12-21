@@ -1,5 +1,4 @@
-```twig
-{# templates/cleaner/messages.html.twig #}
+{# templates/cleaner/messages.html.twig — notifications de l'agent (décision 8, pas de messagerie) #}
 {% extends 'base.html.twig' %}
 
 {% set hide_default_bottom_nav = true %}
@@ -9,12 +8,26 @@
 
 {% block body %}
 
-    <div class="empty-state">
-        <div class="emoji">💬</div>
-        <p>Pas encore de messagerie disponible</p>
-    </div>
+    {% if notifications is empty %}
+        <div class="empty-state">
+            <div class="emoji">💬</div>
+            <p>Aucune notification pour le moment</p>
+        </div>
+    {% else %}
+        {% for notif in notifications %}
+            <div class="mission-card{{ notif.isRead ? ' mission-card--done' : '' }}">
+                <div class="mission-date">{{ notif.createdAt|date('d/m/Y H:i') }}</div>
+                <div class="mission-property">{{ notif.message }}</div>
+                {% if not notif.isRead %}
+                    <form method="post" action="{{ path('app_notification_read', {id: notif.id}) }}" class="notif-read-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                        <button type="submit" class="notif-read-btn">Marquer comme lu</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% endif %}
 
     {% include 'cleaner/_bottom_nav.html.twig' %}
 
 {% endblock %}
-```
