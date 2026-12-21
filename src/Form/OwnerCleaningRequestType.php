@@ -12,6 +12,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
@@ -39,9 +40,13 @@ class OwnerCleaningRequestType extends AbstractType
                 'constraints' => [new NotBlank()],
             ])
             ->add('scheduledDate', DateType::class, [
+                // Pas de demande dans le passé (validation serveur).
                 'label' => 'Date souhaitée',
                 'widget' => 'single_text',
-                'constraints' => [new NotBlank()],
+                'constraints' => [
+                    new NotBlank(),
+                    new GreaterThanOrEqual(value: 'today', message: 'La date ne peut pas être dans le passé.'),
+                ],
             ])
             ->add('scheduledTime', TimeType::class, [
                 'label' => 'Heure souhaitée',

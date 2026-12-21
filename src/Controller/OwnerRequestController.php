@@ -70,7 +70,7 @@ class OwnerRequestController extends AbstractController
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        return $this->render('owner/request_new.html.twig', ['form' => $form->createView()]);
+        return $this->render('owner/request_new.html.twig', ['form' => $form]);
     }
 
     #[Route('/{id}/edit', name: 'app_owner_request_edit')]
@@ -107,7 +107,7 @@ class OwnerRequestController extends AbstractController
         }
 
         return $this->render('owner/request_edit.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
             'cleaningRequest' => $cleaningRequest,
         ]);
     }

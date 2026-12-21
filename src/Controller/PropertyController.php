@@ -48,7 +48,7 @@ class PropertyController extends AbstractController
         }
 
         return $this->render('property/new.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
         ]);
     }
 
@@ -68,7 +68,7 @@ class PropertyController extends AbstractController
         }
 
         return $this->render('property/edit.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
             'property' => $property,
         ]);
     }

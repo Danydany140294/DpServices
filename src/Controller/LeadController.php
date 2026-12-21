@@ -75,7 +75,7 @@ public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo
             return $this->redirectToRoute('app_leads');
         }
 
-        return $this->render('lead/new.html.twig', ['form' => $form->createView()]);
+        return $this->render('lead/new.html.twig', ['form' => $form]);
     }
 
     #[Route('/search', name: 'app_lead_search')]
@@ -316,6 +316,10 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
     $data = json_decode($request->getContent(), true);
     $newStatus = $data['status'] ?? null;
 
+    if (!Lead::isValidStatus($newStatus)) {
+        return $this->json(['success' => false, 'error' => 'Statut inconnu.'], 400);
+    }
+
     if ($newStatus) {
         $lead->setStatus($newStatus);
         $em->flush();
@@ -346,13 +350,18 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
             return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
 
-        return $this->render('lead/edit.html.twig', ['form' => $form->createView(), 'lead' => $lead]);
+        return $this->render('lead/edit.html.twig', ['form' => $form, 'lead' => $lead]);
     }
 
     #[Route('/{id}/status/{status}', name: 'app_lead_status', methods: ['POST'])]
     public function changeStatus(Lead $lead, string $status, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
     {
         $this->denyUnlessCsrf('lead_status'.$lead->getId(), $request);
+        if (!Lead::isValidStatus($status)) {
+            $this->addFlash('error', 'Statut inconnu.');
+
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+        }
         $lead->setStatus($status);
         $em->flush();
         $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . $status);
@@ -401,7 +410,7 @@ public function newActivity(Lead $lead, Request $request, EntityManagerInterface
 
     return $this->render('lead/activity_new.html.twig', [
         'lead' => $lead,
-        'form' => $form->createView(),
+        'form' => $form,
     ]);
 }
 

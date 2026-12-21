@@ -22,11 +22,11 @@ class UserType extends AbstractType
         $builder
             ->add('firstname', TextType::class, [
                 'label' => 'Prénom',
-                'constraints' => [new NotBlank(), new Length(['min' => 2])],
+                'constraints' => [new NotBlank(), new Length(min: 2)],
             ])
             ->add('lastname', TextType::class, [
                 'label' => 'Nom',
-                'constraints' => [new NotBlank(), new Length(['min' => 2])],
+                'constraints' => [new NotBlank(), new Length(min: 2)],
             ])
             ->add('email', EmailType::class, [
                 'label' => 'Email',
@@ -49,7 +49,7 @@ class UserType extends AbstractType
                 'label' => 'Mot de passe',
                 'mapped' => false,
                 'required' => $options['is_new'],
-                'constraints' => $options['is_new'] ? [new NotBlank(), new Length(['min' => 6])] : [],
+                'constraints' => $options['is_new'] ? [new NotBlank(), new Length(min: 12, minMessage: 'Au moins {{ limit }} caractères.')] : [],
             ])
             ->add('roles', ChoiceType::class, [
                 'label' => 'Rôle',

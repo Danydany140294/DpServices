@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\CleaningRequestRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CleaningRequestRepository::class)]
 class CleaningRequest
@@ -42,9 +43,11 @@ class CleaningRequest
     private ?\DateTime $scheduledTime = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+        #[Assert\Length(max: 2000)]
     private ?string $comment = null;
 
     #[ORM\Column(length: 40)]
+        #[Assert\Choice(choices: [self::STATUS_PENDING, self::STATUS_VALIDATED, self::STATUS_COMPLETED, self::STATUS_CANCELLED, self::STATUS_AWAITING_VALIDATION, self::STATUS_PENDING_MODIFICATION])]
     private ?string $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'cleaningRequests')]

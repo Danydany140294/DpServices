@@ -41,7 +41,7 @@ class CleaningServiceController extends AbstractController
         }
 
         return $this->render('cleaning_service/new.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
         ]);
     }
 
@@ -58,7 +58,7 @@ class CleaningServiceController extends AbstractController
         }
 
         return $this->render('cleaning_service/edit.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
             'service' => $service,
         ]);
     }

@@ -7,49 +7,72 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: LeadRepository::class)]
 class Lead
 {
+    /** Seuls statuts autorisés (liste blanche, validée côté serveur). */
+    public const STATUSES = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
+
+    public static function isValidStatus(?string $status): bool
+    {
+        return in_array($status, self::STATUSES, true);
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+        #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $companyName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+        #[Assert\Length(max: 255)]
     private ?string $contactName = null;
 
     #[ORM\Column(length: 20, nullable: true)]
+        #[Assert\Length(max: 20)]
     private ?string $phone = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+        #[Assert\Email]
+    #[Assert\Length(max: 255)]
     private ?string $email = null;
 
     #[ORM\Column(length: 100)]
+        #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
     private ?string $city = null;
 
     #[ORM\Column(length: 50, nullable: true)]
+        #[Assert\Length(max: 50)]
     private ?string $source = null;
 
     #[ORM\Column]
     private ?int $score = null;
 
     #[ORM\Column(length: 20)]
+        #[Assert\Choice(choices: self::STATUSES)]
     private ?string $status = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+        #[Assert\Url(protocols: ['http', 'https'], requireTld: true)]
+    #[Assert\Length(max: 255)]
     private ?string $website = null;
 
     #[ORM\Column(nullable: true)]
+        #[Assert\Range(min: 0, max: 5)]
     private ?float $googleRating = null;
 
     #[ORM\Column(nullable: true)]
+        #[Assert\PositiveOrZero]
     private ?int $googleReviews = null;
 
     #[ORM\Column]

@@ -54,7 +54,7 @@
                         <p>✉️ {{ lead.email }}</p>
                     </div>
                     {% endif %}
-                    {% if lead.website %}
+                    {% if lead.website and (lead.website starts with 'http://' or lead.website starts with 'https://') %}
                     <div>
                         <p class="field-label">Site web</p>
                         <p>🌐 <a href="{{ lead.website }}" target="_blank" class="text-link">{{ lead.website }}</a></p>

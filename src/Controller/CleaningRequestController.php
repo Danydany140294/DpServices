@@ -154,7 +154,7 @@ class CleaningRequestController extends AbstractController
             return $this->redirectToRoute('app_requests');
         }
 
-        return $this->render('cleaning_request/new.html.twig', ['form' => $form->createView()]);
+        return $this->render('cleaning_request/new.html.twig', ['form' => $form]);
     }
 
     #[Route('/{id}/validate', name: 'app_request_validate')]
@@ -188,7 +188,7 @@ class CleaningRequestController extends AbstractController
         }
 
         return $this->render('cleaning_request/validate.html.twig', [
-            'form' => $form->createView(),
+            'form' => $form,
             'cleaningRequest' => $cleaningRequest,
         ]);
     }

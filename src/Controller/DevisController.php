@@ -22,6 +22,8 @@ class DevisController extends AbstractController
 {
     use CsrfGuardTrait;
 
+    private const MAX_QUANTITE = 999;
+
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
 public function nouveau(
     int $leadId,
@@ -44,37 +46,60 @@ public function nouveau(
 
     if ($request->isMethod('POST')) {
         $this->denyUnlessCsrf('devis_nouveau'.$lead->getId(), $request);
+        $notes = trim((string) $request->request->get('notes', ''));
+        $discount = (float) str_replace(',', '.', (string) $request->request->get('discount', '0'));
+        $tarifIds  = $request->request->all('tarif_id');
+        $quantites = $request->request->all('quantite');
+
+        // Lignes : seules les prestations du tarif en base, quantité entière
+        // de 1 à MAX_QUANTITE. Le prix vient toujours du tarif (jamais du navigateur).
+        $lignes = [];
+        $total = 0.0;
+        foreach ($tarifIds as $i => $tarifId) {
+            $qte = filter_var($quantites[$i] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_QUANTITE]]);
+            if ($qte === false) {
+                continue;
+            }
+            $tarif = $tarifRepo->find((int) $tarifId);
+            if (!$tarif) {
+                continue;
+            }
+            $lignes[] = [$tarif, $qte];
+            $total += $tarif->getPrix() * $qte;
+        }
+
+        $erreur = match (true) {
+            $lignes === [] => 'Ajoutez au moins une prestation avec une quantité valide (1 à '.self::MAX_QUANTITE.').',
+            !is_finite($discount) || $discount < 0 => 'La remise doit être un montant positif.',
+            $discount > $total => 'La remise ne peut pas dépasser le total du devis.',
+            mb_strlen($notes) > 5000 => 'Les notes sont trop longues (5000 caractères maximum).',
+            default => null,
+        };
+        if ($erreur !== null) {
+            $this->addFlash('error', $erreur);
+
+            return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
+        }
+
         $devis = new Devis();
         $devis->setLead($lead);
         $devis->setStatus('brouillon');
         $devis->setCreatedAt(new \DateTimeImmutable());
-        $devis->setNotes($request->request->get('notes'));
-        $devis->setDiscount((float) $request->request->get('discount', 0) ?: null);
+        $devis->setNotes($notes !== '' ? $notes : null);
+        $devis->setDiscount($discount > 0 ? round($discount, 2) : null);
 
-        $total = 0;
-        $tarifIds  = $request->request->all('tarif_id');
-        $quantites = $request->request->all('quantite');
-
-        foreach ($tarifIds as $i => $tarifId) {
-            $qte = (int)($quantites[$i] ?? 1);
-            if ($qte <= 0) continue;
-
-            $tarif = $tarifRepo->find($tarifId);
-            if (!$tarif) continue;
-
+        foreach ($lignes as [$tarif, $qte]) {
             $ligne = new DevisLigne();
             $ligne->setDevis($devis);
             $ligne->setTarifPrestation($tarif);
             $ligne->setQuantite($qte);
             $ligne->setPrixUnitaire($tarif->getPrix());
             $ligne->setDescription($tarif->getDescription());
-
-            $total += $tarif->getPrix() * $qte;
             $devis->addDevisLigne($ligne);
             $em->persist($ligne);
         }
 
-        $devis->setTotal($total);
+        $devis->setTotal(round($total, 2));
         $em->persist($devis);
         $em->flush();
 
@@ -136,8 +161,8 @@ public function accepter(Devis $devis, Request $request, EntityManagerInterface 
 
     $activity = new \App\Entity\LeadActivity();
     $activity->setLead($devis->getLead());
-    $activity->setType('devis');
-    $activity->setResult('positif');
+    $activity->setType('QUOTE');
+    $activity->setResult('POSITIVE');
     $activity->setNote('Devis N°' . $devis->getId() . ' accepté — ' . number_format($devis->getTotal(), 2, ',', ' ') . ' €');
     $em->persist($activity);
 
@@ -156,15 +181,15 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
 
     $activity = new \App\Entity\LeadActivity();
     $activity->setLead($devis->getLead());
-    $activity->setType('devis');
-    $activity->setResult('negatif');
+    $activity->setType('QUOTE');
+    $activity->setResult('NEGATIVE');
     $activity->setNote('Devis N°' . $devis->getId() . ' refusé.');
     $em->persist($activity);
 
-    $devis->getLead()->setStatus('PERDU');
+    $devis->getLead()->setStatus('LOST');
     $em->flush();
 
-    $this->addFlash('warning', 'Devis refusé. Le prospect est passé en PERDU.');
+    $this->addFlash('warning', 'Devis refusé. Le prospect est passé en « Perdu ».');
     return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
 }
 

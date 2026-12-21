@@ -53,7 +53,7 @@ class UserController extends AbstractController
             return $this->redirectToRoute('app_users');
         }
 
-        return $this->render('user/new.html.twig', ['form' => $form->createView()]);
+        return $this->render('user/new.html.twig', ['form' => $form]);
     }
 
     #[Route('/{id}/edit', name: 'app_user_edit')]
@@ -72,7 +72,7 @@ class UserController extends AbstractController
             return $this->redirectToRoute('app_users');
         }
 
-        return $this->render('user/edit.html.twig', ['form' => $form->createView(), 'user' => $user]);
+        return $this->render('user/edit.html.twig', ['form' => $form, 'user' => $user]);
     }
 
     #[Route('/{id}/toggle', name: 'app_user_toggle', methods: ['POST'])]
