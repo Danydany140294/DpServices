@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Aperçu de l'import — DP Services{% endblock %}
+{% block page_title %}📂 Aperçu de l'import{% endblock %}
+
+{% block body %}
+<div class="card import-panel">
+    <p class="import-panel__intro">
+        <strong>{{ toImport|length }}</strong> prospect(s) à importer,
+        <strong>{{ duplicates|length }}</strong> doublon(s) ignoré(s),
+        <strong>{{ rejected|length }}</strong> ligne(s) rejetée(s).
+        Rien n'est enregistré tant que vous n'avez pas confirmé.
+    </p>
+
+    {% if toImport is not empty %}
+        <form method="post" action="{{ path('app_lead_import_confirm') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('lead_import_confirm') }}">
+            <button type="submit" class="btn-submit">✅ Confirmer l'import de {{ toImport|length }} prospect(s)</button>
+            <a href="{{ path('app_lead_import_file') }}" class="btn-cancel-link">Annuler</a>
+        </form>
+    {% else %}
+        <p><a href="{{ path('app_lead_import_file') }}" class="btn-cancel-link">← Choisir un autre fichier</a></p>
+    {% endif %}
+
+    {% if rejected is not empty %}
+        <h3>Lignes rejetées</h3>
+        <p><a href="{{ path('app_lead_import_report') }}">⬇️ Télécharger le rapport (CSV)</a></p>
+        <table class="table">
+            <thead><tr><th>Ligne</th><th>Entreprise</th><th>Raison</th></tr></thead>
+            <tbody>
+            {% for r in rejected|slice(0, 200) %}
+                <tr><td>{{ r.line }}</td><td>{{ r.name }}</td><td>{{ r.reason }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if rejected|length > 200 %}<p class="text-secondary">… et {{ rejected|length - 200 }} autre(s) : voir le rapport CSV.</p>{% endif %}
+    {% endif %}
+
+    {% if toImport is not empty %}
+        <h3>À importer</h3>
+        <table class="table">
+            <thead><tr><th>Ligne</th><th>Entreprise</th><th>Ville</th><th>E-mail</th><th>Téléphone</th><th>Catégorie</th><th>Type</th></tr></thead>
+            <tbody>
+            {% for r in toImport|slice(0, 200) %}
+                <tr>
+                    <td>{{ r.line }}</td><td>{{ r.companyName }}</td><td>{{ r.city }}</td><td>{{ r.email }}</td><td>{{ r.phone }}</td><td>{{ r.category }}</td>
+                    <td>{{ {professional: 'Professionnel', individual: 'Particulier', unknown: 'Inconnu'}[r.type] }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if toImport|length > 200 %}<p class="text-secondary">… et {{ toImport|length - 200 }} autre(s).</p>{% endif %}
+    {% endif %}
+
+    {% if duplicates is not empty %}
+        <h3>Doublons ignorés</h3>
+        <p class="text-secondary">{% for d in duplicates|slice(0, 50) %}ligne {{ d.line }} : {{ d.name }}{{ not loop.last ? ' — ' }}{% endfor %}{% if duplicates|length > 50 %} …{% endif %}</p>
+    {% endif %}
+</div>
+{% endblock %}

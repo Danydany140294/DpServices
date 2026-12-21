@@ -119,6 +119,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_group_email' => ['GET', $a],
             'app_lead_do_not_contact' => ['POST', $a],
             'app_prospection_journal' => ['GET', $a],
+            'app_lead_import_confirm' => ['POST', $a],
+            'app_lead_import_report' => ['GET', $a],
             'devis_nouveau' => ['GET', $a],
             'devis_liste' => ['GET', $a],
             'devis_apercu' => ['GET', $a],

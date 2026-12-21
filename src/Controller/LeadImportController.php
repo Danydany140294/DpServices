@@ -6,10 +6,10 @@ use App\Entity\Lead;
 use App\Repository\LeadCategoryRepository;
 use App\Repository\LeadRepository;
 use App\Service\ActivityLogService;
-use App\Service\ScoringService;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Service\Import\ImportException;
 use App\Service\Import\SpreadsheetRowReader;
+use App\Service\ScoringService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,91 +17,206 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
+/**
+ * Import de prospects en deux temps : analyse du fichier avec aperçu (lignes
+ * à importer, doublons, lignes rejetées et pourquoi), puis confirmation.
+ * Rien n'est écrit en base avant la confirmation. Le rapport des lignes
+ * rejetées est téléchargeable en CSV.
+ */
 #[Route('/acquisition/import-file')]
 #[IsGranted('ROLE_ADMIN')]
 class LeadImportController extends AbstractController
 {
     use CsrfGuardTrait;
 
+    private const SESSION_KEY = 'lead_import_preview';
+
+    private const TYPES = [
+        'professionnel' => Lead::TYPE_PROFESSIONAL, 'pro' => Lead::TYPE_PROFESSIONAL, 'entreprise' => Lead::TYPE_PROFESSIONAL, 'professional' => Lead::TYPE_PROFESSIONAL,
+        'particulier' => Lead::TYPE_INDIVIDUAL, 'individual' => Lead::TYPE_INDIVIDUAL,
+    ];
+
     #[Route('', name: 'app_lead_import_file', methods: ['GET', 'POST'])]
     public function import(
+        Request $request,
+        LeadRepository $repo,
+        LeadCategoryRepository $categoryRepo,
+        SpreadsheetRowReader $reader,
+        ValidatorInterface $validator,
+    ): Response {
+        if (!$request->isMethod('POST')) {
+            return $this->render('lead/import_file.html.twig');
+        }
+
+        $this->denyUnlessCsrf('lead_import_file', $request);
+        try {
+            $rows = $reader->read($request->files->get('file'));
+        } catch (ImportException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->render('lead/import_file.html.twig');
+        }
+
+        $analysis = $this->analyse($rows, $repo, $categoryRepo, $validator);
+        $request->getSession()->set(self::SESSION_KEY, $analysis);
+
+        return $this->render('lead/import_preview.html.twig', $analysis);
+    }
+
+    #[Route('/confirmer', name: 'app_lead_import_confirm', methods: ['POST'])]
+    public function confirm(
         Request $request,
         EntityManagerInterface $em,
         LeadRepository $repo,
         LeadCategoryRepository $categoryRepo,
         ScoringService $scoring,
         ActivityLogService $logger,
-        SpreadsheetRowReader $reader,
         ValidatorInterface $validator,
     ): Response {
-        if ($request->isMethod('POST')) {
-            $this->denyUnlessCsrf('lead_import_file', $request);
-            try {
-                $rows = $reader->read($request->files->get('file'));
-            } catch (ImportException $e) {
-                $this->addFlash('error', $e->getMessage());
+        $this->denyUnlessCsrf('lead_import_confirm', $request);
+        $analysis = $request->getSession()->get(self::SESSION_KEY);
+        if (!is_array($analysis) || !isset($analysis['toImport'])) {
+            $this->addFlash('error', 'Aucun import en attente : chargez à nouveau le fichier.');
 
-                return $this->render('lead/import_file.html.twig');
-            }
-
-            $existingNames = [];
-            foreach ($repo->createQueryBuilder('l')->select('l.companyName')->getQuery()->getSingleColumnResult() as $existing) {
-                $existingNames[mb_strtolower(trim((string) $existing))] = true;
-            }
-
-            $imported = 0;
-            $skipped = 0;
-            $rejected = [];
-
-            foreach ($rows as $index => $data) {
-                $line = $index + 2; // +1 pour l'en-tête, +1 car les tableurs commencent à 1
-                $name = $data['entreprise'] ?? $data['nom'] ?? $data['companyname'] ?? '';
-                if ('' === $name) {
-                    $rejected[] = sprintf('ligne %d : nom d\'entreprise manquant', $line);
-                    continue;
-                }
-
-                $normalized = mb_strtolower($name);
-                if (isset($existingNames[$normalized])) {
-                    ++$skipped;
-                    continue;
-                }
-
-                $lead = new Lead();
-                $lead->setCompanyName($name);
-                $lead->setCity($data['ville'] ?? $data['city'] ?? '');
-                $lead->setEmail(($data['email'] ?? '') ?: null);
-                $lead->setPhone(($data['telephone'] ?? $data['phone'] ?? '') ?: null);
-                $lead->setSource('Import Excel');
-
-                $categoryName = $data['categorie'] ?? $data['category'] ?? '';
-                if ('' !== $categoryName) {
-                    $lead->setCategory($categoryRepo->findOneBy(['name' => $categoryName]));
-                }
-
-                $violations = $validator->validate($lead);
-                if (count($violations) > 0) {
-                    $v = $violations[0];
-                    $rejected[] = sprintf('ligne %d : %s (%s)', $line, $v->getMessage(), $v->getPropertyPath());
-                    continue;
-                }
-
-                $lead->setScore($scoring->calculate($lead));
-                $em->persist($lead);
-                $existingNames[$normalized] = true;
-                ++$imported;
-            }
-
-            $em->flush();
-            $logger->log('Import fichier', sprintf('%d prospects importés, %d doublons ignorés, %d lignes rejetées', $imported, $skipped, count($rejected)));
-            $this->addFlash('success', sprintf('%d prospect(s) importé(s), %d doublon(s) ignoré(s), %d ligne(s) rejetée(s).', $imported, $skipped, count($rejected)));
-            if ([] !== $rejected) {
-                $this->addFlash('error', 'Lignes rejetées : '.implode(' ; ', array_slice($rejected, 0, 20)).(count($rejected) > 20 ? ' ; …' : ''));
-            }
-
-            return $this->redirectToRoute('app_leads');
+            return $this->redirectToRoute('app_lead_import_file');
         }
 
-        return $this->render('lead/import_file.html.twig');
+        // Nouvelle vérification : un prospect a pu être créé entre l'aperçu et la confirmation.
+        $existing = $this->existingNames($repo);
+        $imported = 0;
+        $skipped = 0;
+        foreach ($analysis['toImport'] as $row) {
+            $key = mb_strtolower($row['companyName']);
+            if (isset($existing[$key])) {
+                ++$skipped;
+                continue;
+            }
+            $lead = $this->buildLead($row, $categoryRepo);
+            if (count($validator->validate($lead)) > 0) {
+                ++$skipped;
+                continue;
+            }
+            $lead->setScore($scoring->calculate($lead));
+            $em->persist($lead);
+            $existing[$key] = true;
+            ++$imported;
+        }
+        $em->flush();
+
+        $request->getSession()->set(self::SESSION_KEY, ['rejected' => $analysis['rejected']]);
+        $summary = sprintf('%d prospect(s) importé(s), %d doublon(s) ignoré(s), %d ligne(s) rejetée(s).', $imported, count($analysis['duplicates']) + $skipped, count($analysis['rejected']));
+        $logger->log('Import fichier', $summary);
+        $this->addFlash('success', $summary);
+
+        return $this->redirectToRoute('app_leads');
+    }
+
+    #[Route('/rapport.csv', name: 'app_lead_import_report', methods: ['GET'])]
+    public function report(Request $request): Response
+    {
+        $rejected = $request->getSession()->get(self::SESSION_KEY)['rejected'] ?? [];
+        $out = fopen('php://temp', 'r+');
+        fwrite($out, "\xEF\xBB\xBF"); // BOM : accents lisibles dans Excel
+        fputcsv($out, ['Ligne', 'Entreprise', 'Raison'], ';', '"', '');
+        foreach ($rejected as $r) {
+            // Neutralise les formules (=, +, -, @) à l'ouverture dans un tableur.
+            $cells = array_map(fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v, [$r['line'], $r['name'], $r['reason']]);
+            fputcsv($out, $cells, ';', '"', '');
+        }
+        rewind($out);
+
+        return new Response((string) stream_get_contents($out), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="import-prospects-lignes-rejetees.csv"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * @param list<array<string, string>> $rows
+     *
+     * @return array{toImport: list<array<string, mixed>>, duplicates: list<array{line: int, name: string}>, rejected: list<array{line: int, name: string, reason: string}>}
+     */
+    private function analyse(array $rows, LeadRepository $repo, LeadCategoryRepository $categoryRepo, ValidatorInterface $validator): array
+    {
+        $existing = $this->existingNames($repo);
+        $seenInFile = [];
+        $result = ['toImport' => [], 'duplicates' => [], 'rejected' => []];
+
+        foreach ($rows as $index => $data) {
+            $line = $index + 2; // +1 pour l'en-tête, +1 car les tableurs commencent à 1
+            $name = trim($data['entreprise'] ?? $data['nom'] ?? $data['companyname'] ?? '');
+            if ('' === $name) {
+                $result['rejected'][] = ['line' => $line, 'name' => '', 'reason' => 'Nom d\'entreprise manquant'];
+                continue;
+            }
+            $key = mb_strtolower($name);
+            if (isset($existing[$key]) || isset($seenInFile[$key])) {
+                $result['duplicates'][] = ['line' => $line, 'name' => $name];
+                continue;
+            }
+
+            $typeLabel = mb_strtolower(trim($data['type'] ?? ''));
+            if ('' !== $typeLabel && !isset(self::TYPES[$typeLabel])) {
+                $result['rejected'][] = ['line' => $line, 'name' => $name, 'reason' => sprintf('Type « %s » inconnu (professionnel ou particulier)', $typeLabel)];
+                continue;
+            }
+            $categoryName = trim($data['categorie'] ?? $data['category'] ?? '');
+            if ('' !== $categoryName && null === $categoryRepo->findOneBy(['name' => $categoryName])) {
+                $result['rejected'][] = ['line' => $line, 'name' => $name, 'reason' => sprintf('Catégorie « %s » inconnue', $categoryName)];
+                continue;
+            }
+
+            $row = [
+                'line' => $line,
+                'companyName' => $name,
+                'city' => trim($data['ville'] ?? $data['city'] ?? ''),
+                'email' => trim($data['email'] ?? '') ?: null,
+                'phone' => trim($data['telephone'] ?? $data['phone'] ?? '') ?: null,
+                'category' => '' === $categoryName ? null : $categoryName,
+                'type' => '' === $typeLabel ? Lead::TYPE_UNKNOWN : self::TYPES[$typeLabel],
+            ];
+            $violations = $validator->validate($this->buildLead($row, $categoryRepo));
+            if (count($violations) > 0) {
+                $reasons = [];
+                foreach ($violations as $v) {
+                    $reasons[] = $v->getPropertyPath().' : '.$v->getMessage();
+                }
+                $result['rejected'][] = ['line' => $line, 'name' => $name, 'reason' => implode(' ; ', $reasons)];
+                continue;
+            }
+
+            $seenInFile[$key] = true;
+            $result['toImport'][] = $row;
+        }
+
+        return $result;
+    }
+
+    private function buildLead(array $row, LeadCategoryRepository $categoryRepo): Lead
+    {
+        $lead = new Lead();
+        $lead->setCompanyName($row['companyName']);
+        $lead->setCity($row['city']);
+        $lead->setEmail($row['email']);
+        $lead->setPhone($row['phone']);
+        $lead->setProspectType($row['type']);
+        $lead->setSource('Import Excel');
+        if (null !== $row['category']) {
+            $lead->setCategory($categoryRepo->findOneBy(['name' => $row['category']]));
+        }
+
+        return $lead;
+    }
+
+    /** @return array<string, true> */
+    private function existingNames(LeadRepository $repo): array
+    {
+        $names = [];
+        foreach ($repo->createQueryBuilder('l')->select('l.companyName')->getQuery()->getSingleColumnResult() as $existing) {
+            $names[mb_strtolower(trim((string) $existing))] = true;
+        }
+
+        return $names;
     }
 }

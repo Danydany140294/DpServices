@@ -45,6 +45,11 @@ final class LeadImportHardeningTest extends AppWebTestCase
             ."Longue SARL,Nimes,a@b.test,colonne,en,trop\n" // colonnes en trop
             ."Mauvaise SARL,Nimes,pas-un-email\n";        // e-mail invalide
         $this->upload($csv, 'liste.csv');
+        // Aperçu d'abord (rien n'est écrit), puis confirmation.
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', '1 ligne(s) rejetée(s)');
+        self::assertSame(0, $this->countLeads('Courte'));
+        $this->client->request('POST', '/acquisition/import-file/confirmer', ['_token' => $this->csrf('lead_import_confirm')]);
         self::assertResponseRedirects('/acquisition/leads');
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', '2 prospect(s) importé(s)');
@@ -52,5 +57,43 @@ final class LeadImportHardeningTest extends AppWebTestCase
         self::assertSame(1, $this->countLeads('Courte'));
         self::assertSame(1, $this->countLeads('Longue'));
         self::assertSame(0, $this->countLeads('Mauvaise'));
+    }
+
+    public function testPreviewThenConfirmWithErrorReportTypesAndDuplicates(): void
+    {
+        $this->createLead(['company' => 'Existante SARL']);
+        $csv = "entreprise;ville;email;type\n"
+            ."Pro SARL;Nimes;pro@exemple.test;professionnel\n"
+            ."Sans Type SARL;Nimes;st@exemple.test;\n"
+            ."Existante SARL;Nimes;e@exemple.test;professionnel\n"
+            ."Pro SARL;Nimes;pro2@exemple.test;professionnel\n"
+            ."=HYPERLINK(1);Nimes;x@exemple.test;bizarre\n"
+            .";Nimes;y@exemple.test;professionnel\n";
+        $this->upload($csv, 'liste.csv');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', '2 prospect(s) à importer');
+        self::assertSelectorTextContains('body', '2 doublon(s) ignoré(s)');
+        self::assertSelectorTextContains('body', '2 ligne(s) rejetée(s)');
+        self::assertSelectorTextContains('body', 'Nom d\'entreprise manquant');
+        self::assertSame(0, $this->countLeads('Pro SARL'), 'Rien avant confirmation');
+
+        $this->client->request('GET', '/acquisition/import-file/rapport.csv');
+        self::assertResponseIsSuccessful();
+        $report = $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Type « bizarre » inconnu', $report);
+        self::assertStringContainsString("'=HYPERLINK(1)", $report, 'Formule neutralisée dans le rapport');
+
+        $this->client->request('POST', '/acquisition/import-file/confirmer');
+        self::assertResponseStatusCodeSame(403, 'Confirmation sans jeton CSRF refusée');
+        $this->client->request('POST', '/acquisition/import-file/confirmer', ['_token' => $this->csrf('lead_import_confirm')]);
+        self::assertResponseRedirects('/acquisition/leads');
+        self::assertSame(1, $this->countLeads('Pro SARL'));
+        $pro = $this->em->getRepository(Lead::class)->findOneBy(['companyName' => 'Pro SARL']);
+        self::assertSame(Lead::TYPE_PROFESSIONAL, $pro->getProspectType());
+        self::assertSame(Lead::TYPE_UNKNOWN, $this->em->getRepository(Lead::class)->findOneBy(['companyName' => 'Sans Type SARL'])->getProspectType());
+
+        // Une seconde confirmation n'importe rien deux fois.
+        $this->client->request('POST', '/acquisition/import-file/confirmer', ['_token' => $this->csrf('lead_import_confirm')]);
+        self::assertSame(1, $this->countLeads('Pro SARL'));
     }
 }

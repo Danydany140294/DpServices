@@ -12,11 +12,13 @@
 
     <div class="info-box">
         <strong>Colonnes attendues (première ligne) :</strong><br>
-        Entreprise, Ville, Email, Téléphone, Catégorie
+        Entreprise, Ville, Email, Téléphone, Catégorie, Type (professionnel ou particulier)
         <br><br>
         <strong>Exemple :</strong><br>
-        Entreprise | Ville | Email | Téléphone | Catégorie<br>
-        Conciergerie Test | Montpellier | test@mail.com | 0612345678 | Conciergerie Airbnb
+        Entreprise | Ville | Email | Téléphone | Catégorie | Type<br>
+        Conciergerie Exemple | Montpellier | contact@exemple.test | 06 39 98 00 00 | Conciergerie Airbnb | professionnel
+        <br><br>
+        Sans colonne Type, le prospect est importé en type « inconnu » : aucune prospection ne lui sera envoyée tant que sa fiche n'indique pas « professionnel ». Un aperçu est affiché avant tout enregistrement.
     </div>
 
     <form method="post" enctype="multipart/form-data">
@@ -27,7 +29,7 @@
         </div>
 
         <button type="submit" class="btn-submit">
-            📂 Importer
+            📂 Analyser le fichier
         </button>
         <a href="{{ path('app_leads') }}" class="btn-cancel-link">Annuler</a>
     </form>
