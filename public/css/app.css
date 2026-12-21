@@ -3852,3 +3852,6 @@ textarea{
     .mission-modal h2 { font-size: 17px; }
     .mobile-bottom-nav a, .mobile-bottom-nav span { font-size: 9px; }
 }
+/* Notifications : formulaire POST qui garde l'apparence d'un lien (correction CSRF). */
+.notif-read-form { display: contents; }
+:where(.notif-read-btn) { background: none; border: 0; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }

@@ -23,6 +23,8 @@ use App\Service\MistralService;
 #[IsGranted('ROLE_ADMIN')]
 class LeadController extends AbstractController
 {
+    use CsrfGuardTrait;
+
 #[Route('', name: 'app_leads')]
 public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo, Request $request, PaginatorInterface $paginator): Response
 {
@@ -153,6 +155,7 @@ private function findLeadByName(array $leads, string $normalized): ?Lead
     #[Route('/import', name: 'app_lead_import', methods: ['POST'])]
 public function import(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger,ScoringService $scoring): Response
 {
+    $this->denyUnlessCsrf('lead_import', $request);
     $name = $request->request->get('name');
     $address = $request->request->get('address');
     $rating = $request->request->get('rating');
@@ -196,8 +199,9 @@ public function import(Request $request, EntityManagerInterface $em, LeadCategor
     ]);
 }
 #[Route('/rescore-all', name: 'app_leads_rescore_all', methods: ['POST'])]
-public function rescoreAll(LeadRepository $repo, EntityManagerInterface $em, ScoringService $scoring, ActivityLogService $logger): Response
+public function rescoreAll(Request $request, LeadRepository $repo, EntityManagerInterface $em, ScoringService $scoring, ActivityLogService $logger): Response
 {
+    $this->denyUnlessCsrf('lead_rescore_all', $request);
     $leads = $repo->findAll();
     $count = 0;
     foreach ($leads as $lead) {
@@ -211,8 +215,9 @@ public function rescoreAll(LeadRepository $repo, EntityManagerInterface $em, Sco
 }
 
     #[Route('/{id}/summarize', name: 'app_lead_summarize', methods: ['POST'])]
-public function summarize(Lead $lead, MistralService $mistral): Response
+public function summarize(Lead $lead, Request $request, MistralService $mistral): Response
 {
+    $this->denyUnlessCsrf('lead_summarize'.$lead->getId(), $request);
     $category  = $lead->getCategory()?->getName() ?? 'inconnue';
     $city      = $lead->getCity() ?? 'inconnue';
     $score     = $lead->getScore();
@@ -228,8 +233,9 @@ public function summarize(Lead $lead, MistralService $mistral): Response
 }
 
    #[Route('/{id}/ai-suggest', name: 'app_lead_ai_suggest', methods: ['POST'])]
-public function aiSuggest(Lead $lead, MistralService $mistral): Response
+public function aiSuggest(Lead $lead, Request $request, MistralService $mistral): Response
 {
+    $this->denyUnlessCsrf('lead_ai_suggest'.$lead->getId(), $request);
     $category = $lead->getCategory()?->getName() ?? 'conciergerie';
     $city     = $lead->getCity() ?? 'votre ville';
 
@@ -247,10 +253,12 @@ public function aiSuggest(Lead $lead, MistralService $mistral): Response
 #[Route('/{id}/convert', name: 'app_lead_convert', methods: ['POST'])]
 public function convert(
     Lead $lead,
+    Request $request,
     EntityManagerInterface $em,
     ActivityLogService $logger,
     \Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface $passwordHasher
 ): Response {
+    $this->denyUnlessCsrf('lead_convert'.$lead->getId(), $request);
     if (!$lead->getEmail()) {
         $this->addFlash('error', 'Impossible de convertir : ce prospect n\'a pas d\'email.');
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
@@ -304,6 +312,7 @@ public function kanban(LeadRepository $repo): Response
 #[Route('/{id}/kanban-status', name: 'app_lead_kanban_status', methods: ['POST'])]
 public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
 {
+    $this->denyUnlessCsrf('lead_kanban', $request);
     $data = json_decode($request->getContent(), true);
     $newStatus = $data['status'] ?? null;
 
@@ -341,8 +350,9 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
     }
 
     #[Route('/{id}/status/{status}', name: 'app_lead_status', methods: ['POST'])]
-    public function changeStatus(Lead $lead, string $status, EntityManagerInterface $em, ActivityLogService $logger): Response
+    public function changeStatus(Lead $lead, string $status, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
     {
+        $this->denyUnlessCsrf('lead_status'.$lead->getId(), $request);
         $lead->setStatus($status);
         $em->flush();
         $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . $status);
@@ -396,8 +406,9 @@ public function newActivity(Lead $lead, Request $request, EntityManagerInterface
 }
 
 #[Route('/{id}/activity/{activityId}/delete', name: 'app_lead_activity_delete', methods: ['POST'])]
-public function deleteActivity(Lead $lead, int $activityId, EntityManagerInterface $em): Response
+public function deleteActivity(Lead $lead, int $activityId, Request $request, EntityManagerInterface $em): Response
 {
+    $this->denyUnlessCsrf('delete_activity_'.$activityId, $request);
     $activity = $em->getRepository(\App\Entity\LeadActivity::class)->find($activityId);
     if ($activity && $activity->getLead() === $lead) {
         $em->remove($activity);
@@ -410,6 +421,7 @@ public function deleteActivity(Lead $lead, int $activityId, EntityManagerInterfa
 #[Route('/{id}/notes', name: 'app_lead_notes', methods: ['POST'])]
 public function updateNotes(Lead $lead, Request $request, EntityManagerInterface $em): Response
 {
+    $this->denyUnlessCsrf('lead_notes'.$lead->getId(), $request);
     $notes = $request->request->get('notes');
     $lead->setNotes($notes);
     $em->flush();

@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class CalendarController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     #[Route('/calendar', name: 'app_calendar')]
     #[IsGranted('ROLE_USER')]
     public function index(UserRepository $userRepository): Response
@@ -211,6 +213,7 @@ public function moveEvent(
     Request $httpRequest,
     EntityManagerInterface $em
 ): JsonResponse {
+    $this->denyUnlessCsrf('calendar_move', $httpRequest);
     $data = json_decode($httpRequest->getContent(), true);
 
     if (empty($data['start'])) {

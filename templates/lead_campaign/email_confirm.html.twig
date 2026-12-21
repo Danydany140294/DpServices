@@ -15,6 +15,7 @@
     </div>
 
     <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('campaign_email' ~ lead.id) }}">
         <input type="hidden" name="subject" value="{{ subject }}">
         <input type="hidden" name="body" value="{{ body }}">
         <input type="hidden" name="confirmed" value="1">

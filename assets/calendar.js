@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const realId = eventId.replace('cr_', '');
             fetch('/api/calendar/events/' + realId + '/move', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': calendarEl.dataset.csrfMove || '' },
                 body: JSON.stringify({ start: info.event.start.toISOString() })
             })
             .then(response => response.json())

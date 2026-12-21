@@ -50,6 +50,7 @@
                         <div class="row-actions">
                             <a href="{{ path('app_property_edit', {id: property.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
                             <form method="post" action="{{ path('app_property_delete', {id: property.id}) }}" class="inline" onsubmit="return confirm('Supprimer ce logement ?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_property' ~ property.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>
                         </div>

@@ -16,6 +16,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class CleaningServiceController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     #[Route('', name: 'app_services')]
     public function index(CleaningServiceRepository $repo): Response
     {
@@ -62,8 +64,9 @@ class CleaningServiceController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'app_service_delete', methods: ['POST'])]
-    public function delete(CleaningService $service, EntityManagerInterface $em): Response
+    public function delete(CleaningService $service, Request $request, EntityManagerInterface $em): Response
     {
+        $this->denyUnlessCsrf('delete_service'.$service->getId(), $request);
         $em->remove($service);
         $em->flush();
         $this->addFlash('success', 'Prestation supprimée.');

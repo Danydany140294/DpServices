@@ -19,7 +19,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class LeadCampaignController extends AbstractController
 {
-    #[Route('/email/{id}', name: 'app_lead_email')]
+    use CsrfGuardTrait;
+
+    #[Route('/email/{id}', name: 'app_lead_email', methods: ['GET', 'POST'])]
     public function sendEmail(
         int $id,
         Request $request,
@@ -29,9 +31,10 @@ class LeadCampaignController extends AbstractController
         ActivityLogService $logger,
         MistralService $mistral
     ): Response {
-        $lead = $repo->find($id);
+        $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
 
         if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('campaign_email'.$lead->getId(), $request);
             $subject = $request->request->get('subject');
             $body    = $request->request->get('body');
 
@@ -82,7 +85,7 @@ class LeadCampaignController extends AbstractController
         return $this->render('lead_campaign/email.html.twig', ['lead' => $lead]);
     }
 
-    #[Route('/sms/{id}', name: 'app_lead_sms')]
+    #[Route('/sms/{id}', name: 'app_lead_sms', methods: ['GET', 'POST'])]
     public function sendSms(
         int $id,
         Request $request,
@@ -92,9 +95,10 @@ class LeadCampaignController extends AbstractController
         ActivityLogService $logger,
         MistralService $mistral
     ): Response {
-        $lead = $repo->find($id);
+        $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
 
         if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('campaign_sms'.$lead->getId(), $request);
             $message = $request->request->get('message');
 
             // Génération IA
@@ -142,7 +146,7 @@ class LeadCampaignController extends AbstractController
         return $this->render('lead_campaign/sms.html.twig', ['lead' => $lead]);
     }
 
-    #[Route('/group-email', name: 'app_lead_group_email')]
+    #[Route('/group-email', name: 'app_lead_group_email', methods: ['GET', 'POST'])]
     public function groupEmail(
         Request $request,
         LeadRepository $repo,
@@ -153,6 +157,7 @@ class LeadCampaignController extends AbstractController
         $leads = $repo->findAll();
 
         if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('campaign_group', $request);
             $subject = $request->request->get('subject');
             $body    = $request->request->get('body');
             $leadIds = $request->request->all('lead_ids');

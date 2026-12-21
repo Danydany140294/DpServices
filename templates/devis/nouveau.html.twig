@@ -20,6 +20,7 @@
     {# Bouton Suggestions IA #}
     <div class="ai-suggest-bar">
         <form method="post" action="{{ path('app_lead_ai_suggest', {id: lead.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('lead_ai_suggest' ~ lead.id) }}">
             <button type="submit" class="btn-ai">
                 🤖 Suggestions IA
             </button>
@@ -34,6 +35,7 @@
     {% endif %}
 
     <form method="POST" id="devis-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('devis_nouveau' ~ lead.id) }}">
     <div class="form-stack">
 
         {# Sélection prestations #}

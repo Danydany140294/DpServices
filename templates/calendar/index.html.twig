@@ -42,7 +42,7 @@
     </div>
     {% endif %}
 
-    <div id="calendar"></div>
+    <div id="calendar"{% if is_granted('ROLE_ADMIN') %} data-csrf-move="{{ csrf_token('calendar_move') }}"{% endif %}></div>
 
     <div id="mission-modal" class="mission-modal-overlay" style="display:none;">
         <div class="mission-modal">

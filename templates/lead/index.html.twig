@@ -94,6 +94,7 @@
         <a href="{{ path('app_lead_export_excel', {status: currentStatus, city: currentCity, category: currentCategory, score_min: currentScoreMin}) }}" class="btn-quick btn-quick--emerald">📊 Export Excel</a>
         <a href="{{ path('app_leads_kanban') }}" class="btn-quick btn-quick--orange">📋 Vue Kanban</a>
         <form method="post" action="{{ path('app_leads_rescore_all') }}" class="inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('lead_rescore_all') }}">
             <button type="submit" class="btn-quick btn-quick--purple">
                 🔄 Recalculer tous les scores
             </button>

@@ -20,6 +20,8 @@ use App\Service\EmailService;
 #[IsGranted('ROLE_ADMIN')]
 class DevisController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
 public function nouveau(
     int $leadId,
@@ -41,6 +43,7 @@ public function nouveau(
     $aiSummary     = $flashBag->get('ai_summary')[0] ?? '';
 
     if ($request->isMethod('POST')) {
+        $this->denyUnlessCsrf('devis_nouveau'.$lead->getId(), $request);
         $devis = new Devis();
         $devis->setLead($lead);
         $devis->setStatus('brouillon');
@@ -92,10 +95,12 @@ public function nouveau(
     #[Route('/envoyer/{id}', name: 'devis_envoyer', methods: ['POST'])]
     public function envoyer(
     Devis $devis,
+    Request $request,
     DevisPdfService $pdfService,
     EmailService $emailService,
     EntityManagerInterface $em
     ): Response {
+    $this->denyUnlessCsrf('envoyer'.$devis->getId(), $request);
     $lead = $devis->getLead();
     $email = $lead->getEmail();
 
@@ -124,8 +129,9 @@ public function nouveau(
         ]);
     }
     #[Route('/accepter/{id}', name: 'devis_accepter', methods: ['POST'])]
-public function accepter(Devis $devis, EntityManagerInterface $em): Response
+public function accepter(Devis $devis, Request $request, EntityManagerInterface $em): Response
 {
+    $this->denyUnlessCsrf('accepter'.$devis->getId(), $request);
     $devis->setStatus('accepte');
 
     $activity = new \App\Entity\LeadActivity();
@@ -143,8 +149,9 @@ public function accepter(Devis $devis, EntityManagerInterface $em): Response
 }
 
 #[Route('/refuser/{id}', name: 'devis_refuser', methods: ['POST'])]
-public function refuser(Devis $devis, EntityManagerInterface $em): Response
+public function refuser(Devis $devis, Request $request, EntityManagerInterface $em): Response
 {
+    $this->denyUnlessCsrf('refuser'.$devis->getId(), $request);
     $devis->setStatus('refuse');
 
     $activity = new \App\Entity\LeadActivity();

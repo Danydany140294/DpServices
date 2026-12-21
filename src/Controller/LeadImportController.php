@@ -19,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class LeadImportController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     #[Route('', name: 'app_lead_import_file', methods: ['GET', 'POST'])]
     public function import(
         Request $request,
@@ -29,6 +31,7 @@ class LeadImportController extends AbstractController
         ActivityLogService $logger
     ): Response {
         if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('lead_import_file', $request);
             $file = $request->files->get('file');
 
             if (!$file) {

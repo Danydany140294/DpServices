@@ -20,6 +20,7 @@
     </div>
 
     <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_token" value="{{ csrf_token('lead_import_file') }}">
         <div class="form-field">
             <label class="form-field__label">Fichier (.csv, .xlsx)</label>
             <input type="file" name="file" accept=".csv,.xlsx,.xls" required class="form-field__input">

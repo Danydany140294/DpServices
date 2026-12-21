@@ -106,6 +106,7 @@
                     </div>
                     {% if not place.duplicate %}
                     <form method="post" action="{{ path('app_lead_import') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('lead_import') }}">
                         <input type="hidden" name="name" value="{{ place.name }}">
                         <input type="hidden" name="address" value="{{ place.address }}">
                         <input type="hidden" name="rating" value="{{ place.rating }}">

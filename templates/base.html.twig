@@ -55,10 +55,13 @@
                             <div class="topbar-notif-empty">Aucune notification</div>
                         {% else %}
                             {% for notif in recentNotifs %}
-                                <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="topbar-notif-item topbar-notif-item--unread">
+                                <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                                    <button type="submit" class="topbar-notif-item topbar-notif-item--unread notif-read-btn">
                                     <span class="topbar-notif-message">{{ notif.message }}</span>
                                     <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                                </a>
+                                    </button>
+                                </form>
                             {% endfor %}
                         {% endif %}
                     </div>
@@ -137,10 +140,13 @@
                             <div class="topbar-notif-empty">Aucune notification</div>
                         {% else %}
                             {% for notif in recentNotifsDesktop %}
-                               <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="topbar-notif-item topbar-notif-item--unread">
+                               <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
+                                   <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                                   <button type="submit" class="topbar-notif-item topbar-notif-item--unread notif-read-btn">
                                     <span class="topbar-notif-message">{{ notif.message }}</span>
                                     <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                                </a>
+                                   </button>
+                               </form>
                             {% endfor %}
                         {% endif %}
                     </div>
@@ -344,10 +350,13 @@
             <div class="mobile-notif-panel__empty">Aucune notification</div>
         {% else %}
             {% for notif in recentNotifs %}
-                <a href="{{ path('app_notification_read', { id: notif.id }) }}" class="mobile-notif-panel__item">
+                <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                    <button type="submit" class="mobile-notif-panel__item notif-read-btn">
                     <span class="mobile-notif-panel__message">{{ notif.message }}</span>
                     <span class="mobile-notif-panel__date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                </a>
+                    </button>
+                </form>
             {% endfor %}
         {% endif %}
     </div>

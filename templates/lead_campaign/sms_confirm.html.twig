@@ -13,6 +13,7 @@
     </div>
 
     <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('campaign_sms' ~ lead.id) }}">
         <input type="hidden" name="message" value="{{ message }}">
         <input type="hidden" name="confirmed" value="1">
         <button type="submit" class="btn btn--success btn--lg">

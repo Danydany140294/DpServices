@@ -33,6 +33,7 @@
                         <div class="row-actions">
                             <a href="{{ path('app_service_edit', {id: service.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
                             <form method="post" action="{{ path('app_service_delete', {id: service.id}) }}" class="inline-form" onsubmit="return confirm('Supprimer cette prestation ?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_service' ~ service.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>
                         </div>

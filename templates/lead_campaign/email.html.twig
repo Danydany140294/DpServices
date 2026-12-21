@@ -21,6 +21,7 @@
         {% endif %}
 
         <form method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('campaign_email' ~ lead.id) }}">
             <div class="form-group">
                 <label class="form-label">Objet</label>
                 <input type="text" name="subject" required

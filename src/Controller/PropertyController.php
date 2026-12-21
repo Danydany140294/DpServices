@@ -20,6 +20,8 @@ use Symfony\Component\String\Slugger\SluggerInterface;
 #[IsGranted('ROLE_ADMIN')]
 class PropertyController extends AbstractController
 {
+    use CsrfGuardTrait;
+
     #[Route('', name: 'app_properties')]
     public function index(PropertyRepository $propertyRepository): Response
     {
@@ -72,8 +74,9 @@ class PropertyController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'app_property_delete', methods: ['POST'])]
-    public function delete(Property $property, EntityManagerInterface $em): Response
+    public function delete(Property $property, Request $request, EntityManagerInterface $em): Response
     {
+        $this->denyUnlessCsrf('delete_property'.$property->getId(), $request);
         $em->remove($property);
         $em->flush();
         $this->addFlash('success', 'Logement supprimé.');

@@ -5,6 +5,7 @@
 {% block body %}
 <div class="welcome">
     <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('campaign_group') }}">
         <div class="form-group">
             <label class="form-label">Objet</label>
             <input type="text" name="subject" required
