@@ -127,7 +127,8 @@ class AdminController extends AbstractController
             $googleEvents = $googleCalendarService->listEvents($weekStart, $weekEndExclusive);
             foreach ($googleEvents as $gEvent) {
                 // Déjà représenté par une mission locale : on ignore.
-                if (isset($knownGoogleEventIds[$gEvent->getId()])) {
+                // Événement supprimé dans Google (statut "cancelled") : on ignore aussi.
+                if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled') {
                     continue;
                 }
 

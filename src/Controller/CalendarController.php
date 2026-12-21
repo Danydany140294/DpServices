@@ -22,10 +22,13 @@ class CalendarController extends AbstractController
     #[IsGranted('ROLE_USER')]
     public function index(UserRepository $userRepository): Response
     {
-        $cleaners = $userRepository->findByRole('ROLE_CLEANER');
-        $owners = $userRepository->findByRole('ROLE_OWNER');
+        // Les listes nominatives (filtres) ne sont envoyées qu'à l'admin :
+        // un propriétaire ne doit jamais voir les noms des autres clients ni des agents.
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $cleaners = $isAdmin ? $userRepository->findByRole('ROLE_CLEANER') : [];
+        $owners = $isAdmin ? $userRepository->findByRole('ROLE_OWNER') : [];
 
-        if ($this->isGranted('ROLE_CLEANER') && !$this->isGranted('ROLE_ADMIN')) {
+        if ($this->isGranted('ROLE_CLEANER') && !$isAdmin) {
     return $this->render('calendar/cleaner.html.twig', [
         'today' => new \DateTime('today'),
     ]);
@@ -45,8 +48,10 @@ class CalendarController extends AbstractController
         CalendarGatewayInterface $googleCalendarService,
         Request $request
     ): JsonResponse {
-        $cleanerId = $request->query->get('cleaner');
-        $ownerId = $request->query->get('owner');
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        // Les filtres par agent / propriétaire sont réservés à l'admin.
+        $cleanerId = $isAdmin ? $request->query->get('cleaner') : null;
+        $ownerId = $isAdmin ? $request->query->get('owner') : null;
 
         $events = [];
 
@@ -54,16 +59,15 @@ class CalendarController extends AbstractController
         $requests = $repo->findAll();
 
         /* ─────────────────────────────
-         * GOOGLE CALENDAR (ADMIN ONLY)
+         * GOOGLE CALENDAR (ADMIN UNIQUEMENT)
+         * Les événements Google « bruts » ne sont jamais montrés aux
+         * propriétaires ni aux agents : l'ancien filtrage par prénom dans le
+         * titre faisait voir à une cliente les rendez-vous d'une homonyme.
          * ───────────────────────────── */
-        if ($this->isGranted('ROLE_ADMIN')
-            || $this->isGranted('ROLE_OWNER'))
-             {
+        if ($isAdmin) {
             try {
                 // Tout googleEventId déjà rattaché à une mission locale ne doit
-                // JAMAIS être réaffiché comme événement Google "brut" : sinon on
-                // obtient deux blocs (event Google + mission locale) pour la
-                // même intervention, avec deux titres différents.
+                // JAMAIS être réaffiché comme événement Google "brut".
                 $knownGoogleEventIds = array_flip(array_filter(
                     array_map(
                         fn($r) => $r->getGoogleEventId(),
@@ -75,37 +79,10 @@ class CalendarController extends AbstractController
                 $timeMax = new \DateTime('+90 days');
                 $googleEvents = $googleCalendarService->listEvents($timeMin, $timeMax);
 
-
-                // Si un propriétaire est connecté, on mémorise son prénom.
-// Il servira à filtrer les événements Google historiques
-// (ex : "Julien ménage", "Manon ménage"...)
-$ownerFirstname = null;
-
-if ($this->isGranted('ROLE_OWNER') && !$this->isGranted('ROLE_ADMIN')) {
-    $ownerFirstname = mb_strtolower(
-        trim($this->getUser()->getFirstname())
-    );
-}
-
                 foreach ($googleEvents as $gEvent) {
-                    if (isset($knownGoogleEventIds[$gEvent->getId()])) {
-                        // Déjà représenté par une mission locale (boucle suivante) : on ignore ici.
+                    if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled') {
                         continue;
                     }
-
-                    // Les propriétaires ne doivent voir que leurs événements Google.
-// Pour les anciens événements, on se base sur le prénom contenu
-// dans le titre.
-if ($ownerFirstname !== null) {
-
-    $summary = mb_strtolower(
-        $gEvent->getSummary() ?? ''
-    );
-
-    if (!str_contains($summary, $ownerFirstname)) {
-        continue;
-    }
-}
 
                     $start = $gEvent->getStart();
                     $startDateTime = $start->getDateTime() ?? $start->getDate();

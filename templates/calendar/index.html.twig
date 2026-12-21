@@ -13,12 +13,14 @@
 
 {% block javascripts %}
     {{ encore_entry_script_tags('calendar') }}
+    {% if is_granted('ROLE_ADMIN') %}
     <script>
         window.calendarFilters = {
-            cleaners: {{ cleaners|map(c => {id: c.id, name: c.firstname ~ ' ' ~ c.lastname})|json_encode|raw }},
-            owners: {{ owners|map(o => {id: o.id, name: o.firstname ~ ' ' ~ o.lastname})|json_encode|raw }}
+            cleaners: {{ cleaners|map(c => {id: c.id, name: c.firstname ~ ' ' ~ c.lastname})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }},
+            owners: {{ owners|map(o => {id: o.id, name: o.firstname ~ ' ' ~ o.lastname})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}
         };
     </script>
+    {% endif %}
 {% endblock %}
 
 {% block body %}
