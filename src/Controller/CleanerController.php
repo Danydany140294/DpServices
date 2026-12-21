@@ -9,6 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Entity\CleaningRequest;
+use App\Security\MissionVoter;
+use Symfony\Component\HttpFoundation\Request;
 
 #[Route('/cleaner')]
 #[IsGranted('ROLE_CLEANER')]
@@ -49,11 +51,27 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/{id}/complete', name: 'app_cleaner_complete', methods: ['POST'])]
-    public function complete(CleaningRequest $mission, EntityManagerInterface $em): Response
+    public function complete(CleaningRequest $mission, Request $request, EntityManagerInterface $em): Response
     {
-        $mission->setStatus('COMPLETED');
+        // Un agent n'agit que sur les missions qui lui sont assignées.
+        $this->denyAccessUnlessGranted(MissionVoter::COMPLETE, $mission);
+
+        if (!$this->isCsrfTokenValid('cleaner_complete'.$mission->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Jeton de sécurité invalide, veuillez réessayer.');
+
+            return $this->redirectToRoute('app_cleaner');
+        }
+
+        if ($mission->getStatus() !== CleaningRequest::STATUS_VALIDATED) {
+            $this->addFlash('error', 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
+
+            return $this->redirectToRoute('app_cleaner');
+        }
+
+        $mission->setStatus(CleaningRequest::STATUS_COMPLETED);
         $em->flush();
         $this->addFlash('success', 'Mission marquée comme terminée !');
+
         return $this->redirectToRoute('app_cleaner');
     }
 
