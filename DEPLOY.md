@@ -147,6 +147,30 @@ Photos : `docker compose … exec -T php tar -xzf - -C /var/www/html/public < AA
 
 Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans confirmation, refus sur la base principale, restauration, puis contenu identique (utilisateurs, missions, prospects, migrations) et schéma conforme.
 
+## 6 bis. Vérifier qu'une sauvegarde est utilisable (point E31)
+
+Une sauvegarde n'a de valeur que si elle se restaure. À faire une première fois avant le premier vrai client, puis une fois par mois, et après chaque changement de serveur :
+
+```sh
+ENV_FILE=.env.prod.local sh bin/ops/check-restore.sh dpservices /srv/backups/dpservices/AAAAMMJJ-HHMMSS.dump
+```
+
+Le script :
+- crée une base **jetable** `dp_verif_<date>` (il refuse la base principale) ;
+- y restaure la sauvegarde, en s'arrêtant à la première erreur ;
+- applique les migrations ;
+- valide le schéma ;
+- affiche le nombre d'utilisateurs, de missions, de prospects et de migrations ;
+- puis **supprime la base jetable, même en cas d'échec**. Il ne supprime jamais une base qu'il n'a pas créée lui-même.
+
+Code de sortie 0 seulement si tout a réussi. Comparer les nombres affichés avec ceux du site.
+
+Essayé le 22/12/2026, en local, avec une vraie sauvegarde (données de démonstration, 25 migrations) :
+- restauration, migration vers 26, schéma conforme, base supprimée ;
+- refus d'un fichier absent ;
+- refus de la base principale ;
+- arrêt sur une sauvegarde tronquée, base supprimée quand même.
+
 ## 7. Mise à jour
 
 **Migrations de cette version** (branche `correction-backend` par rapport à `main`) : **5 nouvelles migrations**, appliquées automatiquement par `deploy.sh`, après une sauvegarde :
