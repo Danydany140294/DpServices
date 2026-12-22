@@ -35,7 +35,8 @@ class CleaningRequestController extends AbstractController
         $status = $request->query->get('status');
         $date = $request->query->get('date');
         $overdue = $request->query->getBoolean('overdue');
-        $query = $repo->findWithFiltersQuery($status, $date, $overdue);
+        $unassigned = $request->query->getBoolean('unassigned');
+        $query = $repo->findWithFiltersQuery($status, $date, $overdue, $unassigned);
         $requests = $paginator->paginate($query, $request->query->getInt('page', 1), 10);
 
         return $this->render('cleaning_request/index.html.twig', [
@@ -66,6 +67,13 @@ class CleaningRequestController extends AbstractController
             $this->addFlash('error', 'Token de sécurité invalide.');
             return $this->redirectToRoute('app_requests_pending');
         }
+        if (!$this->hasPendingModification($cleaningRequest)) {
+            $this->addFlash('error', sprintf('Aucune modification en attente sur cette mission (« %s »).', $cleaningRequest->getStatusLabel()));
+
+            return $this->redirectToRoute('app_requests_pending');
+        }
+        $before = $this->workflow->snapshot($cleaningRequest);
+        $wasPending = CleaningRequest::STATUS_PENDING === $cleaningRequest->getStatus();
 
         if ($cleaningRequest->getPendingScheduledDate() !== null) {
             $cleaningRequest->setScheduledDate($cleaningRequest->getPendingScheduledDate());
@@ -81,11 +89,12 @@ class CleaningRequestController extends AbstractController
         $cleaningRequest->setPendingScheduledTime(null);
         $cleaningRequest->setPendingComment(null);
         $cleaningRequest->setNeedsConfirmation(false);
-        $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
-        $cleaningRequest->setSyncStatus('synced');
-        $cleaningRequest->setLastSyncAt(new \DateTime());
+        // Une demande encore en attente le reste ; une mission validée le redevient.
+        $cleaningRequest->setStatus($wasPending ? CleaningRequest::STATUS_PENDING : CleaningRequest::STATUS_VALIDATED);
 
         $em->flush();
+        // Agent et propriétaire prévenus du changement, Google remis à jour (règles communes).
+        $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
 
         $this->logger->log('Modification Google acceptée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
         $this->addFlash('success', 'Modification acceptée.');
@@ -103,12 +112,18 @@ class CleaningRequestController extends AbstractController
             $this->addFlash('error', 'Token de sécurité invalide.');
             return $this->redirectToRoute('app_requests_pending');
         }
+        if (!$this->hasPendingModification($cleaningRequest)) {
+            $this->addFlash('error', sprintf('Aucune modification en attente sur cette mission (« %s »).', $cleaningRequest->getStatusLabel()));
+
+            return $this->redirectToRoute('app_requests_pending');
+        }
+        $wasPending = CleaningRequest::STATUS_PENDING === $cleaningRequest->getStatus();
 
         $cleaningRequest->setPendingScheduledDate(null);
         $cleaningRequest->setPendingScheduledTime(null);
         $cleaningRequest->setPendingComment(null);
         $cleaningRequest->setNeedsConfirmation(false);
-        $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
+        $cleaningRequest->setStatus($wasPending ? CleaningRequest::STATUS_PENDING : CleaningRequest::STATUS_VALIDATED);
 
         $em->flush();
         // Remet l'événement Google à l'état actuel de la mission.
@@ -118,6 +133,18 @@ class CleaningRequestController extends AbstractController
         $this->addFlash('success', 'Modification refusée, Google Agenda remis à jour.');
 
         return $this->redirectToRoute('app_requests_pending');
+    }
+
+    /**
+     * Ancienne file « modification Google à confirmer » : seulement pour une mission
+     * qui a vraiment une modification en attente et n'est ni terminée, ni à valider,
+     * ni annulée (avant : une requête forgée remettait « validée » une mission close).
+     */
+    private function hasPendingModification(CleaningRequest $m): bool
+    {
+        $open = in_array($m->getStatus(), [CleaningRequest::STATUS_PENDING, CleaningRequest::STATUS_VALIDATED, CleaningRequest::STATUS_PENDING_MODIFICATION], true);
+
+        return $open && ($m->isNeedsConfirmation() || CleaningRequest::STATUS_PENDING_MODIFICATION === $m->getStatus());
     }
 
     #[Route('/new', name: 'app_request_new')]
