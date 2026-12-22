@@ -40,9 +40,10 @@ class SyncLogPurgeCommand extends Command
             ->getQuery()
             ->execute();
 
+        $runs = $this->entityManager->getRepository(\App\Entity\ScheduledTaskRun::class)->purgeBefore(\DateTimeImmutable::createFromMutable($before));
         $this->entityManager->flush();
 
-        $io->success(sprintf('%d SyncLog supprimé(s) (antérieurs à %d jours).', $deleted, $days));
+        $io->success(sprintf('%d SyncLog et %d exécution(s) de tâches supprimé(s) (antérieurs à %d jours).', $deleted, $runs, $days));
 
         return Command::SUCCESS;
     }

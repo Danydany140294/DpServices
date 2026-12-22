@@ -16,6 +16,39 @@
         </div>
     {% endif %}
 
+    <h2 class="mt-4">Tâches planifiées</h2>
+    <p class="text-muted">Heure de Paris. Une tâche ne tourne jamais deux fois en même temps ; une alerte est envoyée aux administrateurs une fois par série d'échecs.</p>
+    <div class="table-wrap">
+    <table class="table table-sm task-monitor">
+        <thead>
+            <tr><th>Tâche</th><th>Dernière exécution</th><th>Résultat</th><th>Durée</th><th>Échecs de suite</th></tr>
+        </thead>
+        <tbody>
+            {% for t in tasks %}
+                {% set r = t.lastFinished %}
+                <tr class="{{ t.failures > 0 ? 'table-danger' : '' }}">
+                    <td>{{ t.label }}<br><small class="text-muted">{{ t.command }}</small></td>
+                    <td>
+                        {% if t.last %}
+                            {{ t.last.startedAt|date('d/m/Y H:i') }}
+                            {% if t.last.status == 'running' %}<br><small>en cours</small>{% elseif t.last.status == 'skipped' %}<br><small>ignorée (la précédente tournait encore)</small>{% endif %}
+                        {% else %}
+                            <span class="text-muted">jamais</span>
+                        {% endif %}
+                        {% if t.late %}<br><strong class="task-late">En retard : pas d'exécution récente</strong>{% endif %}
+                        {% if not t.scheduled %}<br><small class="text-muted">non planifiée par défaut</small>{% endif %}
+                    </td>
+                    <td>
+                        {% if r is null %}—{% elseif r.status == 'success' %}Réussie{% else %}Échec{% if r.message %} : {{ r.message }}{% endif %}{% endif %}
+                    </td>
+                    <td>{% if r and r.durationMs is not null %}{{ (r.durationMs / 1000)|number_format(1, ',', ' ') }} s{% else %}—{% endif %}</td>
+                    <td>{{ t.failures }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
     <div class="row mb-4">
         <div class="col-md-6">
             <div class="card">

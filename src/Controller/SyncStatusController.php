@@ -7,6 +7,7 @@ use App\Repository\GoogleUnmatchedEventRepository;
 use App\Entity\SyncLog;
 use App\Repository\SyncLogRepository;
 use App\Service\Google\GoogleAuthState;
+use App\Service\Monitoring\ScheduledTaskMonitor;
 use App\Service\GoogleSyncService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SyncStatusController extends AbstractController
 {
     #[Route('', name: 'app_sync_status')]
-    public function index(SyncLogRepository $syncLogRepository, GoogleUnmatchedEventRepository $unmatched, CleaningRequestRepository $missions, GoogleAuthState $authState): Response
+    public function index(SyncLogRepository $syncLogRepository, GoogleUnmatchedEventRepository $unmatched, CleaningRequestRepository $missions, GoogleAuthState $authState, ScheduledTaskMonitor $tasks): Response
     {
         $lastSuccessful = $syncLogRepository->findLastSuccessful();
         $errorsLast24h = $syncLogRepository->countErrorsSince(new \DateTime('-24 hours'));
@@ -28,6 +29,7 @@ class SyncStatusController extends AbstractController
             'lastSuccessful' => $lastSuccessful,
             'googleAuthRevoked' => $authState->isRevoked() ? $syncLogRepository->findLastByAction(SyncLog::ACTION_AUTH_REVOKED) : null,
             'reconnectSteps' => GoogleAuthState::RECONNECT_STEPS,
+            'tasks' => $tasks->overview(),
             'errorsLast24h' => $errorsLast24h,
             'recentLogs' => $recentLogs,
             'unmatched' => $unmatched->findForDiagnostic(),

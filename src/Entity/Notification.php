@@ -21,6 +21,8 @@ class Notification
     public const TYPE_MISSION_CHANGED = 'mission_changed';
     public const TYPE_MISSION_VALIDATED = 'mission_validated';
     public const TYPE_GOOGLE_AUTH_REVOKED = 'google_auth_revoked';
+    public const TYPE_TASK_FAILED = 'scheduled_task_failed';
+    public const TYPE_CRITICAL_ERROR = 'critical_error';
     public const TYPE_REQUEST_CREATED = 'request_created_by_owner';
     public const TYPE_REQUEST_CANCELLED = 'request_cancelled_by_owner';
     public const TYPE_REQUEST_UPDATED = 'request_updated_by_owner';

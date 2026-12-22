@@ -149,14 +149,15 @@ Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans
 
 ## 7. Mise à jour
 
-**Migrations de cette version** (branche `correction-backend` par rapport à `main`) : **4 nouvelles migrations**, appliquées automatiquement par `deploy.sh`, après une sauvegarde :
+**Migrations de cette version** (branche `correction-backend` par rapport à `main`) : **5 nouvelles migrations**, appliquées automatiquement par `deploy.sh`, après une sauvegarde :
 
 - `Version20261221215430` (comptes actifs ou désactivés) ;
 - `Version20261221223351` (activation des comptes) ;
 - `Version20261221224314` (Google) ;
-- `Version20261221225506` (prospection).
+- `Version20261221225506` (prospection) ;
+- `Version20261222223445` (suivi des tâches planifiées, session 2, point E30).
 
-Un ancien compte-rendu en annonçait 5 : le bon nombre est 4. Liste à jour : `git diff main --name-only -- migrations`.
+Le compte-rendu de la session 1 en annonçait 5 alors qu'il y en avait 4 à ce moment-là. La session 2 en ajoute une, d'où 5. Liste à jour : `git diff main --name-only -- migrations`.
 
 ```sh
 cd /srv/dpservices
@@ -186,6 +187,23 @@ Les données saisies entre la mise à jour et le retour arrière sont alors perd
 - Docker les fait tourner : 5 fichiers de 10 Mo par conteneur (`logging` dans `compose.prod.yaml`).
 - Consultation : `docker compose -f compose.prod.yaml -p dpservices logs --since 1h php`.
 - Seules les erreurs sont écrites en production, avec les 50 messages qui les précèdent.
+
+## 9 bis. Surveillance (point E30)
+
+Tout est dans l'application ; aucun service extérieur n'est nécessaire.
+
+- **Tâches planifiées** : `/admin/sync-status`, section « Tâches planifiées ».
+  - Pour chaque tâche : dernière exécution (heure de Paris), résultat, durée et nombre d'échecs de suite.
+  - « En retard » s'affiche quand une tâche n'a pas tourné depuis plus de deux fois son intervalle. Exemple : le cron est arrêté.
+  - Deux exécutions de la même tâche ne se chevauchent jamais : la seconde est notée « ignorée ».
+- **Alertes aux administrateurs**, dans la cloche et dans le bloc « À traiter » du tableau de bord :
+  - tâche en échec : une alerte par série d'échecs, après 3 échecs de suite pour la synchronisation Google (lancée toutes les 15 minutes) et dès le premier échec pour les tâches quotidiennes ;
+  - Google déconnecté (`invalid_grant`) : une alerte (voir docs/GOOGLE_AGENDA.md) ;
+  - erreur critique, par exemple une page en erreur 500 :
+    - une alerte par erreur et par heure, et au plus 5 par heure en tout ;
+    - le texte de l'alerte donne la classe d'erreur, le fichier et la ligne, jamais le message, qui peut contenir un secret ;
+    - le détail est dans les journaux (section 9).
+- Les exécutions de plus de 30 jours sont effacées par `app:sync-log-purge`.
 
 ## 10. Vérifications après mise en service
 

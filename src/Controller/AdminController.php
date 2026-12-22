@@ -8,6 +8,7 @@ use App\Repository\CleaningRequestRepository;
 use App\Repository\PropertyRepository;
 use App\Repository\UserRepository;
 use App\Service\Google\CalendarGatewayInterface;
+use App\Service\Monitoring\ScheduledTaskMonitor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -23,7 +24,8 @@ class AdminController extends AbstractController
         PropertyRepository $propertyRepo,
         CleaningRequestRepository $requestRepo,
         ActivityLogRepository $logRepo,
-        CalendarGatewayInterface $googleCalendarService
+        CalendarGatewayInterface $googleCalendarService,
+        ScheduledTaskMonitor $taskMonitor,
     ): Response {
         $owners = $userRepo->findByRole('ROLE_OWNER');
         $cleaners = $userRepo->findByRole('ROLE_CLEANER');
@@ -278,6 +280,7 @@ class AdminController extends AbstractController
             'finsAValider' => array_values(array_filter($requests, fn ($r) => CleaningRequest::STATUS_AWAITING_VALIDATION === $r->getStatus())),
             'missionsOubliees' => $requestRepo->countOverdue($today),
             'missionsSansAgent' => $requestRepo->countUpcomingWithoutAgent($today),
+            'tachesEnEchec' => $taskMonitor->countFailing(),
 
             // -- Mini calendrier hebdomadaire --
             'jours' => $jours,
