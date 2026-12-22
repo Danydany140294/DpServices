@@ -187,13 +187,16 @@
             {% endif %}
             {% for type, messages in app.flashes %}
                 {% for message in messages %}
-                    {% if type == 'ai_summary' %}
+                    {% if type == 'ai_suggestions' %}
+                        {# Donnée technique lue par la page devis, jamais affichée. #}
+                    {% elseif type == 'ai_summary' %}
                         <div class="ai-flash-banner">
                             🤖 <strong>Résumé IA :</strong> {{ message|replace({'**': ''})|nl2br }}
                         </div>
                     {% else %}
-                        <div class="alert alert--mb-sm {{ type == 'success' ? 'alert--success' : 'alert--danger' }}">
-                            {{ type == 'success' ? '✅' : '❌' }} {{ message }}
+                        {% set flashStyle = {success: ['success', '✅'], warning: ['warning', '⚠️'], info: ['info', 'ℹ️']}[type] ?? ['danger', '❌'] %}
+                        <div class="alert alert--mb-sm alert--{{ flashStyle[0] }}" role="{{ flashStyle[0] == 'danger' ? 'alert' : 'status' }}">
+                            {{ flashStyle[1] }} {{ message }}
                         </div>
                     {% endif %}
                 {% endfor %}

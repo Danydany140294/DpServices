@@ -1692,9 +1692,13 @@ a { color: inherit; }
 }
 
 .alert { padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem; }
-.alert--warning { background: #fef3c7; border: 1px solid #fcd34d; }
-.alert--danger  { background: #fee2e2; color: #dc2626; }
-.alert--success { background: #d1fae5; border: 1px solid #6ee7b7; }
+/* Texte foncé explicite sur chaque fond clair : sans couleur, les bandeaux
+   héritaient du texte clair du thème (jaune pâle sur vert pâle, illisible). */
+.alert--warning { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; }
+.alert--danger  { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+.alert--success { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+.alert--info    { background: #e0f2fe; border: 1px solid #7dd3fc; color: #0c4a6e; }
+.alert a { color: inherit; text-decoration: underline; font-weight: 600; }
 .alert--mb-sm   { margin-bottom: 1rem; }
 
 .ai-flash-banner {
