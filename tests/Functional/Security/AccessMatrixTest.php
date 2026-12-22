@@ -75,6 +75,9 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_logs' => ['GET', $a],
             'app_company_settings' => ['GET', $a],
             'app_incidents' => ['GET', $a],
+            'app_personal_data' => ['GET', $a],
+            'app_personal_data_export' => ['POST', $a],
+            'app_personal_data_anonymize' => ['POST', $a], // sans case ni e-mail retapé : rien n'est fait (PersonalDataTest)
             'app_incident_status' => ['POST', $a],
             'app_incident_photo' => ['GET', [self::ADMIN, self::CLEANER]], // l'agent de la matrice est l'auteur ; un autre agent → 403 (IncidentReportTest)
             'app_sync_status' => ['GET', $a],
@@ -252,6 +255,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
             'app_cleaner_incident' => ['id' => $ids['validated']],
+            'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],

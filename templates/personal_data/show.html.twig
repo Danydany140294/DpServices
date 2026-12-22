@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Données personnelles — DP Services{% endblock %}
+{% block page_title %}Données personnelles{% endblock %}
+
+{% block body %}
+    <a href="{{ path('app_user_edit', {id: user.id}) }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour à la fiche</a>
+
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon"><i class="fa-solid fa-file-export"></i></div>
+            <div>
+                <h2>Exporter les données de {{ user.firstname }} {{ user.lastname }}</h2>
+                <p>Fichier JSON : compte, logements, missions, notifications, problèmes signalés et actions enregistrées. Sans mot de passe ni code d'accès.</p>
+            </div>
+        </div>
+        <form method="post" action="{{ path('app_personal_data_export', {id: user.id}) }}" class="form-card__body">
+            <input type="hidden" name="_token" value="{{ csrf_token('personal_export' ~ user.id) }}">
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--primary btn--lg"><i class="fa-solid fa-download"></i> Télécharger l'export</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon"><i class="fa-solid fa-user-slash"></i></div>
+            <div>
+                <h2>Anonymiser ce compte</h2>
+                <p><strong>Définitif.</strong> Le nom, l'e-mail, le téléphone et le secteur sont effacés, la connexion devient impossible, les notifications sont supprimées et le nom est retiré de l'historique. Les missions et logements restent, rattachés à un compte anonyme. Faites d'abord un export si la personne le demande.</p>
+            </div>
+        </div>
+        {% if refusal %}
+            <div class="form-card__body"><p class="text-secondary">{{ refusal }}</p></div>
+        {% else %}
+            <form method="post" action="{{ path('app_personal_data_anonymize', {id: user.id}) }}" class="form-card__body" onsubmit="return confirm('Anonymiser définitivement ce compte ? Cette action ne peut pas être annulée.')">
+                <input type="hidden" name="_token" value="{{ csrf_token('personal_anonymize' ~ user.id) }}">
+                <div class="form-group">
+                    <label><input type="checkbox" name="confirm" value="1" required> Je confirme vouloir anonymiser définitivement ce compte.</label>
+                </div>
+                <div class="form-group">
+                    <label for="email_confirm" class="form-label">Retapez l'adresse e-mail du compte : <strong>{{ user.email }}</strong></label>
+                    <input type="text" id="email_confirm" name="email_confirm" autocomplete="off" required class="form-control">
+                </div>
+                <div class="form-card__actions">
+                    <button type="submit" class="btn btn--warning btn--lg"><i class="fa-solid fa-user-slash"></i> Anonymiser</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

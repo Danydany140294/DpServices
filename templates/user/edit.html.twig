@@ -41,4 +41,7 @@
         {{ form_end(form) }}
     </div>
 
+    {# Partie 2 h #}
+    <p><a href="{{ path('app_personal_data', {id: user.id}) }}" class="dash-link"><i class="fa-solid fa-file-export"></i> Données personnelles : export ou anonymisation</a></p>
+
 {% endblock %}
