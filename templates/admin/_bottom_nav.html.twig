@@ -1,5 +1,5 @@
 {# templates/admin/_bottom_nav.html.twig #}
-{% set currentRoute = app.request.get('_route') %}
+{% set currentRoute = app.request.attributes.get('_route') %}
 
 <nav class="bottom-nav">
 

@@ -88,24 +88,25 @@
 </div>
 
         {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_admin') }}" {% if app.request.get('_route') == 'app_admin' %}class="active"{% endif %}><i class="fa-solid fa-gauge"></i> Dashboard</a>
-            <a href="{{ path('app_users') }}" {% if app.request.get('_route') starts with 'app_user' %}class="active"{% endif %}><i class="fa-solid fa-users"></i> Utilisateurs</a>
-            <a href="{{ path('app_properties') }}" {% if app.request.get('_route') starts with 'app_propert' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Logements</a>
-            <a href="{{ path('app_services') }}" {% if app.request.get('_route') starts with 'app_service' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Prestations</a>
-            <a href="{{ path('app_requests') }}" {% if app.request.get('_route') starts with 'app_request' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Demandes</a>
-            <a href="{{ path('app_calendar') }}" {% if app.request.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
-            <a href="{{ path('app_logs') }}" {% if app.request.get('_route') == 'app_logs' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
-            <a href="{{ path('app_acquisition') }}" {% if app.request.get('_route') starts with 'app_acquisition' or app.request.get('_route') starts with 'app_lead' %}class="active"{% endif %}><i class="fa-solid fa-bullseye"></i> Acquisition</a>
+            <a href="{{ path('app_admin') }}" {% if app.request.attributes.get('_route') == 'app_admin' %}class="active"{% endif %}><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="{{ path('app_users') }}" {% if app.request.attributes.get('_route') starts with 'app_user' %}class="active"{% endif %}><i class="fa-solid fa-users"></i> Utilisateurs</a>
+            <a href="{{ path('app_properties') }}" {% if app.request.attributes.get('_route') starts with 'app_propert' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Logements</a>
+            <a href="{{ path('app_services') }}" {% if app.request.attributes.get('_route') starts with 'app_service' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Prestations</a>
+            <a href="{{ path('app_requests') }}" {% if app.request.attributes.get('_route') starts with 'app_request' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Demandes</a>
+            <a href="{{ path('app_calendar') }}" {% if app.request.attributes.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
+            <a href="{{ path('app_logs') }}" {% if app.request.attributes.get('_route') == 'app_logs' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
+            <a href="{{ path('app_acquisition') }}" {% if app.request.attributes.get('_route') starts with 'app_acquisition' or app.request.attributes.get('_route') starts with 'app_lead' %}class="active"{% endif %}><i class="fa-solid fa-bullseye"></i> Acquisition</a>
         {% elseif is_granted('ROLE_OWNER') %}
-            <a href="{{ path('app_owner') }}" {% if app.request.get('_route') == 'app_owner' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Mon espace</a>
-    <a href="{{ path('app_owner_properties') }}" {% if app.request.get('_route') == 'app_owner_properties' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Mes logements</a>
-    <a href="{{ path('app_owner_requests') }}" {% if app.request.get('_route') == 'app_owner_requests' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Mes demandes</a>
-    <a href="{{ path('app_owner_calendar') }}" {% if app.request.get('_route') == 'app_owner_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
+            <a href="{{ path('app_owner') }}" {% if app.request.attributes.get('_route') == 'app_owner' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Mon espace</a>
+    <a href="{{ path('app_owner_properties') }}" {% if app.request.attributes.get('_route') == 'app_owner_properties' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Mes logements</a>
+    <a href="{{ path('app_owner_requests') }}" {% if app.request.attributes.get('_route') == 'app_owner_requests' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Mes demandes</a>
+    <a href="{{ path('app_owner_calendar') }}" {% if app.request.attributes.get('_route') == 'app_owner_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
         {% elseif is_granted('ROLE_CLEANER') %}
-    <a href="{{ path('app_cleaner') }}" {% if app.request.get('_route') == 'app_cleaner' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Mes missions</a>
-    <a href="{{ path('app_calendar') }}" {% if app.request.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
-    <a href="{{ path('app_cleaner_history') }}" {% if app.request.get('_route') == 'app_cleaner_history' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
-    <a href="{{ path('app_cleaner_profile') }}" {% if app.request.get('_route') == 'app_cleaner_profile' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Profil</a>
+    <a href="{{ path('app_cleaner') }}" {% if app.request.attributes.get('_route') == 'app_cleaner' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Mes missions</a>
+    <a href="{{ path('app_calendar') }}" {% if app.request.attributes.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
+    <a href="{{ path('app_cleaner_history') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_history' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
+    <a href="{{ path('app_cleaner_messages') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_messages' %}class="active"{% endif %}><i class="fa-solid fa-envelope"></i> Messages</a>
+    <a href="{{ path('app_cleaner_profile') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_profile' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Profil</a>
 {% endif %}
 
         <button id="pwa-install-btn" type="button" class="sidebar-pwa-btn" style="display:none;">
@@ -210,71 +211,76 @@
 <nav class="mobile-bottom-nav">
     {% if is_granted('ROLE_ADMIN') %}
 
-        <a href="{{ path('app_admin') }}" class="{{ app.request.get('_route') == 'app_admin' ? 'active' : '' }}">
+        <a href="{{ path('app_admin') }}" class="{{ app.request.attributes.get('_route') == 'app_admin' ? 'active' : '' }}">
             <i class="fa-solid fa-gauge"></i>
             <span>Dashboard</span>
         </a>
 
-        <a href="{{ path('app_users') }}" class="{{ app.request.get('_route') starts with 'app_user' ? 'active' : '' }}">
+        <a href="{{ path('app_users') }}" class="{{ app.request.attributes.get('_route') starts with 'app_user' ? 'active' : '' }}">
             <i class="fa-solid fa-users"></i>
             <span>Utilisateurs</span>
         </a>
 
-        <a href="{{ path('app_properties') }}" class="{{ app.request.get('_route') starts with 'app_propert' ? 'active' : '' }}">
+        <a href="{{ path('app_properties') }}" class="{{ app.request.attributes.get('_route') starts with 'app_propert' ? 'active' : '' }}">
             <i class="fa-solid fa-house"></i>
             <span>Logements</span>
         </a>
 
-        <a href="{{ path('app_requests') }}" class="{{ app.request.get('_route') starts with 'app_request' ? 'active' : '' }}">
+        <a href="{{ path('app_requests') }}" class="{{ app.request.attributes.get('_route') starts with 'app_request' ? 'active' : '' }}">
             <i class="fa-solid fa-clipboard-list"></i>
             <span>Demandes</span>
         </a>
 
-        <a href="{{ path('app_calendar') }}" class="{{ app.request.get('_route') == 'app_calendar' ? 'active' : '' }}">
+        <a href="{{ path('app_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_calendar' ? 'active' : '' }}">
             <i class="fa-solid fa-calendar-days"></i>
             <span>Calendrier</span>
         </a>
 
     {% elseif is_granted('ROLE_CLEANER') %}
 
-        <a href="{{ path('app_cleaner') }}" class="{{ app.request.get('_route') == 'app_cleaner' ? 'active' : '' }}">
+        <a href="{{ path('app_cleaner') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner' ? 'active' : '' }}">
             <i class="fa-solid fa-broom"></i>
             <span>Missions</span>
         </a>
 
-        <a href="{{ path('app_calendar') }}" class="{{ app.request.get('_route') == 'app_calendar' ? 'active' : '' }}">
+        <a href="{{ path('app_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_calendar' ? 'active' : '' }}">
             <i class="fa-solid fa-calendar-days"></i>
             <span>Calendrier</span>
         </a>
 
-        <a href="{{ path('app_cleaner_history') }}" class="{{ app.request.get('_route') == 'app_cleaner_history' ? 'active' : '' }}">
+        <a href="{{ path('app_cleaner_history') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_history' ? 'active' : '' }}">
             <i class="fa-solid fa-clock-rotate-left"></i>
             <span>Historique</span>
         </a>
 
-        <a href="{{ path('app_cleaner_profile') }}" class="{{ app.request.get('_route') == 'app_cleaner_profile' ? 'active' : '' }}">
+        <a href="{{ path('app_cleaner_messages') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_messages' ? 'active' : '' }}">
+            <i class="fa-solid fa-envelope"></i>
+            <span>Messages</span>
+        </a>
+
+        <a href="{{ path('app_cleaner_profile') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_profile' ? 'active' : '' }}">
             <i class="fa-solid fa-user"></i>
             <span>Profil</span>
         </a>
 
     {% elseif is_granted('ROLE_OWNER') %}
 
-        <a href="{{ path('app_owner') }}" class="{{ app.request.get('_route') == 'app_owner' ? 'active' : '' }}">
+        <a href="{{ path('app_owner') }}" class="{{ app.request.attributes.get('_route') == 'app_owner' ? 'active' : '' }}">
             <i class="fa-solid fa-home"></i>
             <span>Accueil</span>
         </a>
 
-        <a href="{{ path('app_owner_properties') }}" class="{{ app.request.get('_route') == 'app_owner_properties' ? 'active' : '' }}">
+        <a href="{{ path('app_owner_properties') }}" class="{{ app.request.attributes.get('_route') == 'app_owner_properties' ? 'active' : '' }}">
             <i class="fa-solid fa-building"></i>
             <span>Logements</span>
         </a>
 
-        <a href="{{ path('app_owner_requests') }}" class="{{ app.request.get('_route') starts with 'app_owner_request' ? 'active' : '' }}">
+        <a href="{{ path('app_owner_requests') }}" class="{{ app.request.attributes.get('_route') starts with 'app_owner_request' ? 'active' : '' }}">
             <i class="fa-solid fa-clipboard-list"></i>
             <span>Demandes</span>
         </a>
 
-        <a href="{{ path('app_owner_calendar') }}" class="{{ app.request.get('_route') == 'app_owner_calendar' ? 'active' : '' }}">
+        <a href="{{ path('app_owner_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_owner_calendar' ? 'active' : '' }}">
             <i class="fa-solid fa-calendar-days"></i>
             <span>Calendrier</span>
         </a>
@@ -298,13 +304,13 @@
         </div>
 
         <nav class="mobile-drawer__nav">
-            <a href="{{ path('app_acquisition') }}" class="{{ app.request.get('_route') starts with 'app_acquisition' or app.request.get('_route') starts with 'app_lead' ? 'active' : '' }}">
+            <a href="{{ path('app_acquisition') }}" class="{{ app.request.attributes.get('_route') starts with 'app_acquisition' or app.request.attributes.get('_route') starts with 'app_lead' ? 'active' : '' }}">
                 <i class="fa-solid fa-bullseye"></i> Acquisition
             </a>
-            <a href="{{ path('app_logs') }}" class="{{ app.request.get('_route') == 'app_logs' ? 'active' : '' }}">
+            <a href="{{ path('app_logs') }}" class="{{ app.request.attributes.get('_route') == 'app_logs' ? 'active' : '' }}">
                 <i class="fa-solid fa-clock-rotate-left"></i> Historique
             </a>
-            <a href="{{ path('app_services') }}" class="{{ app.request.get('_route') starts with 'app_service' ? 'active' : '' }}">
+            <a href="{{ path('app_services') }}" class="{{ app.request.attributes.get('_route') starts with 'app_service' ? 'active' : '' }}">
                 <i class="fa-solid fa-broom"></i> Prestations
             </a>
         </nav>

@@ -1,5 +1,5 @@
 {# templates/cleaner/_bottom_nav.html.twig #}
-{% set currentRoute = app.request.get('_route') %}
+{% set currentRoute = app.request.attributes.get('_route') %}
 
 <nav class="bottom-nav">
 
@@ -16,6 +16,11 @@
     <a href="{{ path('app_cleaner_history') }}" class="{{ currentRoute == 'app_cleaner_history' ? 'active' : '' }}">
         <i class="fa-solid fa-clock-rotate-left"></i>
         <span>Historique</span>
+    </a>
+
+    <a href="{{ path('app_cleaner_messages') }}" class="{{ currentRoute == 'app_cleaner_messages' ? 'active' : '' }}">
+        <i class="fa-solid fa-envelope"></i>
+        <span>Messages</span>
     </a>
 
     <a href="{{ path('app_cleaner_profile') }}" class="{{ currentRoute == 'app_cleaner_profile' ? 'active' : '' }}">
