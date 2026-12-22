@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\Devis;
 use App\Entity\DevisLigne;
+use App\Service\Devis\DevisCalcul;
+use App\Service\Devis\DevisCalculator;
 use App\Repository\LeadRepository;
 use App\Repository\TarifPrestationRepository;
 use App\Repository\DevisRepository;
@@ -22,7 +24,6 @@ class DevisController extends AbstractController
 {
     use CsrfGuardTrait;
 
-    private const MAX_QUANTITE = 999;
 
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
 public function nouveau(
@@ -30,7 +31,8 @@ public function nouveau(
     Request $request,
     LeadRepository $leadRepo,
     TarifPrestationRepository $tarifRepo,
-    EntityManagerInterface $em
+    EntityManagerInterface $em,
+    DevisCalculator $calculator,
 ): Response {
     $lead = $leadRepo->find($leadId);
     if (!$lead) {
@@ -47,34 +49,17 @@ public function nouveau(
     if ($request->isMethod('POST')) {
         $this->denyUnlessCsrf('devis_nouveau'.$lead->getId(), $request);
         $notes = trim((string) $request->request->get('notes', ''));
-        $discount = (float) str_replace(',', '.', (string) $request->request->get('discount', '0'));
         $tarifIds  = $request->request->all('tarif_id');
         $quantites = $request->request->all('quantite');
 
-        // Lignes : seules les prestations du tarif en base, quantité entière
-        // de 1 à MAX_QUANTITE. Le prix vient toujours du tarif (jamais du navigateur).
-        $lignes = [];
-        $total = 0.0;
+        // Calcul en centimes (E25) : prix toujours lu dans le tarif, jamais dans le navigateur.
+        $paires = [];
         foreach ($tarifIds as $i => $tarifId) {
-            $qte = filter_var($quantites[$i] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_QUANTITE]]);
-            if ($qte === false) {
-                continue;
-            }
-            $tarif = $tarifRepo->find((int) $tarifId);
-            if (!$tarif) {
-                continue;
-            }
-            $lignes[] = [$tarif, $qte];
-            $total += $tarif->getPrix() * $qte;
+            $paires[] = [$tarifRepo->find((int) $tarifId), $quantites[$i] ?? null];
         }
+        $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
 
-        $erreur = match (true) {
-            $lignes === [] => 'Ajoutez au moins une prestation avec une quantité valide (1 à '.self::MAX_QUANTITE.').',
-            !is_finite($discount) || $discount < 0 => 'La remise doit être un montant positif.',
-            $discount > $total => 'La remise ne peut pas dépasser le total du devis.',
-            mb_strlen($notes) > 5000 => 'Les notes sont trop longues (5000 caractères maximum).',
-            default => null,
-        };
+        $erreur = $calcul->erreur ?? (mb_strlen($notes) > 5000 ? 'Les notes sont trop longues (5000 caractères maximum).' : null);
         if ($erreur !== null) {
             $this->addFlash('error', $erreur);
 
@@ -86,20 +71,23 @@ public function nouveau(
         $devis->setStatus('brouillon');
         $devis->setCreatedAt(new \DateTimeImmutable());
         $devis->setNotes($notes !== '' ? $notes : null);
-        $devis->setDiscount($discount > 0 ? round($discount, 2) : null);
+        $devis->setDiscount($calcul->remiseCentimes > 0 ? DevisCalcul::euros($calcul->remiseCentimes) : null);
 
-        foreach ($lignes as [$tarif, $qte]) {
+        // Prix et description recopiés dans la ligne : un changement de tarif
+        // ne modifie jamais un devis déjà créé.
+        foreach ($calcul->lignes as $l) {
             $ligne = new DevisLigne();
             $ligne->setDevis($devis);
-            $ligne->setTarifPrestation($tarif);
-            $ligne->setQuantite($qte);
-            $ligne->setPrixUnitaire($tarif->getPrix());
-            $ligne->setDescription($tarif->getDescription());
+            $ligne->setTarifPrestation($l['tarif']);
+            $ligne->setQuantite($l['quantite']);
+            $ligne->setPrixUnitaire(DevisCalcul::euros($l['prixCentimes']));
+            $ligne->setDescription($l['tarif']->getDescription());
             $devis->addDevisLigne($ligne);
             $em->persist($ligne);
         }
 
-        $devis->setTotal(round($total, 2));
+        // total = sous-total avant remise (les écrans affichent total - remise).
+        $devis->setTotal(DevisCalcul::euros($calcul->sousTotalCentimes));
         $em->persist($devis);
         $em->flush();
 
