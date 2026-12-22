@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[IsGranted('ROLE_CLEANER')]
 class CleanerController extends AbstractController
 {
+    use AppUserTrait;
     #[Route('', name: 'app_cleaner')]
     public function index(CleaningRequestRepository $repo): Response
     {
@@ -68,14 +69,14 @@ class CleanerController extends AbstractController
             return $this->redirectToRoute('app_cleaner');
         }
 
-        if (!$workflow->can(MissionWorkflow::AGENT_COMPLETE, $mission, $this->getUser())) {
+        if (!$workflow->can(MissionWorkflow::AGENT_COMPLETE, $mission, $this->appUser())) {
             $this->addFlash('error', 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
 
             return $this->redirectToRoute('app_cleaner');
         }
 
         // Décision 11 : la mission attend la validation de l'administrateur.
-        $workflow->agentComplete($mission, $this->getUser());
+        $workflow->agentComplete($mission, $this->appUser());
         $this->addFlash('success', 'Mission envoyée pour validation à l\'administrateur.');
 
         return $this->redirectToRoute('app_cleaner');

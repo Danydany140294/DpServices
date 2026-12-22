@@ -20,6 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class CalendarController extends AbstractController
 {
+    use AppUserTrait;
     use CsrfGuardTrait;
 
     #[Route('/calendar', name: 'app_calendar')]
@@ -224,7 +225,7 @@ public function moveEvent(
         return $this->json(['success' => false, 'error' => 'Date manquante'], 400);
     }
 
-    if (!$workflow->can(MissionWorkflow::RESCHEDULE, $request, $this->getUser())) {
+    if (!$workflow->can(MissionWorkflow::RESCHEDULE, $request, $this->appUser())) {
         return $this->json(['success' => false, 'error' => 'Une mission terminée, à valider ou annulée ne peut pas être déplacée.'], 422);
     }
 
@@ -239,7 +240,7 @@ public function moveEvent(
     $request->setScheduledDate(new \DateTime($newStart->format('Y-m-d')));
     $request->setScheduledTime(new \DateTime($newStart->format('H:i:s')));
     // Agent et propriétaire prévenus (ancienne et nouvelle valeur), Google mis à jour.
-    $workflow->rescheduled($request, $this->getUser(), $before);
+    $workflow->rescheduled($request, $this->appUser(), $before);
     $synced = GoogleSyncService::SYNC_OK === $request->getSyncStatus();
 
     return $this->json(['success' => true, 'warning' => $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.']);

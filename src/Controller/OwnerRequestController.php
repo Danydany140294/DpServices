@@ -20,11 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_OWNER')]
 class OwnerRequestController extends AbstractController
 {
+    use AppUserTrait;
     public function __construct(
-        private ActivityLogService $logger,
-        private NotificationService $notificationService,
-        private UserRepository $userRepository,
-        private \App\Service\GoogleSyncService $googleSync,
         private MissionWorkflow $workflow,
     ) {
     }
@@ -51,7 +48,7 @@ class OwnerRequestController extends AbstractController
 
             $em->persist($cleaningRequest);
             $em->flush();
-            $this->workflow->ownerCreated($cleaningRequest, $user);
+            $this->workflow->ownerCreated($cleaningRequest, $this->appUser());
 
             $this->addFlash('success', 'Votre demande a été envoyée.');
             return $this->redirectToRoute('app_owner_requests');
@@ -65,7 +62,7 @@ class OwnerRequestController extends AbstractController
     {
         $this->denyAccessUnlessOwner($cleaningRequest);
 
-        if (!$this->workflow->can(MissionWorkflow::OWNER_EDIT, $cleaningRequest, $this->getUser())) {
+        if (!$this->workflow->can(MissionWorkflow::OWNER_EDIT, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', 'Cette demande a déjà été validée, elle ne peut plus être modifiée.');
             return $this->redirectToRoute('app_owner_requests');
         }
@@ -84,7 +81,7 @@ class OwnerRequestController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $this->workflow->rescheduled($cleaningRequest, $this->getUser(), $before);
+            $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
             $this->addFlash('success', 'Votre demande a été mise à jour.');
             return $this->redirectToRoute('app_owner_requests');
         }
@@ -105,12 +102,12 @@ class OwnerRequestController extends AbstractController
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        if (!$this->workflow->can(MissionWorkflow::OWNER_CANCEL, $cleaningRequest, $this->getUser())) {
+        if (!$this->workflow->can(MissionWorkflow::OWNER_CANCEL, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', 'Cette demande ne peut plus être annulée.');
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        $this->workflow->cancel($cleaningRequest, $this->getUser());
+        $this->workflow->cancel($cleaningRequest, $this->appUser());
         $this->addFlash('success', 'Votre demande a été annulée.');
 
         return $this->redirectToRoute('app_owner_requests');

@@ -95,7 +95,6 @@ final class MissionWorkflow
             'ROLE_ADMIN' => in_array('ROLE_ADMIN', $actor->getRoles(), true),
             'ROLE_OWNER' => in_array('ROLE_OWNER', $actor->getRoles(), true) && $m->getProperty()?->getOwner()?->getId() === $actor->getId(),
             'ROLE_CLEANER' => in_array('ROLE_CLEANER', $actor->getRoles(), true) && $m->getAssignedCleaner()?->getId() === $actor->getId(),
-            default => false,
         };
     }
 
