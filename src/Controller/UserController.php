@@ -62,6 +62,7 @@ class UserController extends AbstractController
         // B18 : modifier un administrateur ne lui retire jamais son rôle.
         $isAdmin = in_array('ROLE_ADMIN', $user->getRoles(), true);
         $form = $this->createForm(UserType::class, $user, ['is_new' => false, 'edit_roles' => !$isAdmin]);
+        $before = self::snapshot($user);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -69,7 +70,7 @@ class UserController extends AbstractController
                 $user->setRoles(array_values(array_unique([...$user->getRoles(), 'ROLE_ADMIN'])));
             }
             $em->flush();
-            $activityLogger->log('Utilisateur modifié', $user->getFirstname() . ' ' . $user->getLastname());
+            $activityLogger->log('Utilisateur modifié', $user->getFirstname() . ' ' . $user->getLastname(), 'Utilisateur n° '.$user->getId(), ActivityLogService::diff($before, self::snapshot($user), self::LABELS));
             $this->addFlash('success', 'Utilisateur modifié avec succès.');
             return $this->redirectToRoute('app_users');
         }
@@ -167,5 +168,23 @@ class UserController extends AbstractController
         }
 
         return $this->redirectToRoute('app_users');
+    }
+
+    private const LABELS = ['firstname' => 'Prénom', 'lastname' => 'Nom', 'email' => 'E-mail', 'phone' => 'Téléphone', 'roles' => 'Rôle', 'sector' => 'Secteur'];
+
+    /** Partie 2 g : champs suivis (jamais le mot de passe ni les jetons). @return array<string, ?string> */
+    private static function snapshot(User $user): array
+    {
+        $roles = array_values(array_diff($user->getRoles(), ['ROLE_USER']));
+        sort($roles);
+
+        return [
+            'firstname' => $user->getFirstname(),
+            'lastname' => $user->getLastname(),
+            'email' => $user->getEmail(),
+            'phone' => $user->getPhone(),
+            'roles' => implode(', ', $roles),
+            'sector' => $user->getSector(),
+        ];
     }
 }

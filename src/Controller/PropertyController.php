@@ -79,12 +79,17 @@ class PropertyController extends AbstractController
                 $this->addFlash('error', $e->getMessage().' Saisissez-les de nouveau pour les remplacer.');
             }
         }
+        $before = self::snapshot($property);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $this->storeAccessCodes($form, $property)) {
             $this->handlePhotoUpload($form, $property);
 
             $em->flush();
+            $changes = ActivityLogService::diff($before, self::snapshot($property), self::LABELS);
+            if ([] !== $changes) {
+                $this->journal->log('Logement modifié', (string) $property->getName(), 'Logement n° '.$property->getId(), $changes);
+            }
             $this->addFlash('success', 'Logement modifié avec succès.');
             return $this->redirectToRoute('app_properties');
         }
@@ -117,7 +122,8 @@ class PropertyController extends AbstractController
             } catch (\RuntimeException) {
             }
             if ($old !== (null === $encrypted ? null : trim($plain))) {
-                $this->journal->log('Codes d\'accès modifiés', (string) $property->getName());
+                // Jamais la valeur : seulement le fait que les codes ont changé.
+                $this->journal->log('Codes d\'accès modifiés', (string) $property->getName(), 'Logement n° '.$property->getId(), [['field' => 'Codes d\'accès', 'old' => null, 'new' => null]]);
             }
             $property->setAccessCodesEncrypted($encrypted);
         }
@@ -168,5 +174,25 @@ class PropertyController extends AbstractController
 
         $this->photos->remove($property->getPhoto());
         $property->setPhoto($newFilename);
+    }
+
+    private const LABELS = ['name' => 'Nom', 'city' => 'Ville', 'address' => 'Adresse', 'sector' => 'Secteur', 'owner' => 'Propriétaire', 'color' => 'Couleur', 'photo' => 'Photo', 'instructions' => 'Consignes'];
+
+    /** Partie 2 g : champs suivis du logement (les codes d'accès sont journalisés à part, sans valeur). @return array<string, ?string> */
+    private static function snapshot(Property $property): array
+    {
+        $owner = $property->getOwner();
+        $instructions = $property->getInstructions();
+
+        return [
+            'name' => $property->getName(),
+            'city' => $property->getCity(),
+            'address' => $property->getAddress(),
+            'sector' => $property->getSector(),
+            'owner' => $owner ? trim($owner->getFirstname().' '.$owner->getLastname()) : null,
+            'color' => $property->getColor(),
+            'photo' => null === $property->getPhoto() ? 'aucune' : 'présente',
+            'instructions' => null === $instructions ? null : mb_substr($instructions, 0, 120),
+        ];
     }
 }

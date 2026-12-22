@@ -3328,3 +3328,8 @@ textarea{
 .mission-row__incident-link { display: inline-block; margin: 0.25rem 0; font-size: 0.8rem; color: #fbbf24; }
 .incident-status-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .incident-status-form input[type="text"] { min-width: 12rem; }
+
+/* Partie 2 g : valeurs avant / après dans l'historique. */
+.log-changes { margin: 0.25rem 0 0; padding-left: 1rem; font-size: 0.8rem; }
+.log-changes__old { color: var(--text-muted); text-decoration: line-through; }
+.log-changes__new { font-weight: 600; }

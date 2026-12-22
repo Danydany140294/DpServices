@@ -50,7 +50,7 @@ final class UserDeactivationService
         $this->em->flush();
 
         $name = trim($user->getFirstname().' '.$user->getLastname());
-        $this->activityLog->log('Utilisateur désactivé', sprintf('%s — %d mission(s) désassignée(s)', $name, count($upcoming)));
+        $this->activityLog->log('Utilisateur désactivé', sprintf('%s — %d mission(s) désassignée(s)', $name, count($upcoming)), 'Utilisateur n° '.$user->getId(), [['field' => 'Actif', 'old' => 'oui', 'new' => 'non']]);
 
         foreach ($this->users->findByRole('ROLE_ADMIN') as $admin) {
             if ($admin->getId() === $user->getId() || !$admin->isActive()) {
@@ -71,6 +71,6 @@ final class UserDeactivationService
     {
         $user->setActive(true);
         $this->em->flush();
-        $this->activityLog->log('Utilisateur activé', trim($user->getFirstname().' '.$user->getLastname()));
+        $this->activityLog->log('Utilisateur activé', trim($user->getFirstname().' '.$user->getLastname()), 'Utilisateur n° '.$user->getId(), [['field' => 'Actif', 'old' => 'non', 'new' => 'oui']]);
     }
 }

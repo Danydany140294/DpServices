@@ -26,6 +26,18 @@ class ActivityLog
     #[ORM\ManyToOne]
     private ?User $author = null;
 
+    /** Partie 2 g : objet concerné, ex. « Mission n° 12 », « Utilisateur n° 4 ». */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $subject = null;
+
+    /**
+     * Partie 2 g : champs changés, ancienne et nouvelle valeur (secrets masqués).
+     *
+     * @var list<array{field: string, old: ?string, new: ?string}>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $changes = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -75,6 +87,32 @@ class ActivityLog
     public function setAuthor(?User $author): static
     {
         $this->author = $author;
+
+        return $this;
+    }
+
+    public function getSubject(): ?string
+    {
+        return $this->subject;
+    }
+
+    public function setSubject(?string $subject): static
+    {
+        $this->subject = null === $subject ? null : mb_substr($subject, 0, 120);
+
+        return $this;
+    }
+
+    /** @return list<array{field: string, old: ?string, new: ?string}> */
+    public function getChanges(): array
+    {
+        return $this->changes ?? [];
+    }
+
+    /** @param list<array{field: string, old: ?string, new: ?string}> $changes */
+    public function setChanges(array $changes): static
+    {
+        $this->changes = [] === $changes ? null : $changes;
 
         return $this;
     }

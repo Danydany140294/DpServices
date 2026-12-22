@@ -189,7 +189,11 @@ final class MissionWorkflow
             $this->notifications->notify($before['cleaner'], Notification::TYPE_MISSION_CHANGED, 'Mission retirée de votre planning : '.$this->when($m), '/cleaner');
         }
         $this->notifyOwner($m, $admin, Notification::TYPE_MISSION_VALIDATED, 'Votre demande est validée : '.$this->when($m).($m->getAssignedCleaner() ? '' : ' (agent bientôt assigné)'));
-        $this->journal->log('Demande validée', $this->when($m));
+        $this->journal->log('Demande validée', $this->when($m), $this->subject($m), ActivityLogService::diff(
+            ['statut' => $before['status'], 'agent' => $before['cleaner'] ? $this->name($before['cleaner']) : null],
+            ['statut' => self::V, 'agent' => $m->getAssignedCleaner() ? $this->name($m->getAssignedCleaner()) : null],
+            ['statut' => 'Statut', 'agent' => 'Agent'],
+        ));
     }
 
     /**
@@ -248,7 +252,14 @@ final class MissionWorkflow
         if (!in_array('ROLE_ADMIN', $actor->getRoles(), true)) {
             $this->notifications->notifyAdmins(Notification::TYPE_REQUEST_UPDATED, sprintf('%s a modifié sa demande. %s', $this->name($actor), $summary), '/admin/requests', $actor);
         }
-        $this->journal->log('Mission modifiée', $summary);
+        $changeList = [];
+        if ($scheduleChanged) {
+            $changeList[] = ['field' => 'Date et heure', 'old' => $oldWhen, 'new' => $newWhen];
+        }
+        if ($cleanerChanged) {
+            $changeList[] = ['field' => 'Agent', 'old' => $oldCleaner ? $this->name($oldCleaner) : null, 'new' => $newCleaner ? $this->name($newCleaner) : null];
+        }
+        $this->journal->log('Mission modifiée', $summary, $this->subject($m), $changeList);
     }
 
     public function cancel(CleaningRequest $m, User $actor): void
@@ -270,7 +281,7 @@ final class MissionWorkflow
         } else {
             $this->notifyOwner($m, $actor, Notification::TYPE_MISSION_CANCELLED, 'Votre ménage est annulé : '.$this->when($m));
         }
-        $this->journal->log($byOwner ? 'Demande annulée (propriétaire)' : 'Demande annulée', $this->when($m));
+        $this->journal->log($byOwner ? 'Demande annulée (propriétaire)' : 'Demande annulée', $this->when($m), $this->subject($m), [['field' => 'Statut', 'old' => $wasValidated ? self::V : 'PENDING', 'new' => self::X]]);
     }
 
     public function agentComplete(CleaningRequest $m, User $agent): void
@@ -364,7 +375,7 @@ final class MissionWorkflow
         $m->setStartedAt($start);
         $m->setFinishedAt($end);
         $this->em->flush();
-        $this->journal->log('Heures réelles corrigées', sprintf('%s — avant : %s ; après : %s ; motif : %s', $this->when($m), $old, $new, mb_substr($reason, 0, 200)));
+        $this->journal->log('Heures réelles corrigées', sprintf('%s — avant : %s ; après : %s ; motif : %s', $this->when($m), $old, $new, mb_substr($reason, 0, 200)), $this->subject($m), [['field' => 'Heures réelles', 'old' => $old, 'new' => $new]]);
     }
 
     private function now(): \DateTimeImmutable
@@ -428,5 +439,11 @@ final class MissionWorkflow
     private function name(User $u): string
     {
         return trim($u->getFirstname().' '.$u->getLastname());
+    }
+
+    /** Partie 2 g : objet concerné dans l'historique. */
+    private function subject(CleaningRequest $m): string
+    {
+        return sprintf('Mission n° %d (%s)', (int) $m->getId(), (string) $m->getProperty()?->getName());
     }
 }
