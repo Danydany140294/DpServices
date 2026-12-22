@@ -37,7 +37,7 @@ COPY --chown=www-data:www-data . .
 COPY --chown=www-data:www-data --from=vendor /app/vendor ./vendor
 COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
 RUN rm -rf tests var/* .env.local .env.*.local docker/php docs/audit \
- && mkdir -p var public/uploads/properties \
+ && mkdir -p var/uploads/incidents public/uploads/properties \
  && chown -R www-data:www-data var public/uploads
 
 USER www-data

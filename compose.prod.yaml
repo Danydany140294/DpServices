@@ -14,6 +14,8 @@ x-app: &app
     TZ: Europe/Paris
   volumes:
     - uploads:/var/www/html/public/uploads
+    # Partie 2 f : photos des signalements, hors de la partie publique.
+    - private_uploads:/var/www/html/var/uploads
   depends_on:
     postgres:
       condition: service_healthy
@@ -76,6 +78,7 @@ services:
 volumes:
   pgdata:
   uploads:
+  private_uploads:
 
 networks:
   internal:

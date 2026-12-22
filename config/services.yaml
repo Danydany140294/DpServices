@@ -3,6 +3,8 @@
 parameters:
     # Point E24 : dossier des photos de logement (servi par Nginx, PHP interdit).
     app.property_photos_dir: '%kernel.project_dir%/public/uploads/properties'
+    # Partie 2 f : photos des signalements, hors de public/ (servies après contrôle d'accès).
+    app.incident_photos_dir: '%kernel.project_dir%/var/uploads/incidents'
 
 services:
     _defaults:
@@ -31,6 +33,7 @@ when@test:
     parameters:
         # Les tests n'écrivent jamais dans public/.
         app.property_photos_dir: '%kernel.project_dir%/var/test-uploads/properties'
+        app.incident_photos_dir: '%kernel.project_dir%/var/test-uploads/incidents'
     services:
         _defaults:
             autowire: true

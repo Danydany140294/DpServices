@@ -28,6 +28,8 @@ mv "$OUT/$STAMP.dump.part" "$OUT/$STAMP.dump"
 
 echo "Sauvegarde des fichiers envoyés…"
 $COMPOSE exec -T php tar -czf - -C /var/www/html/public uploads > "$OUT/$STAMP-uploads.tar.gz"
+# Photos des signalements (partie 2 f), rangées hors de public/.
+$COMPOSE exec -T php sh -c 'mkdir -p /var/www/html/var/uploads && tar -czf - -C /var/www/html/var uploads' > "$OUT/$STAMP-private-uploads.tar.gz"
 
 find "$OUT" -name '*.dump' -mtime +"$KEEP_DAYS" -delete
 find "$OUT" -name '*-uploads.tar.gz' -mtime +"$KEEP_DAYS" -delete

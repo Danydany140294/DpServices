@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Signaler un problème — DP Services{% endblock %}
+{% block page_title %}Signaler un problème{% endblock %}
+
+{% block body %}
+    <a href="{{ path('app_cleaner') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour à mes missions</a>
+
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+                <h2>{{ mission.property.name }}</h2>
+                <p>Mission du {{ mission.scheduledDate|date('d/m/Y') }} à {{ mission.scheduledTime|date('H:i') }}. L'administrateur est prévenu dès l'envoi.</p>
+            </div>
+        </div>
+
+        {{ form_start(form, {'attr': {'class': 'form-card__body'}}) }}
+            {{ form_row(form.type) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.photoFile) }}
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--primary btn--lg"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
+                <a href="{{ path('app_cleaner') }}" class="text-secondary text-secondary--spaced">Annuler</a>
+            </div>
+        {{ form_end(form) }}
+
+        {% if previous is not empty %}
+            <div class="form-card__body">
+                <h3 class="mission-list__title">Déjà signalé sur cette mission</h3>
+                {% for i in previous %}
+                    <p class="text-secondary">{{ i.createdAt|date('d/m H:i') }} — {{ i.typeLabel }} — <strong>{{ i.statusLabel }}</strong>{% if i.resolutionNote %} : {{ i.resolutionNote }}{% endif %}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Problèmes signalés — DP Services{% endblock %}
+{% block page_title %}Problèmes signalés{% endblock %}
+
+{% block body %}
+    <div class="filters">
+        <a href="{{ path('app_incidents') }}" class="action-btn action-btn--text {{ status is null ? 'action-btn--enable' : '' }}">Tous</a>
+        {% for code, label in statuses %}
+            <a href="{{ path('app_incidents', {status: code}) }}" class="action-btn action-btn--text {{ status == code ? 'action-btn--enable' : '' }}">{{ label }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="card users-card">
+        <div class="users-card__head">
+            <h2>Problèmes signalés</h2>
+            <span class="users-count">{{ incidents|length }}</span>
+        </div>
+        <table class="data-table users-table">
+            <thead>
+                <tr>
+                    <th>Signalé le</th>
+                    <th>Mission</th>
+                    <th>Agent</th>
+                    <th>Problème</th>
+                    <th>Photo</th>
+                    <th>Suivi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in incidents %}
+                <tr>
+                    <td data-label="Signalé le">{{ i.createdAt|date('d/m/Y H:i') }}</td>
+                    <td data-label="Mission">{{ i.mission.property.name }}<br><small class="text-secondary">{{ i.mission.scheduledDate|date('d/m/Y') }} à {{ i.mission.scheduledTime|date('H:i') }}</small></td>
+                    <td data-label="Agent">{{ i.reporter ? i.reporter.firstname ~ ' ' ~ i.reporter.lastname : 'compte supprimé' }}</td>
+                    <td data-label="Problème"><strong>{{ i.typeLabel }}</strong><br>{{ i.description|nl2br }}</td>
+                    <td data-label="Photo">{% if i.photo %}<a href="{{ path('app_incident_photo', {id: i.id}) }}" target="_blank" rel="noopener" class="dash-link">Voir</a>{% else %}—{% endif %}</td>
+                    <td data-label="Suivi">
+                        <form method="post" action="{{ path('app_incident_status', {id: i.id}) }}" class="incident-status-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('incident_status' ~ i.id) }}">
+                            <select name="status" aria-label="Statut">
+                                {% for code, label in statuses %}
+                                    <option value="{{ code }}" {{ i.status == code ? 'selected' : '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" name="note" maxlength="2000" value="{{ i.resolutionNote }}" placeholder="Note de suivi (facultatif)">
+                            <button type="submit" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-check"></i> Enregistrer</button>
+                        </form>
+                        {% if i.resolvedAt %}<small class="text-secondary">Résolu le {{ i.resolvedAt|date('d/m/Y') }}</small>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="table-empty-cell">Aucun problème signalé</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

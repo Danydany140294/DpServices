@@ -92,6 +92,7 @@
                                 <span>Terminer</span>
                             </button>
                         </form>
+                        <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>
                     </div>
                 </div>
             {% endfor %}
@@ -119,6 +120,9 @@
                     </div>
 
                     <div class="mission-row__side">
+                        {% if mission.status in ['VALIDATED', 'AWAITING_VALIDATION', 'COMPLETED'] %}
+                            <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>
+                        {% endif %}
                         {% if mission.status == 'COMPLETED' %}
                             <span class="mission-status mission-status--done">
                                 <i class="fa-solid fa-circle-check"></i>Terminée

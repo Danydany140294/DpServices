@@ -26,6 +26,7 @@ class AdminController extends AbstractController
         ActivityLogRepository $logRepo,
         CalendarGatewayInterface $googleCalendarService,
         ScheduledTaskMonitor $taskMonitor,
+        \App\Repository\IncidentRepository $incidentRepo,
     ): Response {
         $owners = $userRepo->findByRole('ROLE_OWNER');
         $cleaners = $userRepo->findByRole('ROLE_CLEANER');
@@ -281,6 +282,7 @@ class AdminController extends AbstractController
             'missionsOubliees' => $requestRepo->countOverdue($today),
             'missionsSansAgent' => $requestRepo->countUpcomingWithoutAgent($today),
             'tachesEnEchec' => $taskMonitor->countFailing(),
+            'problemesOuverts' => $incidentRepo->countUnresolved(),
 
             // -- Mini calendrier hebdomadaire --
             'jours' => $jours,

@@ -122,7 +122,8 @@ ENV_FILE=.env.prod.local sh bin/ops/backup.sh dpservices /srv/backups/dpservices
 ```
 
 - base : `pg_dump` au format personnalisé, vérifié par `pg_restore --list` avant d'être gardé ;
-- photos : archive `uploads.tar.gz` ;
+- photos des logements : archive `uploads.tar.gz` ;
+- photos des problèmes signalés (partie 2 f, rangées hors de la partie publique, volume `private_uploads`) : archive `private-uploads.tar.gz` ;
 - conservation : `KEEP_DAYS` jours (14 par défaut).
 
 Planifier une sauvegarde quotidienne dans la crontab de l'hôte, puis copier `/srv/backups` hors du serveur (emplacement à définir) :
@@ -144,6 +145,7 @@ docker compose -f compose.prod.yaml --env-file .env.prod.local -p dpservices up 
 ```
 
 Photos : `docker compose … exec -T php tar -xzf - -C /var/www/html/public < AAAAMMJJ-HHMMSS-uploads.tar.gz`.
+Photos des problèmes signalés : `docker compose … exec -T php tar -xzf - -C /var/www/html/var < AAAAMMJJ-HHMMSS-private-uploads.tar.gz`.
 
 Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans confirmation, refus sur la base principale, restauration, puis contenu identique (utilisateurs, missions, prospects, migrations) et schéma conforme.
 

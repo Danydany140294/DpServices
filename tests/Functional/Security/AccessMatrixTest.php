@@ -69,10 +69,14 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_profile' => ['GET', [self::CLEANER]],
             'app_cleaner_complete' => ['POST', [self::CLEANER]],
             'app_cleaner_start' => ['POST', [self::CLEANER]],
+            'app_cleaner_incident' => ['GET', [self::CLEANER]], // mission d'un autre agent ou annulée → 403 (IncidentReportTest)
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
             'app_company_settings' => ['GET', $a],
+            'app_incidents' => ['GET', $a],
+            'app_incident_status' => ['POST', $a],
+            'app_incident_photo' => ['GET', [self::ADMIN, self::CLEANER]], // l'agent de la matrice est l'auteur ; un autre agent → 403 (IncidentReportTest)
             'app_sync_status' => ['GET', $a],
             'app_calendar_move' => ['POST', $a],
             'app_requests' => ['GET', $a],
@@ -175,6 +179,26 @@ final class AccessMatrixTest extends AppWebTestCase
         $service = $this->createService();
         $activity = (new LeadActivity())->setType('CALL')->setActivityDate(new \DateTimeImmutable())->setLead($lead);
         $this->em->persist($activity);
+        // Partie 2 f : mission validée de l'agent (signalement) et problème avec photo.
+        $validated = $this->createMission($property, $cleaner, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
+        $photoDir = (string) static::getContainer()->getParameter('app.incident_photos_dir');
+        if (!is_dir($photoDir)) {
+            mkdir($photoDir, 0777, true);
+        }
+        $img = imagecreatetruecolor(2, 2);
+        imagepng($img, $photoDir.'/matrice.png');
+        $incident = (new \App\Entity\Incident())->setMission($validated)->setReporter($cleaner)->setDescription('test')->setPhoto('matrice.png');
+        $this->em->persist($incident);
+        // Partie 2 f : mission validée de l'agent (signalement) et problème avec photo.
+        $validated = $this->createMission($property, $cleaner, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
+        $photoDir = (string) static::getContainer()->getParameter('app.incident_photos_dir');
+        if (!is_dir($photoDir)) {
+            mkdir($photoDir, 0777, true);
+        }
+        $img = imagecreatetruecolor(2, 2);
+        imagepng($img, $photoDir.'/matrice.png');
+        $incident = (new \App\Entity\Incident())->setMission($validated)->setReporter($cleaner)->setDescription('test')->setPhoto('matrice.png');
+        $this->em->persist($incident);
         $notifications = [];
         foreach ($users as $role => $user) {
             $notifications[$role] = $this->createNotification($user);
@@ -184,7 +208,7 @@ final class AccessMatrixTest extends AppWebTestCase
         $ids = [
             'mission' => $mission->getId(), 'lead' => $lead->getId(), 'devis' => $devis->getId(),
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
-            'activity' => $activity->getId(),
+            'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(),
         ];
 
         foreach ([self::ANON, self::ADMIN, self::OWNER, self::CLEANER] as $role) {
@@ -227,6 +251,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
+            'app_cleaner_incident' => ['id' => $ids['validated']],
+            'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
             'app_user_edit', 'app_user_toggle', 'app_user_delete', 'app_user_send_activation' => ['id' => $ids['user']],

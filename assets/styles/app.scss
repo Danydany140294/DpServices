@@ -3323,3 +3323,8 @@ textarea{
 .property-access__text, .property-access__codes { margin: 0.35rem 0 0; white-space: normal; }
 .property-access__codes { font-family: monospace; font-size: 0.95rem; }
 .property-access__error { margin: 0.35rem 0 0; color: #fca5a5; }
+
+/* Partie 2 f : signalement de problèmes. */
+.mission-row__incident-link { display: inline-block; margin: 0.25rem 0; font-size: 0.8rem; color: #fbbf24; }
+.incident-status-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.incident-status-form input[type="text"] { min-width: 12rem; }
