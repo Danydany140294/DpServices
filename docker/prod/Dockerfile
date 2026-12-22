@@ -21,7 +21,8 @@ RUN npm run build
 
 # --- 3. Image finale PHP-FPM ---
 FROM php:8.4-fpm-alpine AS app
-RUN apk add --no-cache icu-libs libzip libpq fcgi \
+# tzdata : sans lui, TZ=Europe/Paris est ignoré et crond tourne en UTC (vu au point D23).
+RUN apk add --no-cache icu-libs libzip libpq fcgi tzdata \
  && apk add --no-cache --virtual .build icu-dev libzip-dev postgresql-dev oniguruma-dev $PHPIZE_DEPS \
  && docker-php-ext-install pdo_pgsql intl zip opcache \
  && pecl install redis && docker-php-ext-enable redis \

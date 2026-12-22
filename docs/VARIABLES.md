@@ -58,7 +58,7 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 ```dotenv
 APP_SECRET=<32+ caractères aléatoires>
 DEFAULT_URI=https://dpservicessud.fr
-TRUSTED_PROXIES=<IP du proxy, ex. 172.18.0.1>
+TRUSTED_PROXIES=private_ranges
 POSTGRES_DB=dp_services
 POSTGRES_USER=dp_services
 POSTGRES_PASSWORD=<mot de passe long>

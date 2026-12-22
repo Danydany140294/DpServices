@@ -43,6 +43,12 @@ Ce document ne suppose rien qui n'ait été fourni. À compléter avant la mise 
    - Si des vraies données existent déjà quelque part, les reprendre à part. Ne jamais recopier la base de démo.
 3. Dans `.env.prod.local`, mettre explicitement `EXTERNAL_SIMULATION=0` et `DEMO_MODE=0`. Par défaut, la simulation est active et rien ne part.
 4. Lancer le contrôle de sauvegarde, section 6 bis : `bin/ops/check-restore.sh`.
+5. Une fois connecté en admin, créer la prestation **« Ménage Standard  T1/T2 »** (avec **deux espaces** avant T1/T2, nom exact attendu par `GoogleSyncService::DEFAULT_SERVICE_NAME`).
+   - Sans elle, la synchronisation Google échoue toutes les 15 minutes sur une base neuve (vu au point D23).
+6. `TRUSTED_PROXIES=private_ranges`, réglage vérifié au point D23.
+   - Le proxy de l'hôte parle à Nginx, qui parle à PHP par le réseau Docker interne. PHP voit donc une adresse privée.
+   - Avec ce réglage, HSTS et le cookie « secure » s'activent derrière le proxy HTTPS. Nginx n'écoute que sur 127.0.0.1, donc personne d'autre ne peut se faire passer pour le proxy.
+7. Tant que `GOOGLE_WEBHOOK_URL` n'est pas rempli, `app:google-watch` (chaque nuit) s'arrête en erreur. Remplir l'adresse, ou commenter la ligne dans `docker/prod/crontab`.
 
 ## 1. Prérequis sur le serveur
 
