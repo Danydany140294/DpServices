@@ -91,27 +91,37 @@ class CleaningRequestRepository extends ServiceEntityRepository
            ->setParameter('status', $status);
     }
 
-    if ($date) {
+    // Date au format AAAA-MM-JJ seulement (une valeur invalide faisait une erreur 500).
+    $day = $date ? \DateTime::createFromFormat('!Y-m-d', $date) : false;
+    if ($day) {
         $qb->andWhere('r.scheduledDate = :date')
-           ->setParameter('date', new \DateTime($date));
+           ->setParameter('date', $day);
     }
 
     return $qb->getQuery()->getResult();
 }
 
-public function findWithFiltersQuery(?string $status, ?string $date): \Doctrine\ORM\Query
+public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false): \Doctrine\ORM\Query
 {
     $qb = $this->createQueryBuilder('r')
         ->orderBy('r.scheduledDate', 'ASC');
+
+    // Missions oubliées : validées, jour passé, jamais terminées.
+    if ($overdue) {
+        $status = CleaningRequest::STATUS_VALIDATED;
+        $qb->andWhere('r.scheduledDate < :today')->setParameter('today', new \DateTime('today'));
+    }
 
     if ($status) {
         $qb->andWhere('r.status = :status')
            ->setParameter('status', $status);
     }
 
-    if ($date) {
+    // Date au format AAAA-MM-JJ seulement (une valeur invalide faisait une erreur 500).
+    $day = $date ? \DateTime::createFromFormat('!Y-m-d', $date) : false;
+    if ($day) {
         $qb->andWhere('r.scheduledDate = :date')
-           ->setParameter('date', new \DateTime($date));
+           ->setParameter('date', $day);
     }
 
     return $qb->getQuery();

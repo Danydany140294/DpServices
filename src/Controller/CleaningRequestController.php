@@ -35,13 +35,15 @@ class CleaningRequestController extends AbstractController
     {
         $status = $request->query->get('status');
         $date = $request->query->get('date');
-        $query = $repo->findWithFiltersQuery($status, $date);
+        $overdue = $request->query->getBoolean('overdue');
+        $query = $repo->findWithFiltersQuery($status, $date, $overdue);
         $requests = $paginator->paginate($query, $request->query->getInt('page', 1), 10);
 
         return $this->render('cleaning_request/index.html.twig', [
             'requests' => $requests,
             'currentStatus' => $status,
             'currentDate' => $date,
+            'overdue' => $overdue,
         ]);
     }
 

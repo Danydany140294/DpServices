@@ -6,6 +6,9 @@
 {% block body %}
 
     {# ── Filtres ── #}
+    {% if overdue|default(false) %}
+        <div class="flash flash-warning">Missions validées dont le jour est passé et jamais déclarées terminées. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
+    {% endif %}
     <div class="filters">
         <form method="get" class="filters__form">
             <select name="status">

@@ -274,6 +274,10 @@ class AdminController extends AbstractController
             'missionsAujourdhuiCount' => count($missionsAujourdhuiList),
             'logsRecents' => $logsRecents,
 
+            // -- Fins de mission à valider + missions oubliées (point A5) --
+            'finsAValider' => array_values(array_filter($requests, fn ($r) => CleaningRequest::STATUS_AWAITING_VALIDATION === $r->getStatus())),
+            'missionsOubliees' => $requestRepo->countOverdue($today),
+
             // -- Mini calendrier hebdomadaire --
             'jours' => $jours,
             'evenements' => $evenements,

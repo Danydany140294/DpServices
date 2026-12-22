@@ -28,6 +28,28 @@
        du mois précédent (ex: compter les pendingRequests d'il y a 7
        jours). Retiré pour l'instant pour ne pas afficher un chiffre
        inventé qui n'aurait pas de sens métier réel. -- #}
+    {# -- Fins de mission à valider + missions oubliées (point A5) -- #}
+    {% if finsAValider|length > 0 or missionsOubliees > 0 %}
+        <div class="card dash-todo">
+            <div class="dash-card-head">
+                <h3>À traiter</h3>
+            </div>
+            {% if finsAValider|length > 0 %}
+                <p><strong>{{ finsAValider|length }}</strong> fin{{ finsAValider|length > 1 ? 's' : '' }} de mission à valider
+                    — <a href="{{ path('app_requests', {status: 'AWAITING_VALIDATION'}) }}" class="dash-link">Valider ou renvoyer</a></p>
+                <ul class="dash-list">
+                    {% for m in finsAValider|slice(0, 5) %}
+                        <li class="dash-li-sub">{{ m.scheduledDate|date('d/m') }} — {{ m.property.name }}{% if m.assignedCleaner %} ({{ m.assignedCleaner.firstname }}){% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if missionsOubliees > 0 %}
+                <p><strong>{{ missionsOubliees }}</strong> mission{{ missionsOubliees > 1 ? 's' : '' }} passée{{ missionsOubliees > 1 ? 's' : '' }} jamais terminée{{ missionsOubliees > 1 ? 's' : '' }}
+                    — <a href="{{ path('app_requests', {overdue: 1}) }}" class="dash-link">Voir</a></p>
+            {% endif %}
+        </div>
+    {% endif %}
+
     <div class="dash-kpis">
 
         <div class="dash-kpi">
@@ -226,7 +248,6 @@
         <div class="card">
             <div class="dash-card-head">
                 <h3>Messages</h3>
-                <a href="#" class="dash-link">Voir tout</a>
             </div>
             <ul class="dash-list">
                 {% for msg in messagesRecents|default([]) %}

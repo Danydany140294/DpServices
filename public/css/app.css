@@ -3859,3 +3859,7 @@ textarea{
 
 /* Bouton d'action avec libellé visible (liste des demandes). */
 .action-btn--text { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; white-space: nowrap; font-weight: 600; }
+
+/* Tableau de bord admin : bloc « À traiter ». */
+.dash-todo { margin-bottom: 16px; border-left: 4px solid var(--gold, #c9a227); }
+.dash-todo p { margin: 6px 0; }
