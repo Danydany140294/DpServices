@@ -359,9 +359,14 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
     }
 
     #[Route('/{id}', name: 'app_lead_show')]
-    public function show(Lead $lead): Response
+    public function show(Lead $lead, ScoringService $scoring): Response
     {
-        return $this->render('lead/show.html.twig', ['lead' => $lead]);
+        // Point E29 : détail du score sur la fiche.
+        return $this->render('lead/show.html.twig', [
+            'lead' => $lead,
+            'scoreDetail' => $scoring->explain($lead),
+            'scoreRecalcule' => $scoring->calculate($lead),
+        ]);
     }
 
     #[Route('/{id}/edit', name: 'app_lead_edit')]

@@ -30,6 +30,22 @@
                         <div class="progress-bar">
                             <div class="progress-bar__fill progress-bar__fill--{{ scoreTier }}" style="width:{{ score }}%"></div>
                         </div>
+                        <details class="score-detail">
+                            <summary>Détail du score</summary>
+                            <table class="score-detail__table">
+                                {% for ligne in scoreDetail %}
+                                    <tr>
+                                        <td>{{ ligne.critere }}</td>
+                                        <td>{{ ligne.valeur }}</td>
+                                        <td class="td--right">+{{ ligne.points }}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="td--bold"><td colspan="2">Total (plafonné à 100)</td><td class="td--right">{{ scoreRecalcule }}</td></tr>
+                            </table>
+                            {% if scoreRecalcule != lead.score %}
+                                <p class="text-secondary score-detail__stale">Score enregistré : {{ lead.score }}. Les règles ont changé depuis son calcul : utilisez « Recalculer tous les scores » dans la liste des prospects.</p>
+                            {% endif %}
+                        </details>
                     </div>
                 </div>
 

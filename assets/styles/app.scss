@@ -1784,6 +1784,12 @@ a { color: inherit; }
 
 .lead-detail__grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
 .lead-detail__score { text-align: right; }
+/* E29 : détail du score, replié par défaut */
+.score-detail { margin-top: 0.5rem; font-size: 0.85rem; text-align: left; }
+.score-detail summary { cursor: pointer; text-align: right; color: var(--text-muted); }
+.score-detail__table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; }
+.score-detail__table td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border-soft); }
+.score-detail__stale { margin-top: 0.4rem; font-size: 0.8rem; }
 .lead-detail__sidebar { }
 .lead-detail__timeline { grid-column: 1 / -1; }
 
