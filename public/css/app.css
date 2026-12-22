@@ -3867,3 +3867,9 @@ textarea{
 /* Tableau de bord admin : bloc « À traiter ». */
 .dash-todo { margin-bottom: 16px; border-left: 4px solid var(--gold, #c9a227); }
 .dash-todo p { margin: 6px 0; }
+
+/* Calendrier, vue mois : bloc de mission sur toute la largeur du jour, titre sur plusieurs lignes
+   (les marges de 35 px rendaient le bloc trop étroit et coupaient le titre). */
+#calendar .fc-daygrid .fc-mission-event { margin-left: 2px !important; margin-right: 2px !important; }
+#calendar .fc-daygrid .fc-mission-event .fc-event-main { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#calendar .fc-daygrid .fc-mission-event .fc-event-title { white-space: normal; }

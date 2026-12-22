@@ -3,6 +3,8 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
+// Traductions (boutons, titres, jours) : la chaîne 'fr' seule ne suffit pas, il faut charger la locale.
+import frLocale from '@fullcalendar/core/locales/fr';
 
 let calendar;
 
@@ -37,7 +39,11 @@ document.addEventListener('DOMContentLoaded', function () {
     calendar = new Calendar(calendarEl, {
         plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
         initialView: isMobile ? 'listWeek' : 'dayGridMonth',
-        locale: 'fr',
+        locale: frLocale,
+        firstDay: 1, // semaine du lundi au dimanche
+        buttonText: { today: "Aujourd'hui", month: 'Mois', week: 'Semaine', day: 'Jour', list: 'Liste' },
+        allDayText: 'Journée',
+        noEventsText: 'Aucune mission',
         
         height: isMobile ? 480 : 700,
         dayMaxEvents: isMobile ? false : 2,
@@ -48,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
             center: 'title',
             right: 'dayGridMonth,timeGridWeek,timeGridDay'
         },
-        editable: true,
+        editable: Boolean(calendarEl.dataset.csrfMove),
         slotMinTime: '07:00:00',
         slotMaxTime: '20:00:00',
         events: '/api/calendar/events',
