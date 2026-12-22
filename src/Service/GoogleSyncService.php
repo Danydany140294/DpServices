@@ -12,6 +12,7 @@ use App\Repository\CleaningServiceRepository;
 use App\Repository\GoogleUnmatchedEventRepository;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\Google\GoogleEventTime;
+use App\Service\Google\GoogleEventTitle;
 use App\Service\Google\PropertyMatcher;
 use Doctrine\ORM\EntityManagerInterface;
 use Google\Service\Calendar\Event as GoogleEvent;
@@ -22,7 +23,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Synchronisation bidirectionnelle Google Agenda <-> missions.
  *
  * Application -> Google (décision 3) : création, validation, déplacement (date
- * ET heure) et annulation sont envoyés à Google par syncMissionToGoogle(). En
+ * ET heure) et annulation sont envoyés à Google par syncMissionToGoogle().
+ * Annulation (décision B16) : l'événement est conservé, titre « ANNULÉ - … » ;
+ * il n'est jamais réimporté ni ne réactive la mission. En
  * cas d'échec (Google indisponible, délai dépassé), la mission est marquée
  * « error » et renvoyée au passage suivant de la synchronisation.
  *
@@ -87,9 +90,17 @@ class GoogleSyncService
                 if (empty($eventId)) {
                     $mission->setSyncStatus(self::SYNC_OK);
                 } else {
-                    $this->googleCalendarService->deleteGoogleEvent($eventId);
-                    $this->markSynced($mission);
-                    $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_APP, sprintf('Mission #%d annulée dans l\'application : événement Google supprimé', $mission->getId()));
+                    // Décision B16 : l'événement est conservé, titre préfixé « ANNULÉ - ».
+                    // S'il a été supprimé dans Google, on n'y touche plus (une mise à jour
+                    // le ferait réapparaître).
+                    $existing = $this->googleCalendarService->getEvent($eventId);
+                    if (null === $existing || 'cancelled' === $existing->getStatus()) {
+                        $this->markSynced($mission);
+                    } else {
+                        $this->googleCalendarService->updateGoogleEvent($mission);
+                        $this->markSynced($mission);
+                        $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_APP, sprintf('Mission #%d annulée dans l\'application : événement Google conservé, titre « %s »', $mission->getId(), GoogleEventTitle::for($mission)));
+                    }
                 }
             } elseif (empty($eventId)) {
                 if (null === $mission->getId()) {
@@ -213,6 +224,14 @@ class GoogleSyncService
             } else {
                 ++$stats['skipped'];
             }
+
+            return;
+        }
+
+        // Événement marqué « ANNULÉ - » sans mission connue : jamais réimporté.
+        if (GoogleEventTitle::isCancelled($event->getSummary())) {
+            $this->removeUnmatched($eventId);
+            ++$stats['skipped'];
 
             return;
         }

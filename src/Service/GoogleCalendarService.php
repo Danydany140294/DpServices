@@ -252,10 +252,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
      */
     private function buildEventTitle(CleaningRequest $cleaningRequest): string
     {
-        $property = $cleaningRequest->getProperty();
-        $propertyName = $property?->getName() ?? 'Bien inconnu';
-
-        return sprintf('Ménage %s', $propertyName);
+        return \App\Service\Google\GoogleEventTitle::for($cleaningRequest);
     }
 
     private function resolveGoogleColorId(?string $hex): ?string

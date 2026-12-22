@@ -85,7 +85,7 @@ class CalendarController extends AbstractController
                 $googleEvents = $googleCalendarService->listEvents($timeMin, $timeMax);
 
                 foreach ($googleEvents as $gEvent) {
-                    if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled') {
+                    if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled' || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
                         continue;
                     }
 

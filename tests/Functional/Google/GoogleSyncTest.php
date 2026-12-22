@@ -299,9 +299,11 @@ final class GoogleSyncTest extends AppWebTestCase
 
     // ---------- Décision 3 : application -> Google ----------
 
-    public function testAdminCancellationDeletesGoogleEventAndFailuresAreRetried(): void
+    /** Décision B16 : l'événement n'est plus supprimé, il est conservé avec « ANNULÉ - » ; un échec est réessayé. */
+    public function testAdminCancellationKeepsGoogleEventPrefixedAndFailuresAreRetried(): void
     {
         $mission = $this->linkedMission('evt-push');
+        $this->calendar()->setEvents([$this->event('evt-push', 'Ménage', $this->startOf($mission))]);
         $this->calendar()->failWritesWith(new \RuntimeException('503 Service Unavailable'));
 
         $this->login($this->admin);
@@ -314,7 +316,9 @@ final class GoogleSyncTest extends AppWebTestCase
         $this->calendar()->setEvents([$this->event('evt-push', 'Ménage', $this->startOf($mission))]);
         $this->pull();
 
-        self::assertContains(['delete', 'evt-push'], $this->calendar()->getWrites());
+        self::assertContains(['update', 'evt-push'], $this->calendar()->getWrites());
+        self::assertNotContains(['delete', 'evt-push'], $this->calendar()->getWrites());
+        self::assertStringStartsWith('ANNULÉ - Ménage ', (string) $this->calendar()->getTitle('evt-push'));
         self::assertSame(GoogleSyncService::SYNC_OK, $this->reload($mission)->getSyncStatus());
     }
 
@@ -366,6 +370,54 @@ final class GoogleSyncTest extends AppWebTestCase
         self::assertContains('create', $writes);
     }
 
+    /** B16 : l'événement « ANNULÉ - » relu par la synchro ne recrée ni ne réactive rien, et le préfixe n'est jamais doublé. */
+    public function testCancelledEventIsNotReimportedNorReactivatedNorDoublePrefixed(): void
+    {
+        $mission = $this->linkedMission('evt-annule');
+        $this->calendar()->setEvents([$this->event('evt-annule', 'Ménage Gîte evt-annule', $this->startOf($mission))]);
+        $this->login($this->admin);
+        $this->client->request('POST', '/admin/requests/'.$mission->getId().'/cancel', ['_token' => $this->csrf('cancel'.$mission->getId())]);
+        $title = (string) $this->calendar()->getTitle('evt-annule');
+        self::assertSame('ANNULÉ - Ménage Gîte evt-annule', $title);
+
+        // Google renvoie l'événement renommé, même déplacé d'une heure : rien ne bouge.
+        $later = (new \DateTimeImmutable($this->startOf($mission)))->modify('+1 hour')->format(DATE_RFC3339);
+        $this->calendar()->setEvents([$this->event('evt-annule', $title, $later, 'confirmed', (new \DateTimeImmutable('+1 minute'))->format(DATE_RFC3339))]);
+        $this->pull();
+        $this->pull();
+        $mission = $this->reload($mission);
+        self::assertSame(CleaningRequest::STATUS_CANCELLED, $mission->getStatus());
+        self::assertCount(1, $this->missionsFor('evt-annule'));
+        self::assertSame(1, $this->em->getRepository(CleaningRequest::class)->count(['property' => $mission->getProperty()]));
+
+        // Nouvel envoi (ex. nouvel essai) : un seul préfixe.
+        $this->sync()->syncMissionToGoogle($mission);
+        self::assertSame('ANNULÉ - Ménage Gîte evt-annule', $this->calendar()->getTitle('evt-annule'));
+    }
+
+    /** B16 : un événement « ANNULÉ - » inconnu de l'application n'est pas importé. */
+    public function testUnknownCancelledTitledEventIsNotImported(): void
+    {
+        $this->createProperty($this->createUser('ROLE_OWNER'), ['name' => 'Villa Inconnue']);
+        $this->calendar()->setEvents([$this->event('evt-x', 'ANNULÉ - Ménage Villa Inconnue', (new \DateTimeImmutable('+3 days 10:00'))->format(DATE_RFC3339))]);
+        $this->pull();
+        self::assertCount(0, $this->missionsFor('evt-x'));
+    }
+
+    /** B16 : supprimé dans Google → mission annulée, et l'événement n'est jamais recréé ni modifié ensuite. */
+    public function testGoogleDeletionCancelsMissionWithoutRecreatingEvent(): void
+    {
+        $mission = $this->linkedMission('evt-gone');
+        $this->calendar()->setEvents([$this->event('evt-gone', 'Ménage Gîte evt-gone', $this->startOf($mission), 'cancelled')]);
+        $this->pull();
+        $mission = $this->reload($mission);
+        self::assertSame(CleaningRequest::STATUS_CANCELLED, $mission->getStatus());
+
+        $this->sync()->syncMissionToGoogle($mission);
+        $this->pull();
+        $writes = array_filter($this->calendar()->getWrites(), fn ($w) => 'evt-gone' === $w[1] || 'create' === $w[0]);
+        self::assertSame([], array_values($writes), 'Aucune création ni mise à jour vers Google');
+    }
     private function startOf(CleaningRequest $m): string
     {
         return $m->getScheduledDate()->format('Y-m-d').'T'.$m->getScheduledTime()->format('H:i:s').'+02:00';

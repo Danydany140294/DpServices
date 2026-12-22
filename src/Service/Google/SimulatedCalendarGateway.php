@@ -23,6 +23,8 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
     /** @var array<string, true> événements qui existent mais n'apparaissent pas dans la liste */
     private array $hidden = [];
     private int $sequence = 0;
+    /** @var array<string, string> dernier titre envoyé par événement */
+    private array $titles = [];
 
     public function listEvents(?\DateTimeInterface $timeMin = null, ?\DateTimeInterface $timeMax = null): array
     {
@@ -47,6 +49,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
         $this->failIfNeeded();
         $id = 'sim-'.(++$this->sequence).'-'.bin2hex(random_bytes(4));
         $this->writes[] = ['create', $id];
+        $this->titles[$id] = GoogleEventTitle::for($cleaningRequest);
 
         return $id;
     }
@@ -55,6 +58,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
     {
         $this->failIfNeeded();
         $this->writes[] = ['update', (string) $cleaningRequest->getGoogleEventId()];
+        $this->titles[(string) $cleaningRequest->getGoogleEventId()] = GoogleEventTitle::for($cleaningRequest);
     }
 
     public function deleteGoogleEvent(string $googleEventId): void
@@ -114,6 +118,11 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
         $this->writeFailure = $e;
     }
 
+    public function getTitle(string $id): ?string
+    {
+        return $this->titles[$id] ?? null;
+    }
+
     /** @return list<array{0: string, 1: string}> */
     public function getWrites(): array
     {
@@ -124,6 +133,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
     {
         $this->events = [];
         $this->writes = [];
+        $this->titles = [];
         $this->listFailure = null;
         $this->writeFailure = null;
         $this->getFailure = null;

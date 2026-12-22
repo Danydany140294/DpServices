@@ -128,7 +128,7 @@ class AdminController extends AbstractController
             foreach ($googleEvents as $gEvent) {
                 // Déjà représenté par une mission locale : on ignore.
                 // Événement supprimé dans Google (statut "cancelled") : on ignore aussi.
-                if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled') {
+                if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled' || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
                     continue;
                 }
 
