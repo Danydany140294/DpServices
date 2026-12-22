@@ -3295,3 +3295,8 @@ textarea{
 #calendar .fc-daygrid .fc-mission-event { margin-left: 2px !important; margin-right: 2px !important; }
 #calendar .fc-daygrid .fc-mission-event .fc-event-main { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 #calendar .fc-daygrid .fc-mission-event .fc-event-title { white-space: normal; }
+#calendar .fc-daygrid .fc-mission-event .fc-event-main-frame { flex-wrap: wrap; }
+#calendar .fc-daygrid .fc-mission-event .fc-event-time { white-space: nowrap; overflow-wrap: normal; }
+#calendar .fc-daygrid .fc-mission-event .fc-event-title-container { min-width: 0; flex: 1 1 100%; }
+.row-actions { flex-wrap: wrap; }
+@media (max-width: 768px) { .row-actions .action-btn--text { white-space: normal; height: auto; min-height: 34px; padding: 6px 10px; } }
