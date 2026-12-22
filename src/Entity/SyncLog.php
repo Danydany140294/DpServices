@@ -12,6 +12,10 @@ class SyncLog
     public const ACTION_UPDATE = 'update';
     public const ACTION_DELETE = 'delete';
     public const ACTION_ERROR = 'error';
+    /** Point E27 : Google a refusé le jeton (invalid_grant), reconnexion nécessaire. */
+    public const ACTION_AUTH_REVOKED = 'auth_revoked';
+    /** Première synchronisation réussie après une panne de connexion Google. */
+    public const ACTION_RECOVERED = 'recovered';
 
     public const SOURCE_GOOGLE = 'google';
     public const SOURCE_APP = 'app';

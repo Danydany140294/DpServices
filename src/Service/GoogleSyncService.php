@@ -11,6 +11,8 @@ use App\Repository\CleaningRequestRepository;
 use App\Repository\CleaningServiceRepository;
 use App\Repository\GoogleUnmatchedEventRepository;
 use App\Service\Google\CalendarGatewayInterface;
+use App\Service\Google\GoogleAuthRevokedException;
+use App\Service\Google\GoogleAuthState;
 use App\Service\Google\GoogleEventTime;
 use App\Service\Google\GoogleEventTitle;
 use App\Service\Google\PropertyMatcher;
@@ -64,6 +66,7 @@ class GoogleSyncService
         private readonly LoggerInterface $logger,
         private readonly NotificationService $notificationService,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly GoogleAuthState $authState,
     ) {
     }
 
@@ -118,6 +121,9 @@ class GoogleSyncService
             }
             $ok = true;
         } catch (\Throwable $e) {
+            if ($e instanceof GoogleAuthRevokedException) {
+                $this->authState->recordRevoked($e);
+            }
             $mission->setSyncStatus(self::SYNC_ERROR);
             $this->log($mission, SyncLog::ACTION_ERROR, SyncLog::SOURCE_APP, sprintf('Envoi vers Google impossible pour la mission #%d (nouvel essai au prochain passage) : %s', $mission->getId(), mb_substr($e->getMessage(), 0, 300)));
             $this->logger->warning('GoogleSyncService: envoi vers Google en échec', ['mission' => $mission->getId(), 'exception' => $e->getMessage()]);
@@ -167,6 +173,7 @@ class GoogleSyncService
             // Une erreur ici (réseau, délai, quota, page manquante) remonte AVANT
             // toute modification : une liste incomplète ne doit rien déclencher.
             $events = $this->googleCalendarService->listEvents($timeMin, $timeMax);
+            $this->authState->markRecoveredIfNeeded();
 
             $seen = [];
             foreach ($events as $event) {
@@ -184,6 +191,11 @@ class GoogleSyncService
             $this->checkMissingKnownMissions($timeMin, $timeMax, $seen, $stats);
             $this->retryFailedPushes($stats);
             $this->entityManager->flush();
+        } catch (GoogleAuthRevokedException $e) {
+            // Rien n'a été modifié (l'erreur arrive à la lecture de la liste) :
+            // on note la panne une seule fois et on s'arrête.
+            $this->authState->recordRevoked($e);
+            throw $e;
         } finally {
             $this->releaseLock();
         }

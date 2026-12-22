@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Service\Google\GoogleAuthRevokedException;
 use App\Entity\CleaningRequest;
 use App\Service\Google\CalendarGatewayInterface;
 use GuzzleHttp\Client as GuzzleHttpClient;
@@ -102,7 +103,26 @@ class GoogleCalendarService implements CalendarGatewayInterface
             );
         }
 
-        $this->client->refreshToken($this->googleRefreshToken);
+        $token = $this->client->refreshToken($this->googleRefreshToken);
+        // La bibliothèque Google ne lève pas d'exception : elle renvoie l'erreur.
+        // Avant (E27), l'erreur était ignorée et chaque appel suivant échouait
+        // sans dire pourquoi, toutes les 15 minutes.
+        self::assertTokenAccepted($token);
+    }
+
+    /**
+     * @param array<string, mixed> $token réponse de Google au renouvellement
+     */
+    public static function assertTokenAccepted(array $token): void
+    {
+        $error = $token['error'] ?? null;
+        if (null === $error) {
+            return;
+        }
+        if ('invalid_grant' === $error) {
+            throw new GoogleAuthRevokedException(is_string($token['error_description'] ?? null) ? $token['error_description'] : '');
+        }
+        throw new \RuntimeException(sprintf('Google a refusé le renouvellement du jeton (%s).', is_string($error) ? $error : 'erreur inconnue'));
     }
 
     /**

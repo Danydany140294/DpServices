@@ -3,6 +3,8 @@
 namespace App\Command;
 
 use App\Entity\SyncLog;
+use App\Service\Google\GoogleAuthRevokedException;
+use App\Service\Google\GoogleAuthState;
 use App\Service\GoogleSyncService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -48,6 +50,12 @@ class GoogleSyncPullCommand extends Command
 
         try {
             $stats = $this->googleSyncService->pullFromGoogle($timeMin, $timeMax);
+        } catch (GoogleAuthRevokedException $e) {
+            // Déjà noté (une seule fois) par GoogleAuthState : pas de nouvelle ligne d'erreur.
+            $io->error($e->getMessage());
+            $io->text(GoogleAuthState::RECONNECT_STEPS);
+
+            return Command::FAILURE;
         } catch (\Throwable $e) {
             $this->logger->error('GoogleSyncPullCommand: échec système de la synchronisation', [
                 'exception' => $e->getMessage(),

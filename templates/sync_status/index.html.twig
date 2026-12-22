@@ -6,6 +6,16 @@
 <div class="container mt-4">
     <h1>État de la synchronisation Google Agenda</h1>
 
+    {% if googleAuthRevoked %}
+        <div class="alert alert--danger google-auth-revoked" role="alert">
+            <strong>Google Agenda est déconnecté depuis le {{ googleAuthRevoked.createdAt|date('d/m/Y à H:i') }} : la synchronisation est arrêtée.</strong>
+            <p>Les missions continuent de fonctionner dans l'application, mais rien n'est envoyé ni lu dans Google. Pour reconnecter :</p>
+            <ol>
+                {% for step in reconnectSteps %}<li>{{ step }}</li>{% endfor %}
+            </ol>
+        </div>
+    {% endif %}
+
     <div class="row mb-4">
         <div class="col-md-6">
             <div class="card">
