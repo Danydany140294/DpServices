@@ -69,6 +69,20 @@ class CleaningRequestRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /** Missions validées à venir sans agent assigné (tableau de bord admin). */
+    public function countUpcomingWithoutAgent(\DateTime $today): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.status = :validated')
+            ->andWhere('r.assignedCleaner IS NULL')
+            ->andWhere('r.scheduledDate >= :today')
+            ->setParameter('validated', CleaningRequest::STATUS_VALIDATED)
+            ->setParameter('today', $today)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function findCompletedForCleaner(mixed $user): array
     {
         return $this->createQueryBuilder('r')
@@ -101,10 +115,16 @@ class CleaningRequestRepository extends ServiceEntityRepository
     return $qb->getQuery()->getResult();
 }
 
-public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false): \Doctrine\ORM\Query
+public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false): \Doctrine\ORM\Query
 {
     $qb = $this->createQueryBuilder('r')
         ->orderBy('r.scheduledDate', 'ASC');
+
+    // Missions validées à venir sans agent.
+    if ($unassigned) {
+        $status = CleaningRequest::STATUS_VALIDATED;
+        $qb->andWhere('r.assignedCleaner IS NULL')->andWhere('r.scheduledDate >= :fromDay')->setParameter('fromDay', new \DateTime('today'));
+    }
 
     // Missions oubliées : validées, jour passé, jamais terminées.
     if ($overdue) {

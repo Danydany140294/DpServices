@@ -149,7 +149,7 @@ final class MissionWorkflow
         }
         $this->em->flush();
         $this->google->syncMissionToGoogle($m);
-        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+        if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notify($agent, Notification::TYPE_MISSION_ASSIGNED, 'Mission proposée (pas encore validée) : '.$this->when($m), '/cleaner');
         }
         $this->journal->log('Demande créée', $this->when($m));
@@ -167,7 +167,7 @@ final class MissionWorkflow
         $this->em->flush();
         $this->google->syncMissionToGoogle($m);
 
-        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+        if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notifyWithSms($agent, Notification::TYPE_MISSION_ASSIGNED, 'Nouvelle mission : '.$this->when($m), '/cleaner', $this->isUpcoming($m));
             try {
                 $this->emails->sendMissionAssigned((string) $agent->getEmail(), (string) $agent->getFirstname(), (string) $m->getProperty()?->getName(), $m->getScheduledDate()->format('d/m/Y'), $m->getScheduledTime()->format('H:i'));
@@ -175,7 +175,7 @@ final class MissionWorkflow
                 $this->logger->warning('Validation : e-mail à l\'agent non envoyé', ['mission' => $m->getId(), 'exception' => $e->getMessage()]);
             }
         }
-        if ($before['cleaner'] && $before['cleaner']->getId() !== $m->getAssignedCleaner()?->getId() && $before['cleaner']->getId() !== $admin->getId()) {
+        if ($before['cleaner'] && $before['cleaner']->getId() !== $m->getAssignedCleaner()?->getId() && $this->shouldNotify($before['cleaner'], $admin)) {
             $this->notifications->notify($before['cleaner'], Notification::TYPE_MISSION_CHANGED, 'Mission retirée de votre planning : '.$this->when($m), '/cleaner');
         }
         $this->notifyOwner($m, $admin, Notification::TYPE_MISSION_VALIDATED, 'Votre demande est validée : '.$this->when($m).($m->getAssignedCleaner() ? '' : ' (agent bientôt assigné)'));
@@ -216,13 +216,13 @@ final class MissionWorkflow
         $scheduleText = $scheduleChanged ? sprintf(' : %s → %s', $oldWhen, $newWhen) : ' le '.$newWhen;
 
         if ($cleanerChanged) {
-            if ($oldCleaner && $oldCleaner->getId() !== $actor->getId()) {
+            if ($oldCleaner && $this->shouldNotify($oldCleaner, $actor)) {
                 $this->notifications->notifyWithSms($oldCleaner, Notification::TYPE_MISSION_CHANGED, sprintf('Mission retirée de votre planning : %s, prévue le %s.', $place, $oldWhen), '/cleaner', $sms);
             }
-            if ($newCleaner && $newCleaner->getId() !== $actor->getId()) {
+            if ($newCleaner && $this->shouldNotify($newCleaner, $actor)) {
                 $this->notifications->notifyWithSms($newCleaner, Notification::TYPE_MISSION_ASSIGNED, sprintf('Nouvelle mission : %s le %s.', $place, $newWhen), '/cleaner', $sms);
             }
-        } elseif ($newCleaner && $newCleaner->getId() !== $actor->getId()) {
+        } elseif ($newCleaner && $this->shouldNotify($newCleaner, $actor)) {
             $this->notifications->notifyWithSms($newCleaner, Notification::TYPE_MISSION_CHANGED, sprintf('Mission déplacée, %s%s.', $place, $scheduleText), '/cleaner', $sms);
         }
 
@@ -252,7 +252,7 @@ final class MissionWorkflow
         $this->em->flush();
         $this->google->syncMissionToGoogle($m);
 
-        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $actor->getId()) {
+        if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $actor)) {
             $this->notifications->notifyWithSms($agent, Notification::TYPE_MISSION_CANCELLED, 'Mission annulée : '.$this->when($m), '/cleaner', $wasValidated && $this->isUpcoming($m));
         }
         if ($byOwner) {
@@ -284,7 +284,7 @@ final class MissionWorkflow
         $m->setStatus(self::C);
         $this->em->flush();
         $owner = $m->getProperty()?->getOwner();
-        if ($owner && $owner->getId() !== $admin->getId()) {
+        if ($owner && $this->shouldNotify($owner, $admin)) {
             $this->notifications->notifyMissionCompleted($owner, $m);
         }
         $this->journal->log('Mission terminée (validée)', $this->when($m));
@@ -295,7 +295,7 @@ final class MissionWorkflow
         $this->assertCan(self::REJECT_COMPLETION, $m, $admin);
         $m->setStatus(self::V);
         $this->em->flush();
-        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+        if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notify($agent, Notification::TYPE_MISSION_REJECTED, sprintf('Mission %s à reprendre%s', $this->when($m), '' !== $reason ? ' : '.$reason : '.'), '/cleaner');
         }
         $this->journal->log('Fin de mission refusée', $this->when($m).('' !== $reason ? ' — '.$reason : ''));
@@ -318,9 +318,15 @@ final class MissionWorkflow
     private function notifyOwner(CleaningRequest $m, User $actor, string $type, string $message): void
     {
         $owner = $m->getProperty()?->getOwner();
-        if ($owner && $owner->isActive() && $owner->getId() !== $actor->getId()) {
+        if ($owner && $this->shouldNotify($owner, $actor)) {
             $this->notifications->notify($owner, $type, $message, '/owner/requests');
         }
+    }
+
+    /** On ne prévient jamais celui qui agit, ni un compte désactivé (pas de SMS à un ancien agent). */
+    private function shouldNotify(User $recipient, User $actor): bool
+    {
+        return $recipient->isActive() && $recipient->getId() !== $actor->getId();
     }
 
     /** Changement local à pousser vers Google (règle « le plus récent gagne »). */
