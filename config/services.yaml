@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
 parameters:
+    # Point E24 : dossier des photos de logement (servi par Nginx, PHP interdit).
+    app.property_photos_dir: '%kernel.project_dir%/public/uploads/properties'
 
 services:
     _defaults:
@@ -26,6 +28,9 @@ services:
             $googleRefreshToken: '%env(default::GOOGLE_CALENDAR_REFRESH_TOKEN)%'
 
 when@test:
+    parameters:
+        # Les tests n'écrivent jamais dans public/.
+        app.property_photos_dir: '%kernel.project_dir%/var/test-uploads/properties'
     services:
         _defaults:
             autowire: true
