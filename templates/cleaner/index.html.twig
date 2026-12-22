@@ -20,7 +20,7 @@
                 <div class="missions-count-card__value">{{ todayMissionsCount }}</div>
             </div>
             <a href="{{ path('app_calendar') }}" class="missions-count-card__icon" aria-label="Voir le calendrier">
-                <i class="ph-fill ph-calendar-check"></i>
+                <i class="fa-solid fa-calendar-check"></i>
             </a>
         </div>
 
@@ -47,16 +47,16 @@
                          class="next-mission-card__photo">
                 {% else %}
                     <div class="next-mission-card__photo next-mission-card__photo--placeholder">
-                        <i class="ph-fill ph-house"></i>
+                        <i class="fa-solid fa-house"></i>
                     </div>
                 {% endif %}
 
                 <div class="next-mission-card__info">
                     <div class="next-mission-card__time">
-                        {{ nextMission.scheduledTime|date('H:i') }} — {{ nextMission.property.name }}
+                        {{ nextMission.scheduledDate|date('d/m/Y') == today|date('d/m/Y') ? 'Aujourd\'hui' : nextMission.scheduledDate|date_fr }} à {{ nextMission.scheduledTime|date('H:i') }} — {{ nextMission.property.name }}
                     </div>
                     <div class="next-mission-card__address">
-                        <i class="ph-fill ph-map-pin"></i>
+                        <i class="fa-solid fa-location-dot"></i>
                         {{ nextMission.property.address ?: 'Adresse non renseignée' }}
                     </div>
                 </div>
@@ -66,9 +66,35 @@
                 <a href="https://www.google.com/maps/search/?api=1&query={{ nextMission.property.address|url_encode }}"
                    target="_blank" rel="noopener"
                    class="next-mission-card__cta">
-                    <i class="ph-fill ph-navigation-arrow"></i> Itinéraire
+                    <i class="fa-solid fa-location-arrow"></i> Itinéraire
                 </a>
             {% endif %}
+        </div>
+    {% endif %}
+
+    {% if overdueMissions is not empty %}
+        <h3 class="mission-list__title">À terminer</h3>
+        <p class="text-secondary">Missions des jours passés pas encore déclarées terminées.</p>
+        <div class="mission-list">
+            {% for mission in overdueMissions %}
+                <div class="mission-row" style="--mission-color: {{ mission.property.color }};">
+                    <div class="mission-row__time">{{ mission.scheduledDate|date('d/m') }}<br>{{ mission.scheduledTime|date('H:i') }}</div>
+                    <div class="mission-row__main">
+                        <div class="mission-row__property">{{ mission.property.name }}</div>
+                        <div class="mission-row__service">{{ mission.service.name }}</div>
+                    </div>
+                    <div class="mission-row__side">
+                        <span class="mission-status mission-status--pending"><i class="fa-solid fa-triangle-exclamation"></i>En retard</span>
+                        <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
+                            <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Terminer</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
         </div>
     {% endif %}
 
@@ -94,19 +120,19 @@
                     <div class="mission-row__side">
                         {% if mission.status == 'COMPLETED' %}
                             <span class="mission-status mission-status--done">
-                                <i class="ph-fill ph-check-circle"></i>Terminée
+                                <i class="fa-solid fa-circle-check"></i>Terminée
                             </span>
                         {% elseif mission.status == 'AWAITING_VALIDATION' %}
                             <span class="mission-status mission-status--pending">
-                                <i class="ph-fill ph-hourglass-medium"></i>En attente de validation
+                                <i class="fa-solid fa-hourglass-half"></i>En attente de validation
                             </span>
                         {% elseif mission.status == 'VALIDATED' %}
                             <span class="mission-status mission-status--upcoming">
-                                <i class="ph-fill ph-clock"></i>Aujourd'hui
+                                <i class="fa-solid fa-clock"></i>Aujourd'hui
                             </span>
                         {% else %}
                             <span class="mission-status mission-status--pending">
-                                <i class="ph-fill ph-hourglass-medium"></i>En attente
+                                <i class="fa-solid fa-hourglass-half"></i>En attente
                             </span>
                         {% endif %}
 
@@ -114,7 +140,7 @@
                             <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
                                 <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
-                                    <i class="ph-fill ph-check-circle"></i>
+                                    <i class="fa-solid fa-circle-check"></i>
                                     <span>Terminer</span>
                                 </button>
                             </form>

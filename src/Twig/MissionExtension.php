@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Twig;
+
+use App\Entity\CleaningRequest;
+use App\Service\Mission\MissionWorkflow;
+use Symfony\Bundle\SecurityBundle\Security;
+use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
+use Twig\TwigFunction;
+
+/**
+ * Affichage des missions : libellé français d'un statut (défini une seule fois
+ * dans CleaningRequest::STATUS_LABELS), date en français, actions permises à
+ * l'utilisateur connecté (règles de MissionWorkflow).
+ */
+final class MissionExtension extends AbstractExtension
+{
+    public function __construct(
+        private readonly MissionWorkflow $workflow,
+        private readonly Security $security,
+    ) {
+    }
+
+    public function getFilters(): array
+    {
+        return [
+            new TwigFilter('mission_status', CleaningRequest::statusLabel(...)),
+            new TwigFilter('date_fr', $this->dateFr(...)),
+        ];
+    }
+
+    public function getFunctions(): array
+    {
+        return [
+            new TwigFunction('mission_can', fn (string $action, CleaningRequest $m) => $this->workflow->can($action, $m, $this->security->getUser())),
+            new TwigFunction('mission_action_label', MissionWorkflow::label(...)),
+        ];
+    }
+
+    /** « mardi 12 janvier » (année ajoutée si différente de l'année en cours). */
+    public function dateFr(?\DateTimeInterface $date): string
+    {
+        if (null === $date) {
+            return '';
+        }
+        $pattern = $date->format('Y') === date('Y') ? 'EEEE d MMMM' : 'EEEE d MMMM y';
+
+        return (string) (new \IntlDateFormatter('fr_FR', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, $pattern))->format($date);
+    }
+}

@@ -35,6 +35,40 @@ class CleaningRequestRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    /**
+     * Missions validées dont le jour est passé mais jamais terminées : restent
+     * visibles de l'agent (« À terminer ») jusqu'à fin ou annulation.
+     *
+     * @return CleaningRequest[]
+     */
+    public function findOverdueForCleaner(mixed $user, \DateTime $today): array
+    {
+        return $this->createQueryBuilder('r')
+            ->where('r.assignedCleaner = :user')
+            ->andWhere('r.status = :validated')
+            ->andWhere('r.scheduledDate < :today')
+            ->setParameter('user', $user)
+            ->setParameter('validated', CleaningRequest::STATUS_VALIDATED)
+            ->setParameter('today', $today)
+            ->orderBy('r.scheduledDate', 'ASC')
+            ->addOrderBy('r.scheduledTime', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Nombre de missions validées dont le jour est passé, jamais terminées (tableau de bord admin). */
+    public function countOverdue(\DateTime $today): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.status = :validated')
+            ->andWhere('r.scheduledDate < :today')
+            ->setParameter('validated', CleaningRequest::STATUS_VALIDATED)
+            ->setParameter('today', $today)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function findCompletedForCleaner(mixed $user): array
     {
         return $this->createQueryBuilder('r')

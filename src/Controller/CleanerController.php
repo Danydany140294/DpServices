@@ -37,11 +37,11 @@ class CleanerController extends AbstractController
             }
         }
 
-        // Prochaine mission = la première de la liste triée par date/heure,
-        // en excluant celles déjà terminées
+        // Prochaine mission : la première mission VALIDÉE à venir (ni terminée,
+        // ni en attente de validation, ni simple proposition non validée).
         $nextMission = null;
         foreach ($missions as $mission) {
-            if ($mission->getStatus() !== 'COMPLETED') {
+            if (CleaningRequest::STATUS_VALIDATED === $mission->getStatus()) {
                 $nextMission = $mission;
                 break;
             }
@@ -52,6 +52,7 @@ class CleanerController extends AbstractController
             'today' => $today,
             'todayMissionsCount' => $todayMissionsCount,
             'nextMission' => $nextMission,
+            'overdueMissions' => $repo->findOverdueForCleaner($user, $today),
         ]);
     }
 
