@@ -5,6 +5,8 @@ twig:
     globals:
         # Décision 1 : bandeau sur l'installation de démonstration.
         demo_mode: '%env(bool:DEMO_MODE)%'
+        # D21 : bandeau discret pour l'admin quand rien ne part réellement.
+        external_simulation: '%env(bool:EXTERNAL_SIMULATION)%'
 
 when@test:
     twig:

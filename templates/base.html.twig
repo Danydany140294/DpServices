@@ -180,6 +180,9 @@
         </div>
 
         <div class="content">
+            {% if external_simulation and not demo_mode and is_granted('ROLE_ADMIN') %}
+                <div class="alert alert--info alert--mb-sm simulation-banner" role="status">Mode simulation : aucun SMS, e-mail, appel Google ou Mistral réel n'est envoyé (EXTERNAL_SIMULATION=1).</div>
+            {% endif %}
             {% if demo_mode %}
                 <div class="alert alert--info">🧪 Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé.</div>
             {% endif %}

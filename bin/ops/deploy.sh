@@ -17,6 +17,12 @@ COMPOSE="docker compose -f compose.prod.yaml --env-file $ENVFILE -p $PROJECT"
 
 [ -z "$(git status --porcelain)" ] || { echo "Refusé : le dépôt contient des modifications locales."; exit 1; }
 
+# D21 : sans ligne EXTERNAL_SIMULATION, la valeur par défaut (1) s'applique : rien ne part.
+if ! grep -Eq '^EXTERNAL_SIMULATION=' "$ENVFILE"; then
+  echo "ATTENTION : EXTERNAL_SIMULATION absent de $ENVFILE → simulation active (aucun SMS, e-mail ni appel Google)."
+  echo "           Mettre EXTERNAL_SIMULATION=0 pour le vrai site."
+fi
+
 PREVIOUS="$($COMPOSE ps -q php 2>/dev/null | xargs -r docker inspect --format '{{index .Config.Labels "dpservices.tag"}}' 2>/dev/null || true)"
 echo "Version en service : ${PREVIOUS:-aucune} → nouvelle version : $TAG"
 
