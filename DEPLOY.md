@@ -25,6 +25,25 @@ Ce document ne suppose rien qui n'ait été fourni. À compléter avant la mise 
 - fournisseur d'e-mails retenu (`MAILER_DSN`) et domaine expéditeur vérifié (SPF, DKIM) ;
 - emplacement actuel de la base réelle si elle existe déjà ailleurs (migration des données).
 
+## 0. AVANT toute saisie d'un vrai client (obligatoire)
+
+1. **Trouver et arrêter l'ancienne remise à zéro toutes les 6 heures du serveur actuel.**
+   - Elle existait avant ces images Docker. Elle effacerait les vraies données.
+   - Où chercher, sur le serveur :
+     - `crontab -l` de chaque utilisateur ;
+     - `sudo crontab -l` ;
+     - `ls /etc/cron.d /etc/cron.hourly` ;
+     - `systemctl list-timers` ;
+     - toute tâche qui lance `doctrine:fixtures:load`, `doctrine:schema:drop`, `doctrine:database:drop` ou un script « reset ».
+   - La désactiver, puis noter où elle était et ce qu'elle lançait.
+   - Vérifier six heures plus tard que les données sont toujours là.
+2. **La base actuellement en ligne contient des données de démonstration.**
+   - Elle ne doit **pas** devenir la base réelle.
+   - Le site réel démarre sur une base neuve, créée par `deploy.sh` (projet `dpservices`), puis le premier admin est créé avec `app:create-admin`.
+   - Si des vraies données existent déjà quelque part, les reprendre à part. Ne jamais recopier la base de démo.
+3. Dans `.env.prod.local`, mettre explicitement `EXTERNAL_SIMULATION=0` et `DEMO_MODE=0`. Par défaut, la simulation est active et rien ne part.
+4. Lancer le contrôle de sauvegarde, section 6 bis : `bin/ops/check-restore.sh`.
+
 ## 1. Prérequis sur le serveur
 
 - Docker Engine et le plugin `docker compose` ;
@@ -121,6 +140,15 @@ Photos : `docker compose … exec -T php tar -xzf - -C /var/www/html/public < AA
 Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans confirmation, refus sur la base principale, restauration, puis contenu identique (utilisateurs, missions, prospects, migrations) et schéma conforme.
 
 ## 7. Mise à jour
+
+**Migrations de cette version** (branche `correction-backend` par rapport à `main`) : **4 nouvelles migrations**, appliquées automatiquement par `deploy.sh`, après une sauvegarde :
+
+- `Version20261221215430` (comptes actifs ou désactivés) ;
+- `Version20261221223351` (activation des comptes) ;
+- `Version20261221224314` (Google) ;
+- `Version20261221225506` (prospection).
+
+Un ancien compte-rendu en annonçait 5 : le bon nombre est 4. Liste à jour : `git diff main --name-only -- migrations`.
 
 ```sh
 cd /srv/dpservices
