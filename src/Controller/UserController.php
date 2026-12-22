@@ -14,7 +14,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -58,14 +57,16 @@ class UserController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_user_edit')]
-    public function edit(User $user, Request $request, EntityManagerInterface $em, UserPasswordHasherInterface $hasher, ActivityLogService $activityLogger): Response
+    public function edit(User $user, Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger): Response
     {
-        $form = $this->createForm(UserType::class, $user, ['is_new' => false]);
+        // B18 : modifier un administrateur ne lui retire jamais son rôle.
+        $isAdmin = in_array('ROLE_ADMIN', $user->getRoles(), true);
+        $form = $this->createForm(UserType::class, $user, ['is_new' => false, 'edit_roles' => !$isAdmin]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($form->get('plainPassword')->getData()) {
-                $user->setPassword($hasher->hashPassword($user, $form->get('plainPassword')->getData()));
+            if ($isAdmin && !in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+                $user->setRoles(array_values(array_unique([...$user->getRoles(), 'ROLE_ADMIN'])));
             }
             $em->flush();
             $activityLogger->log('Utilisateur modifié', $user->getFirstname() . ' ' . $user->getLastname());
@@ -77,7 +78,7 @@ class UserController extends AbstractController
     }
 
     #[Route('/{id}/toggle', name: 'app_user_toggle', methods: ['POST'])]
-    public function toggle(User $user, Request $request, UserDeactivationService $deactivation): Response
+    public function toggle(User $user, Request $request, UserDeactivationService $deactivation, UserRepository $users): Response
     {
         if (!$this->isCsrfTokenValid('toggle'.$user->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Jeton de sécurité invalide.');
@@ -87,6 +88,11 @@ class UserController extends AbstractController
 
         if ($user === $this->getUser()) {
             $this->addFlash('error', 'Vous ne pouvez pas désactiver votre propre compte.');
+
+            return $this->redirectToRoute('app_users');
+        }
+        if ($user->isActive() && $users->isLastActiveAdmin($user)) {
+            $this->addFlash('error', 'Impossible : c\'est le dernier administrateur actif.');
 
             return $this->redirectToRoute('app_users');
         }
@@ -103,11 +109,16 @@ class UserController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'app_user_delete', methods: ['POST'])]
-    public function delete(User $user, Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger): Response
+    public function delete(User $user, Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger, UserRepository $users): Response
     {
         if ($this->isCsrfTokenValid('delete' . $user->getId(), $request->request->get('_token'))) {
             if ($user === $this->getUser()) {
                 $this->addFlash('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+
+                return $this->redirectToRoute('app_users');
+            }
+            if ($users->isLastActiveAdmin($user)) {
+                $this->addFlash('error', 'Impossible : c\'est le dernier administrateur actif.');
 
                 return $this->redirectToRoute('app_users');
             }

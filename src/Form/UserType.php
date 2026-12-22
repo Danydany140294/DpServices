@@ -6,7 +6,6 @@ use App\Entity\User;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -46,16 +45,11 @@ class UserType extends AbstractType
     ],
 ])
         ;
-        // Décision 7 : à la création, aucun mot de passe n'est choisi par l'admin ;
-        // le titulaire reçoit un lien d'activation. En modification, l'admin peut
-        // encore en imposer un (champ facultatif).
-        if (!$options['is_new']) {
-            $builder->add('plainPassword', PasswordType::class, [
-                'label' => 'Nouveau mot de passe (laisser vide pour ne pas changer)',
-                'mapped' => false,
-                'required' => false,
-                'constraints' => [new Length(min: 12, minMessage: 'Au moins {{ limit }} caractères.')],
-            ]);
+        // Décision 7 / B17 : l'admin ne choisit ni ne change jamais un mot de passe ;
+        // le titulaire le définit via le lien envoyé (bouton « Renvoyer le lien »).
+        // B18 : le rôle d'un administrateur n'est pas modifiable par ce formulaire.
+        if (!$options['edit_roles']) {
+            return;
         }
         $builder
             ->add('roles', ChoiceType::class, [
@@ -75,6 +69,7 @@ class UserType extends AbstractType
         $resolver->setDefaults([
             'data_class' => User::class,
             'is_new' => true,
+            'edit_roles' => true,
         ]);
     }
 }

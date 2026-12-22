@@ -25,8 +25,12 @@
                 {{ form_row(form.email) }}
                 {{ form_row(form.phone) }}
             </div>
-            {{ form_row(form.plainPassword) }}
-            {{ form_row(form.roles) }}
+            {% if form.roles is defined %}
+                {{ form_row(form.roles) }}
+            {% else %}
+                <p class="text-secondary">Administrateur : rôle non modifiable ici.</p>
+            {% endif %}
+            <p class="text-secondary">Mot de passe : utilisez « Renvoyer le lien » dans la liste des utilisateurs ; le titulaire choisit lui-même son mot de passe.</p>
 
             <div class="form-card__actions">
                 <button type="submit" class="btn btn--primary btn--lg">

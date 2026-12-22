@@ -58,6 +58,17 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     //        ;
     //    }
 
+    /** B18 : vrai si ce compte est le seul administrateur actif (ni suppression, ni désactivation, ni rétrogradation). */
+    public function isLastActiveAdmin(User $user): bool
+    {
+        if (!$user->isActive() || !in_array('ROLE_ADMIN', $user->getRoles(), true)) {
+            return false;
+        }
+        $others = array_filter($this->findByRole('ROLE_ADMIN'), fn (User $u) => $u->getId() !== $user->getId() && $u->isActive());
+
+        return [] === $others;
+    }
+
    public function findByRole(string $role): array
 {
     $conn = $this->getEntityManager()->getConnection();
