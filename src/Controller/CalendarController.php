@@ -7,6 +7,7 @@ use App\Entity\CleaningRequest;
 use App\Security\MissionVoter;
 use App\Repository\UserRepository;
 use App\Repository\LeadRepository;
+use App\Service\Mission\OverlapDetector;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\GoogleSyncService;
 use App\Service\Mission\MissionWorkflow;
@@ -217,6 +218,7 @@ public function moveEvent(
     Request $httpRequest,
     EntityManagerInterface $em,
     MissionWorkflow $workflow,
+    OverlapDetector $overlaps,
 ): JsonResponse {
     $this->denyUnlessCsrf('calendar_move', $httpRequest);
     $data = json_decode($httpRequest->getContent(), true);
@@ -243,7 +245,12 @@ public function moveEvent(
     $workflow->rescheduled($request, $this->appUser(), $before);
     $synced = GoogleSyncService::SYNC_OK === $request->getSyncStatus();
 
-    return $this->json(['success' => true, 'warning' => $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.']);
+    $warnings = array_filter([
+        $overlaps->warningFor($request),
+        $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.',
+    ]);
+
+    return $this->json(['success' => true, 'warning' => [] === $warnings ? null : implode("\n\n", $warnings)]);
 }
 
     private function googleColorToHex(?string $colorId): string

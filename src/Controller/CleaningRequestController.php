@@ -6,6 +6,7 @@ use App\Entity\CleaningRequest;
 use App\Form\CleaningRequestType;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\UserRepository;
+use App\Service\Mission\OverlapDetector;
 use App\Service\ActivityLogService;
 use App\Service\EmailService;
 use App\Service\Mission\MissionWorkflow;
@@ -148,7 +149,7 @@ class CleaningRequestController extends AbstractController
     }
 
     #[Route('/new', name: 'app_request_new')]
-    public function new(Request $request, EntityManagerInterface $em, UserRepository $userRepository): Response
+    public function new(Request $request, EntityManagerInterface $em, UserRepository $userRepository, OverlapDetector $overlaps): Response
     {
         $cleaningRequest = new CleaningRequest();
         $cleaningRequest->setStatus(CleaningRequest::STATUS_PENDING);
@@ -161,6 +162,9 @@ class CleaningRequestController extends AbstractController
             $this->workflow->adminCreated($cleaningRequest, $this->appUser());
 
             $this->addFlash('success', 'Demande créée. Validez-la pour prévenir l\'agent et le propriétaire.');
+            if ($warning = $overlaps->warningFor($cleaningRequest)) {
+                $this->addFlash('warning', $warning);
+            }
 
             return $this->redirectToRoute('app_requests');
         }
@@ -173,7 +177,7 @@ class CleaningRequestController extends AbstractController
      * mission validée. Refusé pour une mission terminée, à valider ou annulée.
      */
     #[Route('/{id}/validate', name: 'app_request_validate')]
-    public function validate(CleaningRequest $cleaningRequest, Request $request, UserRepository $userRepository): Response
+    public function validate(CleaningRequest $cleaningRequest, Request $request, UserRepository $userRepository, OverlapDetector $overlaps): Response
     {
         $action = CleaningRequest::STATUS_PENDING === $cleaningRequest->getStatus() ? MissionWorkflow::VALIDATE : MissionWorkflow::RESCHEDULE;
         if (!$this->workflow->can($action, $cleaningRequest, $this->appUser())) {
@@ -193,6 +197,10 @@ class CleaningRequestController extends AbstractController
             } else {
                 $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
                 $this->addFlash('success', 'Mission modifiée. Les personnes concernées sont prévenues.');
+            }
+            // Partie 2 d : avertir d'un chevauchement, sans bloquer.
+            if ($warning = $overlaps->warningFor($cleaningRequest)) {
+                $this->addFlash('warning', $warning);
             }
 
             return $this->redirectToRoute('app_requests');
