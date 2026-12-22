@@ -94,6 +94,8 @@ APP_TAG=$(git rev-parse --short HEAD) APP_ENV_FILE=.env.demo.local \
 
 ## 3. Google Agenda (site réel uniquement)
 
+Document complet : [docs/GOOGLE_AGENDA.md](docs/GOOGLE_AGENDA.md) (mise en place, règles, diagnostic, reconnexion après `invalid_grant`). En bref :
+
 1. Dans la console Google, déclarer `https://dpservicessud.fr/google/callback` comme URI de redirection.
 2. Générer le jeton : `… exec php php bin/console app:google-auth`, puis le mettre dans `GOOGLE_CALENDAR_REFRESH_TOKEN`.
 3. Webhook (décision 6) : renseigner `GOOGLE_WEBHOOK_URL` et `GOOGLE_WEBHOOK_CHANNEL_TOKEN`, puis `… exec php php bin/console app:google-watch`. Le cron le renouvelle chaque nuit (`--force` pour forcer). Il est désactivé en démo.
