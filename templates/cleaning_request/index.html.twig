@@ -10,11 +10,9 @@
         <form method="get" class="filters__form">
             <select name="status">
                 <option value="">Tous les statuts</option>
-                <option value="PENDING" {{ currentStatus == 'PENDING' ? 'selected' : '' }}>⏳ En attente</option>
-                <option value="VALIDATED" {{ currentStatus == 'VALIDATED' ? 'selected' : '' }}>✅ Validée</option>
-                <option value="AWAITING_VALIDATION" {{ currentStatus == 'AWAITING_VALIDATION' ? 'selected' : '' }}>⏳ À valider</option>
-                <option value="COMPLETED" {{ currentStatus == 'COMPLETED' ? 'selected' : '' }}>🏁 Terminée</option>
-                <option value="CANCELLED" {{ currentStatus == 'CANCELLED' ? 'selected' : '' }}>❌ Annulée</option>
+                {% for code, label in mission_status_labels() %}
+                    <option value="{{ code }}" {{ currentStatus == code ? 'selected' : '' }}>{{ label }}</option>
+                {% endfor %}
             </select>
             <input type="date" name="date" value="{{ currentDate }}">
             <button type="submit"><i class="fa-solid fa-filter"></i> Filtrer</button>
@@ -62,36 +60,41 @@
                     <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}</td>
                     <td data-label="Femme de ménage">{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : '—' }}</td>
                     <td data-label="Statut">
-                        {% if req.status == 'PENDING' %}
-                            <span class="status-badge status-badge--sm status-badge--pending">En attente</span>
-                        {% elseif req.status == 'VALIDATED' %}
-                            <span class="status-badge status-badge--sm status-badge--validated">Validée</span>
-                        {% elseif req.status == 'AWAITING_VALIDATION' %}
-                            <span class="status-badge status-badge--sm status-badge--pending">À valider</span>
-                        {% elseif req.status == 'COMPLETED' %}
-                            <span class="status-badge status-badge--sm status-badge--completed">Terminée</span>
-                        {% elseif req.status == 'CANCELLED' %}
-                            <span class="status-badge status-badge--sm status-badge--cancelled">Annulée</span>
-                        {% endif %}
+                        {% set badge = {PENDING: 'pending', VALIDATED: 'validated', AWAITING_VALIDATION: 'pending', COMPLETED: 'completed', CANCELLED: 'cancelled'}[req.status] ?? 'pending' %}
+                        <span class="status-badge status-badge--sm status-badge--{{ badge }}">{{ req.status|mission_status }}</span>
                     </td>
                     <td data-label="Actions">
                         <div class="row-actions">
-                            <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--enable" title="Valider"><i class="fa-solid fa-check"></i></a>
-                            <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">
-                                <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
-                                <button type="submit" class="action-btn action-btn--edit" title="{{ req.status == 'AWAITING_VALIDATION' ? 'Valider la fin de mission' : 'Terminer' }}"><i class="fa-solid fa-flag-checkered"></i></button>
-                            </form>
-                            {% if req.status == 'AWAITING_VALIDATION' %}
-                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" onsubmit="var r = prompt('Motif du refus (transmis à l\'agent) :'); if (r === null) return false; this.reason.value = r; return true;">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}">
-                                    <input type="hidden" name="reason" value="">
-                                    <button type="submit" class="action-btn action-btn--delete" title="Refuser la fin de mission"><i class="fa-solid fa-rotate-left"></i></button>
+                            {# Seules les actions permises par MissionWorkflow sont proposées (et le serveur refuse les autres). #}
+                            {% if mission_can('validate', req) %}
+                                <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-check"></i> Valider</a>
+                            {% elseif mission_can('reschedule', req) %}
+                                <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-pen"></i> Modifier</a>
+                            {% endif %}
+                            {% if mission_can('validate_completion', req) %}
+                                <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
+                                    <button type="submit" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-flag-checkered"></i> Valider la fin</button>
+                                </form>
+                            {% elseif mission_can('admin_complete', req) %}
+                                <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Marquer cette mission comme terminée sans attendre l\'agent ?')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
+                                    <button type="submit" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-flag-checkered"></i> Marquer terminée</button>
                                 </form>
                             {% endif %}
-                            <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Annuler ?')">
-                                <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}">
-                                <button type="submit" class="action-btn action-btn--delete" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
-                            </form>
+                            {% if mission_can('reject_completion', req) %}
+                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" onsubmit="var r = prompt('Motif (transmis à l\'agent) :'); if (r === null) return false; this.reason.value = r; return true;">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}">
+                                    <input type="hidden" name="reason" value="">
+                                    <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-rotate-left"></i> Renvoyer à l'agent</button>
+                                </form>
+                            {% endif %}
+                            {% if mission_can('admin_cancel', req) %}
+                                <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Annuler cette mission ? L\'agent et le propriétaire seront prévenus.')">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}">
+                                    <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-xmark"></i> Annuler</button>
+                                </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

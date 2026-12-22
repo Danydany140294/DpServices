@@ -170,6 +170,7 @@ class CalendarController extends AbstractController
 
                 'extendedProps' => [
                     'status' => $req->getStatus(),
+                    'statusLabel' => $req->getStatusLabel(),
                     'service' => $req->getService()->getName(),
                     'cleaner' => $req->getAssignedCleaner()
                         ? $req->getAssignedCleaner()->getFirstname() . ' ' . $req->getAssignedCleaner()->getLastname()
@@ -299,6 +300,7 @@ public function moveEvent(
             'date' => $mission->getScheduledDate()?->format('d/m/Y'),
             'time' => $mission->getScheduledTime()?->format('H:i'),
             'status' => $mission->getStatus(),
+            'statusLabel' => $mission->getStatusLabel(),
             'cleaner' => $cleaner ? trim($cleaner->getFirstname().' '.$cleaner->getLastname()) : null,
             'comment' => $mission->getComment(),
         ]);

@@ -96,15 +96,8 @@
                             {% endif %}
                         </div>
                         <div class="mission-row__side">
-                            {% if req.status == 'PENDING' %}
-                                <span class="mission-badge mission-badge--pending">En attente</span>
-                            {% elseif req.status == 'VALIDATED' %}
-                                <span class="mission-badge mission-badge--upcoming">Validée</span>
-                            {% elseif req.status == 'COMPLETED' %}
-                                <span class="mission-badge mission-badge--done">Terminée</span>
-                            {% elseif req.status == 'CANCELLED' %}
-                                <span class="status-badge status-badge--sm status-badge--danger">Annulée</span>
-                            {% endif %}
+                            {% set badgeClass = {PENDING: 'mission-badge mission-badge--pending', VALIDATED: 'mission-badge mission-badge--upcoming', AWAITING_VALIDATION: 'mission-badge mission-badge--upcoming', COMPLETED: 'mission-badge mission-badge--done', CANCELLED: 'status-badge status-badge--sm status-badge--danger'}[req.status] ?? 'mission-badge mission-badge--pending' %}
+                            <span class="{{ badgeClass }}">{{ req.status|mission_status }}</span>
                         </div>
                     </div>
                 {% endfor %}

@@ -63,7 +63,7 @@
     <p class="text-muted">Google n'a pas pu être mis à jour pour ces missions ; un nouvel essai est fait à chaque synchronisation.</p>
     <ul>
         {% for m in pendingPushes %}
-            <li>#{{ m.id }} — {{ m.property.name }} — {{ m.scheduledDate|date('d/m/Y') }} {{ m.scheduledTime|date('H:i') }} ({{ m.status }})</li>
+            <li>#{{ m.id }} — {{ m.property.name }} — {{ m.scheduledDate|date('d/m/Y') }} {{ m.scheduledTime|date('H:i') }} ({{ m.status|mission_status }})</li>
         {% else %}
             <li class="text-muted">Aucune.</li>
         {% endfor %}

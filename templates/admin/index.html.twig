@@ -184,7 +184,7 @@
                         {% elseif m.status == 'COMPLETED' %}
                             <span class="dash-pill muted">Terminée</span>
                         {% else %}
-                            <span class="dash-pill muted">{{ m.status }}</span>
+                            <span class="dash-pill muted">{{ m.status|mission_status }}</span>
                         {% endif %}
                     </li>
                 {% else %}

@@ -3856,3 +3856,6 @@ textarea{
 /* Notifications : formulaire POST qui garde l'apparence d'un lien (correction CSRF). */
 .notif-read-form { display: contents; }
 :where(.notif-read-btn) { background: none; border: 0; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+
+/* Bouton d'action avec libellé visible (liste des demandes). */
+.action-btn--text { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; white-space: nowrap; font-weight: 600; }

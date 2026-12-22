@@ -122,7 +122,7 @@ window.openMissionModal = function(id) {
             document.getElementById('mission-modal-service').textContent = data.service;
             document.getElementById('mission-modal-date').textContent = data.date;
             document.getElementById('mission-modal-time').textContent = data.time;
-            document.getElementById('mission-modal-status').textContent = data.status;
+            document.getElementById('mission-modal-status').textContent = data.statusLabel || data.status;
             document.getElementById('mission-modal-cleaner').textContent = data.cleaner || 'Non assigné';
 
             const commentRow = document.getElementById('mission-modal-comment-row');

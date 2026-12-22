@@ -3279,3 +3279,5 @@ textarea{
 }
 
 }
+/* Bouton d'action avec libellé visible (liste des demandes). */
+.action-btn--text { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; white-space: nowrap; font-weight: 600; }

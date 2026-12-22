@@ -44,15 +44,8 @@
                                 {{ req.property.name }}
                             </div>
 
-                            {% if req.status == 'PENDING' %}
-                                <span class="mission-badge mission-badge--pending">En attente</span>
-                            {% elseif req.status == 'VALIDATED' %}
-                                <span class="mission-badge mission-badge--upcoming">Validée</span>
-                            {% elseif req.status == 'COMPLETED' %}
-                                <span class="mission-badge mission-badge--done">Terminée</span>
-                            {% elseif req.status == 'CANCELLED' %}
-                                <span class="status-badge status-badge--sm status-badge--danger">Annulée</span>
-                            {% endif %}
+                            {% set badgeClass = {PENDING: 'mission-badge mission-badge--pending', VALIDATED: 'mission-badge mission-badge--upcoming', AWAITING_VALIDATION: 'mission-badge mission-badge--upcoming', COMPLETED: 'mission-badge mission-badge--done', CANCELLED: 'status-badge status-badge--sm status-badge--danger'}[req.status] ?? 'mission-badge mission-badge--pending' %}
+                            <span class="{{ badgeClass }}">{{ req.status|mission_status }}</span>
 
                         </div>
 
@@ -77,15 +70,18 @@
                             </div>
                         {% endif %}
 
-                        {% if req.status == 'PENDING' %}
+                        {% if mission_can('owner_edit', req) or mission_can('owner_cancel', req) %}
                             <div class="requests-actions" style="margin-top:8px;">
 
+                                {% if mission_can('owner_edit', req) %}
                                 <a href="{{ path('app_owner_request_edit', {id:req.id}) }}"
                                    class="table-action-link">
                                     <i class="fa-solid fa-pen"></i>
                                     Modifier
                                 </a>
+                                {% endif %}
 
+                                {% if mission_can('owner_cancel', req) %}
                                 <form method="post"
                                       action="{{ path('app_owner_request_cancel', {id:req.id}) }}"
                                       class="inline-form"
@@ -102,6 +98,7 @@
                                     </button>
 
                                 </form>
+                                {% endif %}
 
                             </div>
                         {% endif %}

@@ -105,7 +105,7 @@ final class MissionCompletionWorkflowTest extends AppWebTestCase
         $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $this->createUser('ROLE_CLEANER'), CleaningRequest::STATUS_AWAITING_VALIDATION);
         $this->login($this->createUser('ROLE_ADMIN'));
         $crawler = $this->client->request('GET', '/admin/requests');
-        self::assertSelectorTextContains('body', 'À valider');
+        self::assertSelectorTextContains('body', 'Fin à valider');
         self::assertCount(1, $crawler->filter('form[action$="/'.$mission->getId().'/reject-completion"]'));
     }
 }
