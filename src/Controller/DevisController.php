@@ -122,8 +122,15 @@ public function nouveau(
         return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
     }
 
-    $pdfContent = $pdfService->generer($devis);
-    $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getId());
+    try {
+        $pdfContent = $pdfService->generer($devis);
+        $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getId());
+    } catch (\Throwable $e) {
+        // Délai, quota, erreur du fournisseur : statut inchangé, erreur visible.
+        $this->addFlash('error', 'Le devis n\'a pas pu être envoyé (service d\'e-mail indisponible). Il reste « '.$devis->getStatus().' ». Réessayez plus tard.');
+
+        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+    }
 
     $devis->setStatus('envoye');
     $devis->setSentAt(new \DateTimeImmutable());

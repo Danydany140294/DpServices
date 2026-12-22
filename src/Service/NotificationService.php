@@ -18,7 +18,26 @@ class NotificationService
         private readonly EntityManagerInterface $entityManager,
         private readonly CleanerSmsService $cleanerSmsService,
         private readonly LoggerInterface $logger,
+        private readonly ActivityLogService $journal,
     ) {
+    }
+
+    /**
+     * Point E26 : un SMS en échec (délai, quota, erreur 500, clé absente) ne bloque
+     * jamais et n'est jamais compté comme envoyé ; l'échec est tracé dans le journal
+     * d'activité visible de l'admin (sans numéro ni clé : destinataire et motif court).
+     */
+    private function smsFailed(User $recipient, \Throwable $e): void
+    {
+        $this->logger->warning('NotificationService: échec envoi SMS (notification in-app envoyée malgré tout)', [
+            'user_id' => $recipient->getId(),
+            'exception' => $e::class,
+        ]);
+        try {
+            $this->journal->log('Échec d\'envoi SMS', sprintf('%s %s — %s', $recipient->getFirstname(), $recipient->getLastname(), mb_substr($e->getMessage(), 0, 160)));
+        } catch (\Throwable) {
+            // Le journal ne doit pas faire échouer l'action en cours.
+        }
     }
 
     public function notify(User $recipient, string $type, string $message, ?string $link = null): Notification
@@ -68,11 +87,7 @@ class NotificationService
         try {
             $this->cleanerSmsService->sendSms($recipient, $message);
         } catch (\Throwable $e) {
-            $this->logger->warning('NotificationService: échec envoi SMS (notification in-app envoyée malgré tout)', [
-                'user_id' => $recipient->getId(),
-                'type' => $type,
-                'exception' => $e->getMessage(),
-            ]);
+            $this->smsFailed($recipient, $e);
         }
     }
 
@@ -90,11 +105,7 @@ class NotificationService
         try {
             $this->cleanerSmsService->sendSms($cleaner, $message);
         } catch (\Throwable $e) {
-            $this->logger->warning('NotificationService: échec envoi SMS mission assignée (notification in-app envoyée malgré tout)', [
-                'cleaner_id' => $cleaner->getId(),
-                'cleaning_request_id' => $cleaningRequest->getId(),
-                'exception' => $e->getMessage(),
-            ]);
+            $this->smsFailed($cleaner, $e);
         }
     }
 
@@ -112,11 +123,7 @@ class NotificationService
         try {
             $this->cleanerSmsService->sendSms($cleaner, $message);
         } catch (\Throwable $e) {
-            $this->logger->warning('NotificationService: échec envoi SMS mission annulée (notification in-app envoyée malgré tout)', [
-                'cleaner_id' => $cleaner->getId(),
-                'cleaning_request_id' => $cleaningRequest->getId(),
-                'exception' => $e->getMessage(),
-            ]);
+            $this->smsFailed($cleaner, $e);
         }
     }
 
@@ -134,11 +141,7 @@ class NotificationService
         try {
             $this->cleanerSmsService->sendSms($cleaner, $message);
         } catch (\Throwable $e) {
-            $this->logger->warning('NotificationService: échec envoi SMS relance mission (notification in-app envoyée malgré tout)', [
-                'cleaner_id' => $cleaner->getId(),
-                'cleaning_request_id' => $cleaningRequest->getId(),
-                'exception' => $e->getMessage(),
-            ]);
+            $this->smsFailed($cleaner, $e);
         }
     }
 
@@ -162,11 +165,7 @@ class NotificationService
         try {
             $this->cleanerSmsService->sendSms($owner, $message);
         } catch (\Throwable $e) {
-            $this->logger->warning('NotificationService: échec envoi SMS mission terminée (notification in-app envoyée malgré tout)', [
-                'owner_id' => $owner->getId(),
-                'cleaning_request_id' => $cleaningRequest->getId(),
-                'exception' => $e->getMessage(),
-            ]);
+            $this->smsFailed($owner, $e);
         }
     }
 }

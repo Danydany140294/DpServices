@@ -24,6 +24,12 @@ class MistralService
      * Ne lève jamais d'exception : en cas de délai dépassé, de quota ou
      * d'erreur, renvoie un message lisible (l'écran ne doit pas planter).
      */
+    /** Vrai quand generate() n'a pas obtenu de vraie réponse (à afficher comme erreur, jamais comme texte). */
+    public static function failed(string $response): bool
+    {
+        return self::ERROR_RESPONSE === $response;
+    }
+
     public function generate(string $prompt): string
     {
         if ($this->appMode->isExternalSimulated()) {
@@ -50,13 +56,20 @@ class MistralService
             ]);
             $data = $response->toArray();
         } catch (\Throwable $e) {
-            $this->logger->warning('MistralService: appel en échec', ['exception' => $e::class]);
+            // Classe et code HTTP seulement : jamais la clé ni le corps de la réponse.
+            $code = $e instanceof \Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface ? $e->getResponse()->getStatusCode() : null;
+            $this->logger->warning('MistralService: appel en échec', ['exception' => $e::class, 'http_code' => $code]);
 
             return self::ERROR_RESPONSE;
         }
 
         $content = $data['choices'][0]['message']['content'] ?? null;
+        if (!is_string($content) || '' === trim($content)) {
+            $this->logger->warning('MistralService: réponse sans texte exploitable');
 
-        return is_string($content) && $content !== '' ? $content : self::ERROR_RESPONSE;
+            return self::ERROR_RESPONSE;
+        }
+
+        return $content;
     }
 }

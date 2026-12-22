@@ -46,6 +46,11 @@ class LeadCampaignController extends AbstractController
                 $prompt   = "Écris un email de prospection professionnel et personnalisé pour proposer des services de ménage Airbnb à une entreprise de type '$category' située à $city. Signe avec 'L\'équipe DP Services'. Email direct, chaleureux, 150 mots max. Donne uniquement l'email sans commentaires.";
 
                 $aiBody = $mistral->generate($prompt);
+                if (MistralService::failed($aiBody)) {
+                    $this->addFlash('error', $aiBody);
+
+                    return $this->redirectToRoute('app_lead_email', ['id' => $lead->getId()]);
+                }
 
                 return $this->render('lead_campaign/email.html.twig', [
                     'lead'      => $lead,
@@ -94,10 +99,15 @@ class LeadCampaignController extends AbstractController
                 $prompt   = "Écris un SMS de prospection pour proposer des services de ménage Airbnb à une entreprise de type '$category' à $city. Maximum 160 caractères. SMS direct et professionnel. Donne uniquement le texte du SMS sans commentaires.";
 
                 $aiMessage = $mistral->generate($prompt);
+                if (MistralService::failed($aiMessage)) {
+                    $this->addFlash('error', $aiMessage);
+
+                    return $this->redirectToRoute('app_lead_sms', ['id' => $lead->getId()]);
+                }
 
                 return $this->render('lead_campaign/sms.html.twig', [
                     'lead'      => $lead,
-                    'aiMessage' => substr($aiMessage, 0, 160),
+                    'aiMessage' => mb_substr($aiMessage, 0, 160),
                 ]);
             }
 

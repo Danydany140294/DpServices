@@ -228,6 +228,11 @@ public function summarize(Lead $lead, Request $request, MistralService $mistral)
     $prompt = "Voici un prospect commercial : entreprise '$category' à $city, score $score/100, statut $status, $activities action(s) enregistrée(s). Fais une synthèse en 3 lignes maximum : qui est ce prospect, où il en est, et quel est ton conseil pour la prochaine action commerciale. Sois direct et pratique.";
 
     $summary = $mistral->generate($prompt);
+    if (MistralService::failed($summary)) {
+        $this->addFlash('error', $summary);
+
+        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+    }
 
     $this->addFlash('ai_summary', $summary);
     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
@@ -243,10 +248,19 @@ public function aiSuggest(Lead $lead, Request $request, MistralService $mistral)
     $prompt = "Pour une entreprise de type '$category' à $city, quelles prestations de ménage Airbnb recommandes-tu parmi cette liste exacte : 'Ménage Standard ≤45m²', 'Option Linge', 'Entretien canapé/Matelas/Tapis', 'Ménage approfondi', 'Check-in / Check-out', 'Stock consommables', 'Main d'œuvre ménage'. Réponds UNIQUEMENT avec un JSON de ce format, sans aucun texte avant ou après : {\"suggestions\": [\"nom exact 1\", \"nom exact 2\"], \"explication\": \"2 phrases max\"}";
 
     $raw = $mistral->generate($prompt);
-    $data = json_decode($raw, true);
+    $data = MistralService::failed($raw) ? null : json_decode($raw, true);
+    $suggestions = is_array($data) && is_array($data['suggestions'] ?? null)
+        ? array_values(array_filter($data['suggestions'], 'is_string'))
+        : null;
+    if (null === $suggestions) {
+        // Panne, quota, délai dépassé ou réponse illisible : rien n'est pré-coché, on le dit.
+        $this->addFlash('error', MistralService::failed($raw) ? $raw : 'La réponse de l\'IA est illisible : aucune prestation suggérée.');
 
-    $this->addFlash('ai_summary', $data['explication'] ?? 'Suggestions générées.');
-    $this->addFlash('ai_suggestions', json_encode($data['suggestions'] ?? []));
+        return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
+    }
+
+    $this->addFlash('ai_summary', is_string($data['explication'] ?? null) ? $data['explication'] : 'Suggestions générées.');
+    $this->addFlash('ai_suggestions', json_encode($suggestions));
 
     return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
 }
