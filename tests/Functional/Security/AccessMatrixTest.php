@@ -72,6 +72,7 @@ final class AccessMatrixTest extends AppWebTestCase
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
+            'app_company_settings' => ['GET', $a],
             'app_sync_status' => ['GET', $a],
             'app_calendar_move' => ['POST', $a],
             'app_requests' => ['GET', $a],

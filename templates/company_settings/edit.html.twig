@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paramètres — DP Services{% endblock %}
+{% block page_title %}Paramètres de l'entreprise{% endblock %}
+
+{% block body %}
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon"><i class="fa-solid fa-building"></i></div>
+            <div>
+                <h2>Coordonnées de l'entreprise</h2>
+                <p>Affichées sur les devis PDF et dans les e-mails. Les clés d'API et mots de passe ne se règlent pas ici : ils restent sur le serveur.</p>
+            </div>
+        </div>
+        {{ form_start(form, {'attr': {'class': 'form-card__body'}}) }}
+            <div class="form-grid-2">
+                {{ form_row(form.name) }}
+                {{ form_row(form.phone) }}
+            </div>
+            <div class="form-grid-2">
+                {{ form_row(form.email) }}
+                {{ form_row(form.siret) }}
+            </div>
+            {{ form_row(form.address) }}
+            {{ form_row(form.tagline) }}
+            <div class="form-grid-2">
+                {{ form_row(form.vatMention) }}
+                {{ form_row(form.quoteValidityDays) }}
+            </div>
+            {{ form_row(form.emailSignature) }}
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--success btn--lg"><i class="fa-solid fa-check"></i> Enregistrer</button>
+            </div>
+            {% if settings.updatedAt %}<p class="text-secondary">Dernière modification : {{ settings.updatedAt|date('d/m/Y H:i') }} (détail dans l'historique).</p>{% endif %}
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

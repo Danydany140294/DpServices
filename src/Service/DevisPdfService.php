@@ -12,6 +12,7 @@ class DevisPdfService
 {
     public function __construct(
         private Environment $twig,
+        private \App\Service\Company\CompanySettingsProvider $company,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
     ) {}
@@ -39,6 +40,7 @@ class DevisPdfService
 
         $html = $this->twig->render('devis/pdf.html.twig', [
             'devis' => $devis,
+            'company' => $this->company->get(),
         ]);
 
         $dompdf->loadHtml($html);

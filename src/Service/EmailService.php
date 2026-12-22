@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Service\Company\CompanySettingsProvider;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
@@ -14,8 +15,19 @@ use Symfony\Component\Mime\Email;
 class EmailService
 {
     public function __construct(
-        private MailerInterface $mailer
+        private MailerInterface $mailer,
+        private CompanySettingsProvider $company,
     ) {}
+
+    /** Partie 2 a : réponse vers l'e-mail de contact de l'entreprise, s'il est renseigné. */
+    private function send(Email $email): void
+    {
+        $contact = $this->company->get()->getEmail();
+        if (null !== $contact && [] === $email->getReplyTo()) {
+            $email->replyTo($contact);
+        }
+        $this->mailer->send($email);
+    }
 
     private static function e(string $value): string
     {
@@ -49,7 +61,7 @@ class EmailService
                 '<p>Connectez-vous sur DP Services pour voir les détails.</p>'
             );
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 
     public function sendMissionCompleted(string $to, string $firstname, string $property, string $date): void
@@ -67,7 +79,7 @@ class EmailService
                 '</ul>'
             );
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 
     /**
@@ -93,7 +105,7 @@ class EmailService
                 '<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.</p>'
             );
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 
     /** Partie 2 b : lien « mot de passe oublié ». */
@@ -116,7 +128,7 @@ class EmailService
                 '<p>Si vous n\'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.</p>'
             );
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 
     public function sendDevis(string $to, string $companyName, string $pdfContent, int $devisId): void
@@ -124,15 +136,15 @@ class EmailService
         $email = (new Email())
             ->to($to)
             ->subject('Votre devis DP Services N°' . $devisId)
-            ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par DP Services.\n\nCordialement,\nL'équipe DP Services")
+            ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par ".$this->company->get()->getName().".\n\nCordialement,\n".$this->company->get()->getEmailSignature())
             ->html(
                 '<h1>Bonjour,</h1>' .
-                '<p>Veuillez trouver ci-joint votre devis N°' . $devisId . ' établi par DP Services.</p>' .
+                '<p>Veuillez trouver ci-joint votre devis N°' . $devisId . ' établi par ' . self::e($this->company->get()->getName()) . '.</p>' .
                 '<p>N\'hésitez pas à nous contacter pour toute question.</p>' .
-                '<p>Cordialement,<br>L\'équipe DP Services</p>'
+                '<p>Cordialement,<br>' . self::e($this->company->get()->getEmailSignature()) . '</p>'
             )
             ->attach($pdfContent, 'devis-' . $devisId . '.pdf', 'application/pdf');
 
-        $this->mailer->send($email);
+        $this->send($email);
     }
 }

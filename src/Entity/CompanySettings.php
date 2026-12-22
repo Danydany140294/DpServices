@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Partie 2 a : coordonnées de l'entreprise, modifiables par l'admin, utilisées
+ * sur le devis PDF et dans les e-mails. Une seule ligne (id = 1).
+ * AUCUNE clé d'API ni aucun secret ici : ils restent dans l'environnement.
+ */
+#[ORM\Entity]
+#[ORM\Table(name: 'company_settings')]
+class CompanySettings
+{
+    public const SINGLE_ID = 1;
+
+    /** Valeurs utilisées tant que l'admin n'a rien enregistré (celles d'avant la partie 2 a). */
+    public const DEFAULTS = [
+        'name' => 'DP Services Sud',
+        'phone' => '06 08 12 81 03',
+        'email' => 'Dpservicesud@gmail.com',
+        'address' => null,
+        'siret' => null,
+        'tagline' => 'Disponible 7j/7 — Intervention rapide',
+        'vatMention' => 'TVA non applicable — Art. 293 B du CGI',
+        'quoteValidityDays' => 30,
+        'emailSignature' => 'L\'équipe DP Services',
+    ];
+
+    #[ORM\Id]
+    #[ORM\Column]
+    private int $id = self::SINGLE_ID;
+
+    #[ORM\Column(length: 120)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 120)]
+    private string $name = self::DEFAULTS['name'];
+
+    #[ORM\Column(length: 30, nullable: true)]
+    #[Assert\Length(max: 30)]
+    #[Assert\Regex(pattern: '/^[0-9+ ().-]*$/', message: 'Numéro de téléphone invalide.')]
+    private ?string $phone = self::DEFAULTS['phone'];
+
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Assert\Email]
+    #[Assert\Length(max: 180)]
+    private ?string $email = self::DEFAULTS['email'];
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $address = null;
+
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Assert\Regex(pattern: '/^[0-9 ]{9,17}$/', message: 'SIREN ou SIRET : 9 ou 14 chiffres.')]
+    private ?string $siret = null;
+
+    #[ORM\Column(length: 150, nullable: true)]
+    #[Assert\Length(max: 150)]
+    private ?string $tagline = self::DEFAULTS['tagline'];
+
+    #[ORM\Column(length: 150, nullable: true)]
+    #[Assert\Length(max: 150)]
+    private ?string $vatMention = self::DEFAULTS['vatMention'];
+
+    #[ORM\Column]
+    #[Assert\Range(min: 1, max: 365)]
+    private int $quoteValidityDays = self::DEFAULTS['quoteValidityDays'];
+
+    #[ORM\Column(length: 120)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 120)]
+    private string $emailSignature = self::DEFAULTS['emailSignature'];
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
+
+    public function getId(): int { return $this->id; }
+    public function getName(): string { return $this->name; }
+    public function setName(?string $v): static { $this->name = trim((string) $v); return $this; }
+    public function getPhone(): ?string { return $this->phone; }
+    public function setPhone(?string $v): static { $this->phone = self::clean($v); return $this; }
+    public function getEmail(): ?string { return $this->email; }
+    public function setEmail(?string $v): static { $this->email = self::clean($v); return $this; }
+    public function getAddress(): ?string { return $this->address; }
+    public function setAddress(?string $v): static { $this->address = self::clean($v); return $this; }
+    public function getSiret(): ?string { return $this->siret; }
+    public function setSiret(?string $v): static { $this->siret = self::clean($v); return $this; }
+    public function getTagline(): ?string { return $this->tagline; }
+    public function setTagline(?string $v): static { $this->tagline = self::clean($v); return $this; }
+    public function getVatMention(): ?string { return $this->vatMention; }
+    public function setVatMention(?string $v): static { $this->vatMention = self::clean($v); return $this; }
+    public function getQuoteValidityDays(): int { return $this->quoteValidityDays; }
+    public function setQuoteValidityDays(?int $v): static { $this->quoteValidityDays = (int) $v; return $this; }
+    public function getEmailSignature(): string { return $this->emailSignature; }
+    public function setEmailSignature(?string $v): static { $this->emailSignature = trim((string) $v); return $this; }
+    public function getUpdatedAt(): ?\DateTimeImmutable { return $this->updatedAt; }
+    public function setUpdatedAt(?\DateTimeImmutable $v): static { $this->updatedAt = $v; return $this; }
+
+    /** @return array<string, string|int|null> pour comparer avant et après (journal). */
+    public function toArray(): array
+    {
+        return [
+            'name' => $this->name, 'phone' => $this->phone, 'email' => $this->email, 'address' => $this->address,
+            'siret' => $this->siret, 'tagline' => $this->tagline, 'vatMention' => $this->vatMention,
+            'quoteValidityDays' => $this->quoteValidityDays, 'emailSignature' => $this->emailSignature,
+        ];
+    }
+
+    private static function clean(?string $v): ?string
+    {
+        $v = trim((string) $v);
+
+        return '' === $v ? null : $v;
+    }
+}

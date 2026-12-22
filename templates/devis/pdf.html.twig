@@ -45,11 +45,13 @@
 
 <div class="header">
     <div class="header-left">
-        <div class="company-name">DP Services Sud</div>
+        <div class="company-name">{{ company.name }}</div>
         <div class="company-contact">
-            06 08 12 81 03<br>
-            Dpservicesud@gmail.com<br>
-            Disponible 7j/7 — Intervention rapide
+            {% if company.address %}{{ company.address }}<br>{% endif %}
+            {% if company.phone %}{{ company.phone }}<br>{% endif %}
+            {% if company.email %}{{ company.email }}<br>{% endif %}
+            {% if company.siret %}SIRET {{ company.siret }}<br>{% endif %}
+            {{ company.tagline }}
         </div>
     </div>
     <div class="header-right">
@@ -123,7 +125,7 @@
     {% else %}
         <div class="total-final">TOTAL : {{ subtotal|number_format(2, ',', ' ') }} €</div>
     {% endif %}
-    <div class="tva-mention">TVA non applicable — Art. 293 B du CGI</div>
+    {% if company.vatMention %}<div class="tva-mention">{{ company.vatMention }}</div>{% endif %}
 </div>
 
 {% if devis.notes %}
@@ -133,8 +135,8 @@
 {% endif %}
 
 <div class="footer">
-    DP Services Sud · 06 08 12 81 03 · Dpservicesud@gmail.com · Disponible 7j/7<br>
-    Devis valable 30 jours à compter de sa date d'émission.
+    {{ [company.name, company.phone, company.email]|filter(v => v)|join(' · ') }}<br>
+    Devis valable {{ company.quoteValidityDays }} jours à compter de sa date d'émission.
 </div>
 
 </body>
