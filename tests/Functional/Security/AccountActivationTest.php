@@ -29,7 +29,7 @@ final class AccountActivationTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/admin/users/new');
         self::assertCount(0, $crawler->filter('input[type="password"]'), 'L\'admin ne choisit plus le mot de passe');
 
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $form['user[firstname]'] = 'Lina';
         $form['user[lastname]'] = 'Testeuse';
         $form['user[email]'] = 'lina.activation@example.test';
@@ -69,7 +69,7 @@ final class AccountActivationTest extends AppWebTestCase
 
         // Connexion avec le mot de passe choisi.
         $crawler = $this->client->request('GET', '/login');
-        $this->client->submit($crawler->filter('form')->form(), ['_username' => 'lina.activation@example.test', '_password' => 'un-mot-de-passe-solide']);
+        $this->client->submit($crawler->filter('form:not(.logout-form)')->form(), ['_username' => 'lina.activation@example.test', '_password' => 'un-mot-de-passe-solide']);
         self::assertResponseRedirects('/dashboard');
     }
 

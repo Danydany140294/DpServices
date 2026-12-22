@@ -23,7 +23,7 @@ final class UserDeactivationTest extends AppWebTestCase
     private function loginWithForm(string $email, string $password): void
     {
         $crawler = $this->client->request('GET', '/login');
-        $form = $crawler->filter('form')->form(['_username' => $email, '_password' => $password]);
+        $form = $crawler->filter('form:not(.logout-form)')->form(['_username' => $email, '_password' => $password]);
         $this->client->submit($form);
     }
 

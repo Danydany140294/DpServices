@@ -356,7 +356,7 @@ final class GoogleSyncTest extends AppWebTestCase
         $service = $this->createService();
         $this->login($owner);
         $crawler = $this->client->request('GET', '/owner/requests/new');
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = $form->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['property'] = $property->getId();

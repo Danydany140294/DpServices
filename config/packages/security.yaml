@@ -25,9 +25,14 @@ security:
             login_throttling:
                 max_attempts: 5
                 interval: '15 minutes'
+            # B19 : déconnexion uniquement en POST avec jeton CSRF (un simple lien ou
+            # une image ne peut plus déconnecter quelqu'un).
             logout:
                 path: app_logout
                 target: /login
+                enable_csrf: true
+                csrf_token_id: logout
+                csrf_parameter: _csrf_token
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }

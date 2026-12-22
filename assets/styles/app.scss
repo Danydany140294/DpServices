@@ -3300,3 +3300,9 @@ textarea{
 #calendar .fc-daygrid .fc-mission-event .fc-event-title-container { min-width: 0; flex: 1 1 100%; }
 .row-actions { flex-wrap: wrap; }
 @media (max-width: 768px) { .row-actions .action-btn--text { white-space: normal; height: auto; min-height: 34px; padding: 6px 10px; } }
+
+/* Déconnexion en formulaire POST (B19) : le bouton garde l'apparence de l'ancien lien. */
+.logout-form { display: inline-flex; margin: 0; }
+.logout-form button { border: none; cursor: pointer; font: inherit; }
+.logout-form button.btn--block { width: 100%; }
+.logout-form:has(.btn--block) { display: flex; width: 100%; }

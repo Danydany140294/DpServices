@@ -16,9 +16,7 @@
         </div>
     </div>
 
-    <a href="{{ path('app_logout') }}" class="btn btn--secondary btn--block u-mt-1">
-        Se déconnecter
-    </a>
+    {% include '_logout_form.html.twig' with {css: 'btn btn--secondary btn--block u-mt-1', label: 'Se déconnecter'} %}
 
     {% include 'cleaner/_bottom_nav.html.twig' %}
 

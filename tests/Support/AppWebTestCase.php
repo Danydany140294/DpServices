@@ -191,6 +191,12 @@ abstract class AppWebTestCase extends WebTestCase
     /**
      * Génère un jeton CSRF valide dans la session du client de test.
      */
+    /** Déconnexion comme un navigateur : POST, jeton, en-tête Origin (jeton « logout » sans état). */
+    protected function logout(): void
+    {
+        $this->client->request('POST', '/logout', ['_csrf_token' => $this->csrf('logout')], [], ['HTTP_ORIGIN' => 'http://localhost']);
+    }
+
     protected function csrf(string $tokenId): string
     {
         $container = static::getContainer();

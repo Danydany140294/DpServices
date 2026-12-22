@@ -23,7 +23,7 @@
             <h1>Tableau de bord</h1>
             <div class="user-info">
                 <span>{{ user.firstname }} {{ user.lastname }}</span>
-                <a href="{{ path('app_logout') }}" class="logout">Déconnexion</a>
+                {% include '_logout_form.html.twig' with {css: 'logout', label: 'Déconnexion'} %}
             </div>
         </div>
 

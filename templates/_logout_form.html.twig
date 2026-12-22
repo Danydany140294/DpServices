@@ -1,0 +1,7 @@
+{# Déconnexion : POST + jeton CSRF (B19). Paramètres : css (classe du bouton), label (texte visible, facultatif). #}
+<form method="post" action="{{ path('app_logout') }}" class="logout-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+    <button type="submit" class="{{ css|default('') }}" title="Déconnexion" aria-label="Déconnexion">
+        {% if label|default(false) %}{{ label }}{% else %}<i class="fa-solid fa-arrow-right-from-bracket"></i>{% endif %}
+    </button>
+</form>

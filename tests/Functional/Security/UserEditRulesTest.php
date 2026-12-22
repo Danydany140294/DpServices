@@ -17,7 +17,7 @@ final class UserEditRulesTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/admin/users/'.$owner->getId().'/edit');
         self::assertCount(0, $crawler->filter('input[type="password"]'));
 
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = $form->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['plainPassword'] = 'MotDePasseImposeParAdmin1';
@@ -37,10 +37,10 @@ final class UserEditRulesTest extends AppWebTestCase
         self::assertMatchesRegularExpression('#/activation/([A-Za-z0-9_-]{20,100})#', $body);
         preg_match('#/activation/([A-Za-z0-9_-]{20,100})#', $body, $m);
 
-        $this->client->request('GET', '/logout');
+        $this->logout();
         $crawler = $this->client->request('GET', '/activation/'.$m[1]);
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->filter('form')->form(), ['password' => 'NouveauMotDePasse42', 'password_confirm' => 'NouveauMotDePasse42']);
+        $this->client->submit($crawler->filter('form:not(.logout-form)')->form(), ['password' => 'NouveauMotDePasse42', 'password_confirm' => 'NouveauMotDePasse42']);
         self::assertResponseRedirects('/login');
         $hasher = static::getContainer()->get('security.user_password_hasher');
         self::assertTrue($hasher->isPasswordValid($this->reload($owner), 'NouveauMotDePasse42'));
@@ -53,7 +53,7 @@ final class UserEditRulesTest extends AppWebTestCase
         $this->login($admin);
         $crawler = $this->client->request('GET', '/admin/users/'.$other->getId().'/edit');
         self::assertCount(0, $crawler->filter('select[name$="[roles][]"]'));
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = $form->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['firstname'] = 'Renommé';

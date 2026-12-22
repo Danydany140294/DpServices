@@ -41,7 +41,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_login' => ['GET', self::ALL],
             'app_home' => ['GET', self::ALL],
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
-            'app_logout' => ['GET', self::ALL],
+            'app_logout' => ['POST', self::ALL], // sans jeton : refusé, voir LogoutTest
             'app_activation' => ['GET', self::ALL], // jeton inconnu → 404, voir AccountActivationTest
             'app_prospect_unsubscribe' => ['GET', self::ALL], // signature invalide → 404, voir ProspectionRulesTest
             // Tout utilisateur connecté

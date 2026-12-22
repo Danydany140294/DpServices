@@ -23,7 +23,7 @@ final class LoginThrottlingTest extends AppWebTestCase
     private function attempt(string $email, string $password, bool $withToken = true): void
     {
         $crawler = $this->client->request('GET', '/login');
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = ['_username' => $email, '_password' => $password];
         if (!$withToken) {
             $values['_csrf_token'] = 'jeton-invalide';

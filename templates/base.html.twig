@@ -71,9 +71,7 @@
                 {# Avatar + logout #}
                 {% if app.user %}
                     <span class="mobile-topbar-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</span>
-                    <a href="{{ path('app_logout') }}" class="mobile-topbar-btn" title="Déconnexion">
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    </a>
+                    {% include '_logout_form.html.twig' with {css: 'mobile-topbar-btn'} %}
                 {% endif %}
             </div>
         {% endif %}
@@ -166,9 +164,7 @@
                                 {% endif %}
                             </span>
                         </span>
-                        <a href="{{ path('app_logout') }}" class="logout" title="Déconnexion">
-                            <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                        </a>
+                        {% include '_logout_form.html.twig' with {css: 'logout'} %}
                     </div>
                 {% endif %}
                 {% if is_granted('ROLE_OWNER') %}
@@ -342,9 +338,7 @@
                 <div class="mobile-drawer__user-name">{{ app.user.firstname }} {{ app.user.lastname }}</div>
                 <div class="mobile-drawer__user-role">Administrateur</div>
             </div>
-            <a href="{{ path('app_logout') }}" class="mobile-drawer__logout" title="Déconnexion">
-                <i class="fa-solid fa-arrow-right-from-bracket"></i>
-            </a>
+            {% include '_logout_form.html.twig' with {css: 'mobile-drawer__logout'} %}
         </div>
         {% endif %}
     </div>

@@ -78,7 +78,7 @@ final class ServerValidationTest extends AppWebTestCase
         $this->admin();
         $existing = $this->createUser('ROLE_OWNER', ['email' => 'doublon@example.test']);
         $crawler = $this->client->request('GET', '/admin/users/new');
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = $form->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['firstname'] = 'Jean';
@@ -102,7 +102,7 @@ final class ServerValidationTest extends AppWebTestCase
         self::assertStringNotContainsString('href="javascript:', (string) $this->client->getResponse()->getContent());
 
         $crawler = $this->client->request('GET', '/acquisition/leads/'.$lead->getId().'/edit');
-        $form = $crawler->filter('form')->form();
+        $form = $crawler->filter('form:not(.logout-form)')->form();
         $values = $form->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['website'] = 'javascript:alert(document.cookie)';
@@ -114,7 +114,7 @@ final class ServerValidationTest extends AppWebTestCase
     {
         $this->admin();
         $crawler = $this->client->request('GET', '/acquisition/leads/new');
-        $values = $crawler->filter('form')->form()->getPhpValues();
+        $values = $crawler->filter('form:not(.logout-form)')->form()->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['companyName'] = 'Société';
         $values[$name]['city'] = 'Nîmes';
@@ -130,7 +130,7 @@ final class ServerValidationTest extends AppWebTestCase
         $service = $this->createService();
         $this->login($owner);
         $crawler = $this->client->request('GET', '/owner/requests/new');
-        $values = $crawler->filter('form')->form()->getPhpValues();
+        $values = $crawler->filter('form:not(.logout-form)')->form()->getPhpValues();
         $name = array_key_first($values);
         $values[$name]['property'] = $property->getId();
         $values[$name]['service'] = $service->getId();

@@ -44,7 +44,7 @@ final class OutputEscapingTest extends AppWebTestCase
         $this->login($admin);
         $crawler = $this->client->request('GET', '/admin/requests/'.$mission->getId().'/validate');
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->filter('form')->form());
+        $this->client->submit($crawler->filter('form:not(.logout-form)')->form());
         self::assertResponseRedirects();
 
         self::assertEmailCount(1);
