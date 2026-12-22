@@ -60,7 +60,7 @@
                     </td>
                     <td data-label="Prestation">{{ req.service.name }}</td>
                     <td data-label="Date">{{ req.scheduledDate|date('d/m/Y') }}</td>
-                    <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}</td>
+                    <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}{% if req.startedAt or req.finishedAt %}<br><small class="mission-real-times" title="Heures réelles">réel : {{ req.startedAt ? req.startedAt|date('H:i') : '?' }}–{{ req.finishedAt ? req.finishedAt|date('H:i') : '…' }}</small>{% endif %}</td>
                     <td data-label="Femme de ménage">{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : '—' }}</td>
                     <td data-label="Statut">
                         {% set badge = {PENDING: 'pending', VALIDATED: 'validated', AWAITING_VALIDATION: 'pending', COMPLETED: 'completed', CANCELLED: 'cancelled'}[req.status] ?? 'pending' %}
@@ -91,6 +91,9 @@
                                     <input type="hidden" name="reason" value="">
                                     <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-rotate-left"></i> Renvoyer à l'agent</button>
                                 </form>
+                            {% endif %}
+                            {% if mission_can('correct_times', req) and (req.startedAt or req.finishedAt or req.status != 'VALIDATED') %}
+                                <a href="{{ path('app_request_times', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-stopwatch"></i> Heures</a>
                             {% endif %}
                             {% if mission_can('admin_cancel', req) %}
                                 <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Annuler cette mission ? L\'agent et le propriétaire seront prévenus.')">

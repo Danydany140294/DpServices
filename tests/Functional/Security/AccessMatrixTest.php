@@ -65,6 +65,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_messages' => ['GET', [self::CLEANER]],
             'app_cleaner_profile' => ['GET', [self::CLEANER]],
             'app_cleaner_complete' => ['POST', [self::CLEANER]],
+            'app_cleaner_start' => ['POST', [self::CLEANER]],
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
@@ -79,6 +80,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_request_complete' => ['POST', $a],
             'app_request_cancel' => ['POST', $a],
             'app_request_reject_completion' => ['POST', $a],
+            'app_request_times' => ['GET', $a],
             'app_services' => ['GET', $a],
             'app_service_new' => ['GET', $a],
             'app_service_edit' => ['GET', $a],
@@ -217,10 +219,10 @@ final class AccessMatrixTest extends AppWebTestCase
     private function url(string $route, array $ids, int $notificationId): string
     {
         $params = match ($route) {
-            'app_owner_request_edit', 'app_owner_request_cancel', 'app_cleaner_complete', 'app_calendar_move',
+            'app_owner_request_edit', 'app_owner_request_cancel', 'app_cleaner_complete', 'app_cleaner_start', 'app_calendar_move',
             'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
-            'app_request_complete', 'app_request_cancel', 'app_request_reject_completion' => ['id' => $ids['mission']],
+            'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
             'app_user_edit', 'app_user_toggle', 'app_user_delete', 'app_user_send_activation' => ['id' => $ids['user']],

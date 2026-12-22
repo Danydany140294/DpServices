@@ -215,14 +215,14 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertSame(302, $this->post('/owner/requests/'.$m->getId().'/cancel', 'owner_cancel'.$m->getId()));
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->statusOf($m));
 
-        // Admin : valider la fin ou renvoyer, rien d'autre.
+        // Admin : valider la fin, renvoyer, ou corriger les heures réelles (partie 2 e), rien d'autre.
         $this->as($this->admin);
-        self::assertSame(['complete', 'reject-completion'], $this->adminActions($m));
+        self::assertSame(['complete', 'reject-completion', 'times'], $this->adminActions($m));
         self::assertSame(302, $this->post('/admin/requests/'.$m->getId().'/complete', 'complete'.$m->getId()));
         self::assertSame(CleaningRequest::STATUS_COMPLETED, $this->statusOf($m));
         self::assertSame([Notification::TYPE_MISSION_COMPLETED], $this->inbox($this->owner), 'Fin validée → propriétaire');
         self::assertSame([], $this->inbox($this->agent));
-        self::assertSame([], $this->adminActions($m), 'Mission terminée : plus aucune action');
+        self::assertSame(['times'], $this->adminActions($m), 'Mission terminée : seule la correction des heures réelles reste (partie 2 e)');
         $this->as($this->owner);
         self::assertStringContainsString('Terminée', $this->page('/owner/requests')->text());
     }

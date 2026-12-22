@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Heures réelles — DP Services{% endblock %}
+{% block page_title %}Heures réelles{% endblock %}
+
+{% block body %}
+
+    <a href="{{ path('app_requests') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour aux demandes</a>
+
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon"><i class="fa-solid fa-stopwatch"></i></div>
+            <div>
+                <h2>Heures réelles de la mission</h2>
+                <p>Enregistrées par le serveur quand l'agent appuie sur « Commencer » et « Terminer ». Toute correction est notée dans l'historique.</p>
+            </div>
+        </div>
+
+        <div class="request-summary">
+            <div class="request-summary__row">
+                <i class="fa-solid fa-house"></i>
+                <span>{{ cleaningRequest.property.name }}</span>
+            </div>
+            <div class="request-summary__row">
+                <i class="fa-solid fa-broom"></i>
+                <span>{{ cleaningRequest.service.name }} — durée prévue {{ cleaningRequest.service.duration }} min</span>
+            </div>
+            <div class="request-summary__row">
+                <i class="fa-regular fa-calendar"></i>
+                <span>Prévue le {{ cleaningRequest.scheduledDate|date('d/m/Y') }} à {{ cleaningRequest.scheduledTime|date('H:i') }}{% if cleaningRequest.assignedCleaner %} — {{ cleaningRequest.assignedCleaner.firstname }} {{ cleaningRequest.assignedCleaner.lastname }}{% endif %}</span>
+            </div>
+            <div class="request-summary__row">
+                <i class="fa-solid fa-clock"></i>
+                <span class="mission-real-times">
+                    Début : {{ cleaningRequest.startedAt ? cleaningRequest.startedAt|date('d/m/Y H:i') : 'non déclaré' }}
+                    · Fin : {{ cleaningRequest.finishedAt ? cleaningRequest.finishedAt|date('d/m/Y H:i') : 'non déclarée' }}
+                    {% if cleaningRequest.realMinutes is not null %} · Durée réelle : {{ cleaningRequest.realMinutes }} min{% endif %}
+                </span>
+            </div>
+        </div>
+
+        {% if error %}
+            <div class="alert alert--mb-sm alert--danger" role="alert">❌ {{ error }}</div>
+        {% endif %}
+
+        <form method="post" class="form-card__body">
+            <input type="hidden" name="_token" value="{{ csrf_token('request_times' ~ cleaningRequest.id) }}">
+            <div class="form-grid-2">
+                <div style="margin-bottom:1rem;">
+                    <label for="started_at">Début réel</label>
+                    <input type="datetime-local" id="started_at" name="started_at" value="{{ cleaningRequest.startedAt ? cleaningRequest.startedAt|date('Y-m-d\TH:i') : '' }}">
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label for="finished_at">Fin réelle</label>
+                    <input type="datetime-local" id="finished_at" name="finished_at" value="{{ cleaningRequest.finishedAt ? cleaningRequest.finishedAt|date('Y-m-d\TH:i') : '' }}">
+                </div>
+            </div>
+            <div style="margin-bottom:1rem;">
+                <label for="reason">Motif de la correction (obligatoire)</label>
+                <input type="text" id="reason" name="reason" maxlength="200" required placeholder="Ex. : l'agent a oublié d'appuyer sur « Commencer »">
+            </div>
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--success btn--lg"><i class="fa-solid fa-check"></i> Enregistrer la correction</button>
+                <a href="{{ path('app_requests') }}" class="text-secondary text-secondary--spaced">Annuler</a>
+            </div>
+        </form>
+    </div>
+
+{% endblock %}

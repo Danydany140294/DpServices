@@ -135,6 +135,14 @@ class CleaningRequest
     #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
     private ?\DateTime $reminderSentAt = null;
 
+    /** Partie 2 e : heure réelle de début, enregistrée par le serveur (bouton « Commencer »). */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $startedAt = null;
+
+    /** Partie 2 e : heure réelle de fin, enregistrée par le serveur (bouton « Terminer »). */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $finishedAt = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -347,6 +355,40 @@ class CleaningRequest
         $this->syncInProgress = $syncInProgress;
 
         return $this;
+    }
+
+    public function getStartedAt(): ?\DateTimeImmutable
+    {
+        return $this->startedAt;
+    }
+
+    public function setStartedAt(?\DateTimeImmutable $startedAt): static
+    {
+        $this->startedAt = $startedAt;
+
+        return $this;
+    }
+
+    public function getFinishedAt(): ?\DateTimeImmutable
+    {
+        return $this->finishedAt;
+    }
+
+    public function setFinishedAt(?\DateTimeImmutable $finishedAt): static
+    {
+        $this->finishedAt = $finishedAt;
+
+        return $this;
+    }
+
+    /** Durée réelle en minutes, si début et fin sont connus. */
+    public function getRealMinutes(): ?int
+    {
+        if (null === $this->startedAt || null === $this->finishedAt) {
+            return null;
+        }
+
+        return intdiv($this->finishedAt->getTimestamp() - $this->startedAt->getTimestamp(), 60);
     }
 
     public function getOpenedAt(): ?\DateTime

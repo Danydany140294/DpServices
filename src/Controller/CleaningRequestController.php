@@ -213,6 +213,56 @@ class CleaningRequestController extends AbstractController
         ]);
     }
 
+    /** Partie 2 e : l'admin consulte et corrige les heures réelles (motif obligatoire, tracé). */
+    #[Route('/{id}/times', name: 'app_request_times', methods: ['GET', 'POST'])]
+    public function times(CleaningRequest $cleaningRequest, Request $request): Response
+    {
+        if (!$this->workflow->can(MissionWorkflow::CORRECT_TIMES, $cleaningRequest, $this->appUser())) {
+            $this->addFlash('error', sprintf('Les heures d\'une mission « %s » ne se corrigent pas.', $cleaningRequest->getStatusLabel()));
+
+            return $this->redirectToRoute('app_requests');
+        }
+
+        $error = null;
+        if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('request_times'.$cleaningRequest->getId(), $request);
+            try {
+                $this->workflow->correctTimes(
+                    $cleaningRequest,
+                    $this->appUser(),
+                    $this->parseLocal((string) $request->request->get('started_at')),
+                    $this->parseLocal((string) $request->request->get('finished_at')),
+                    (string) $request->request->get('reason'),
+                );
+                $this->addFlash('success', 'Heures enregistrées. La correction est notée dans l\'historique.');
+
+                return $this->redirectToRoute('app_requests');
+            } catch (\InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        return $this->render('cleaning_request/times.html.twig', [
+            'cleaningRequest' => $cleaningRequest,
+            'error' => $error,
+        ], new Response(null, null === $error ? 200 : 422));
+    }
+
+    /** Champ « datetime-local » (heure de Paris) ; vide = aucune heure. */
+    private function parseLocal(string $value): ?\DateTimeImmutable
+    {
+        $value = trim($value);
+        if ('' === $value) {
+            return null;
+        }
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new \DateTimeZone('Europe/Paris'));
+        if (false === $d || $d->format('Y-m-d\TH:i') !== $value) {
+            throw new \InvalidArgumentException('Heure invalide.');
+        }
+
+        return $d;
+    }
+
     /** « Valider la fin » (mission à valider) ou « Marquer terminée » (mission validée). */
     #[Route('/{id}/complete', name: 'app_request_complete', methods: ['POST'])]
     public function complete(CleaningRequest $cleaningRequest, Request $request): Response

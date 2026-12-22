@@ -57,6 +57,30 @@ class CleanerController extends AbstractController
         ]);
     }
 
+    /** Partie 2 e : « Commencer » enregistre l'heure réelle de début (heure du serveur). */
+    #[Route('/{id}/start', name: 'app_cleaner_start', methods: ['POST'])]
+    public function start(CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
+    {
+        $this->denyAccessUnlessGranted(MissionVoter::COMPLETE, $mission);
+
+        if (!$this->isCsrfTokenValid('cleaner_start'.$mission->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Jeton de sécurité invalide, veuillez réessayer.');
+
+            return $this->redirectToRoute('app_cleaner');
+        }
+
+        if (!$workflow->can(MissionWorkflow::AGENT_START, $mission, $this->appUser())) {
+            $this->addFlash('error', 'Cette mission ne peut pas être commencée (déjà commencée, pas encore le jour prévu, ou plus validée).');
+
+            return $this->redirectToRoute('app_cleaner');
+        }
+
+        $workflow->agentStart($mission, $this->appUser());
+        $this->addFlash('success', 'Début enregistré à '.$mission->getStartedAt()?->format('H:i').'.');
+
+        return $this->redirectToRoute('app_cleaner');
+    }
+
     #[Route('/{id}/complete', name: 'app_cleaner_complete', methods: ['POST'])]
     public function complete(CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
     {

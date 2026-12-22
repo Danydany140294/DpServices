@@ -38,8 +38,10 @@ final class RequestListActionsTest extends AppWebTestCase
         self::assertSame(['validate'], $hrefs($missions['PENDING']));
         self::assertEqualsCanonicalizing(['complete', 'cancel'], array_values(array_filter($links($missions['VALIDATED']))));
         self::assertEqualsCanonicalizing(['complete', 'reject-completion'], array_values(array_filter($links($missions['AWAITING_VALIDATION']))));
+        self::assertSame(['times'], $hrefs($missions['AWAITING_VALIDATION']));
+        // Mission terminée : seule la correction des heures réelles reste possible (partie 2 e).
         self::assertSame([], array_values(array_filter($links($missions['COMPLETED']))));
-        self::assertSame([], $hrefs($missions['COMPLETED']));
+        self::assertSame(['times'], $hrefs($missions['COMPLETED']));
         self::assertSame([], array_values(array_filter($links($missions['CANCELLED']))));
         self::assertStringContainsString('Valider la fin', $crawler->filter('body')->text());
         self::assertStringContainsString('Renvoyer à l\'agent', $crawler->filter('body')->text());

@@ -35,6 +35,8 @@ final class MissionWorkflow
     public const REJECT_COMPLETION = 'reject_completion';
     public const ADMIN_COMPLETE = 'admin_complete';
     public const ADMIN_CANCEL = 'admin_cancel';
+    public const AGENT_START = 'agent_start';
+    public const CORRECT_TIMES = 'correct_times';
 
     private const P = CleaningRequest::STATUS_PENDING;
     private const V = CleaningRequest::STATUS_VALIDATED;
@@ -67,6 +69,11 @@ final class MissionWorkflow
             'notify' => 'propriétaire (SMS, comme avant)', 'google' => 'aucun'],
         self::ADMIN_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_ADMIN', 'from' => [self::P, self::V, self::M], 'to' => self::X,
             'notify' => 'agent (SMS si validée et à venir) et propriétaire', 'google' => 'titre préfixé « ANNULÉ - »'],
+        // Partie 2 e. « Commencer » : le jour de la mission ou après, une seule fois.
+        self::AGENT_START => ['label' => 'Commencer', 'role' => 'ROLE_CLEANER', 'from' => [self::V], 'to' => null,
+            'notify' => 'personne', 'google' => 'aucun'],
+        self::CORRECT_TIMES => ['label' => 'Corriger les heures', 'role' => 'ROLE_ADMIN', 'from' => [self::V, self::A, self::C], 'to' => null,
+            'notify' => 'personne (trace dans le journal)', 'google' => 'aucun'],
     ];
 
     public function __construct(
@@ -88,6 +95,9 @@ final class MissionWorkflow
             return false;
         }
         if (!in_array($m->getStatus(), $rule['from'], true)) {
+            return false;
+        }
+        if (self::AGENT_START === $action && (null !== $m->getStartedAt() || $m->getScheduledDate()?->format('Y-m-d') > $this->today())) {
             return false;
         }
 
@@ -267,6 +277,8 @@ final class MissionWorkflow
     {
         $this->assertCan(self::AGENT_COMPLETE, $m, $agent);
         $m->setStatus(self::A);
+        // Heure du serveur, jamais celle envoyée par le téléphone.
+        $m->setFinishedAt($this->now());
         $this->em->flush();
         $this->notifications->notifyAdmins(
             Notification::TYPE_MISSION_AWAITING_VALIDATION,
@@ -294,11 +306,75 @@ final class MissionWorkflow
     {
         $this->assertCan(self::REJECT_COMPLETION, $m, $admin);
         $m->setStatus(self::V);
+        // La fin déclarée est refusée : l'agent la déclarera de nouveau. Le début reste.
+        $m->setFinishedAt(null);
         $this->em->flush();
         if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notify($agent, Notification::TYPE_MISSION_REJECTED, sprintf('Mission %s à reprendre%s', $this->when($m), '' !== $reason ? ' : '.$reason : '.'), '/cleaner');
         }
         $this->journal->log('Fin de mission refusée', $this->when($m).('' !== $reason ? ' — '.$reason : ''));
+    }
+
+    /** Partie 2 e : l'agent commence la mission (heure du serveur). */
+    public function agentStart(CleaningRequest $m, User $agent): void
+    {
+        $this->assertCan(self::AGENT_START, $m, $agent);
+        $m->setStartedAt($this->now());
+        if (null === $m->getOpenedAt()) {
+            $m->setOpenedAt(new \DateTime());
+        }
+        $this->em->flush();
+        $this->journal->log('Mission commencée par l\'agent', $this->when($m).' — début '.$m->getStartedAt()?->format('H:i'));
+    }
+
+    /**
+     * Partie 2 e : correction des heures réelles par l'admin, avec motif obligatoire.
+     * Ancienne et nouvelle valeur sont gardées dans le journal d'activité.
+     *
+     * @throws \InvalidArgumentException message lisible si les heures sont incohérentes
+     */
+    public function correctTimes(CleaningRequest $m, User $admin, ?\DateTimeImmutable $start, ?\DateTimeImmutable $end, string $reason): void
+    {
+        $this->assertCan(self::CORRECT_TIMES, $m, $admin);
+        $reason = trim($reason);
+        if ('' === $reason) {
+            throw new \InvalidArgumentException('Indiquez le motif de la correction.');
+        }
+        if (null !== $start && null !== $end && $end <= $start) {
+            throw new \InvalidArgumentException('La fin doit être après le début.');
+        }
+        if (null !== $end && $end > $this->now()->modify('+5 minutes')) {
+            throw new \InvalidArgumentException('La fin ne peut pas être dans le futur.');
+        }
+        if (null !== $start && $start > $this->now()->modify('+5 minutes')) {
+            throw new \InvalidArgumentException('Le début ne peut pas être dans le futur.');
+        }
+        if (self::A === $m->getStatus() || self::C === $m->getStatus()) {
+            if (null === $end) {
+                throw new \InvalidArgumentException('Une mission terminée doit garder une heure de fin.');
+            }
+        }
+
+        $fmt = static fn (?\DateTimeImmutable $d): string => $d?->format('d/m/Y H:i') ?? 'aucune';
+        $old = sprintf('début %s, fin %s', $fmt($m->getStartedAt()), $fmt($m->getFinishedAt()));
+        $new = sprintf('début %s, fin %s', $fmt($start), $fmt($end));
+        if ($old === $new) {
+            return;
+        }
+        $m->setStartedAt($start);
+        $m->setFinishedAt($end);
+        $this->em->flush();
+        $this->journal->log('Heures réelles corrigées', sprintf('%s — avant : %s ; après : %s ; motif : %s', $this->when($m), $old, $new, mb_substr($reason, 0, 200)));
+    }
+
+    private function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+    }
+
+    private function today(): string
+    {
+        return $this->now()->format('Y-m-d');
     }
 
     // ------------------------------------------------------------- outils
