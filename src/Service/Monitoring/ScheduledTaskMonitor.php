@@ -6,6 +6,7 @@ use App\Entity\Notification;
 use App\Entity\ScheduledTaskRun;
 use App\Repository\ScheduledTaskRunRepository;
 use App\Service\Google\GoogleAuthState;
+use App\Service\AppMode;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -43,6 +44,7 @@ final class ScheduledTaskMonitor
         private readonly GoogleAuthState $googleAuth,
         private readonly UrlGeneratorInterface $urls,
         private readonly LoggerInterface $logger,
+        private readonly AppMode $appMode,
     ) {
     }
 
@@ -141,7 +143,8 @@ final class ScheduledTaskMonitor
     {
         $now = new \DateTimeImmutable();
         $rows = [];
-        foreach (self::TASKS as $command => [$label, $every]) {
+        foreach ($this->commandsForThisInstall() as $command) {
+            [$label, $every] = self::TASKS[$command];
             $last = $this->runs->findLast($command);
             $late = null !== $every && (null === $last || $last->getStartedAt() < $now->modify(sprintf('-%d minutes', 2 * $every + 5)));
             $rows[] = [
@@ -156,6 +159,17 @@ final class ScheduledTaskMonitor
         }
 
         return $rows;
+    }
+
+    /** Tâches prévues par la crontab de CETTE installation (docker/prod/crontab ou crontab.demo). */
+    public const DEMO_ONLY = ['app:demo:reset'];
+
+    /** @return list<string> */
+    private function commandsForThisInstall(): array
+    {
+        $demo = $this->appMode->isDemo();
+
+        return array_values(array_filter(array_keys(self::TASKS), fn (string $c) => $demo === in_array($c, self::DEMO_ONLY, true)));
     }
 
     /** Nombre de tâches dont la série d'échecs en cours a donné lieu à une alerte. */

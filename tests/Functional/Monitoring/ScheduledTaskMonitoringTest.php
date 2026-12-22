@@ -112,6 +112,7 @@ final class ScheduledTaskMonitoringTest extends AppWebTestCase
         self::assertSelectorTextContains('.task-monitor', 'Renouvellement du webhook Google');
         self::assertSelectorTextContains('.task-monitor', 'Échec');
         self::assertSelectorTextContains('.task-monitor', 'jamais');
+        self::assertSelectorTextNotContains('.task-monitor', 'Remise à zéro de la démo', 'tâche de la démo absente du vrai site');
         $this->client->request('GET', '/admin');
         self::assertSelectorTextContains('.dash-todo', 'tâche planifiée en échec');
     }
