@@ -83,6 +83,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $activationTokenExpiresAt = null;
 
+    /** Partie 2 b : empreinte SHA-256 du lien « mot de passe oublié » (jamais le jeton). */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $passwordResetTokenHash = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $passwordResetExpiresAt = null;
+
     public function __construct()
 {
     $this->createdAt = new \DateTimeImmutable();
@@ -324,6 +331,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setSector(?string $sector): static
     {
         $this->sector = $sector;
+
+        return $this;
+    }
+
+    public function getPasswordResetTokenHash(): ?string
+    {
+        return $this->passwordResetTokenHash;
+    }
+
+    public function setPasswordResetTokenHash(?string $hash): static
+    {
+        $this->passwordResetTokenHash = $hash;
+
+        return $this;
+    }
+
+    public function getPasswordResetExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->passwordResetExpiresAt;
+    }
+
+    public function setPasswordResetExpiresAt(?\DateTimeImmutable $at): static
+    {
+        $this->passwordResetExpiresAt = $at;
 
         return $this;
     }

@@ -1,0 +1,12 @@
+# Partie 2 b : mot de passe oublié. Au-delà de la limite, la réponse affichée
+# reste la même (on ne révèle rien) mais aucun e-mail ne part.
+framework:
+    rate_limiter:
+        password_reset_ip:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+        password_reset_email:
+            policy: sliding_window
+            limit: 3
+            interval: '1 hour'

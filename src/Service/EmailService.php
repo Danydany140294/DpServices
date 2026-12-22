@@ -96,6 +96,29 @@ class EmailService
         $this->mailer->send($email);
     }
 
+    /** Partie 2 b : lien « mot de passe oublié ». */
+    public function sendPasswordResetLink(string $to, string $firstname, string $url, int $minutes): void
+    {
+        $email = (new Email())
+            ->to($to)
+            ->subject('Réinitialisation de votre mot de passe DP Services')
+            ->text(
+                "Bonjour $firstname,\n\n" .
+                "Pour choisir un nouveau mot de passe, ouvrez ce lien :\n$url\n\n" .
+                "Ce lien ne fonctionne qu'une fois et pendant $minutes minutes.\n" .
+                "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable."
+            )
+            ->html(
+                '<h1>Bonjour ' . self::e($firstname) . ',</h1>' .
+                '<p>Pour choisir un nouveau mot de passe, cliquez sur le lien ci-dessous :</p>' .
+                '<p><a href="' . self::e($url) . '">Choisir un nouveau mot de passe</a></p>' .
+                '<p>Ce lien ne fonctionne qu\'une fois et pendant ' . $minutes . ' minutes.</p>' .
+                '<p>Si vous n\'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.</p>'
+            );
+
+        $this->mailer->send($email);
+    }
+
     public function sendDevis(string $to, string $companyName, string $pdfContent, int $devisId): void
     {
         $email = (new Email())
