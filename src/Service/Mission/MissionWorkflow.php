@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Service\Mission;
+
+use App\Entity\CleaningRequest;
+use App\Entity\Notification;
+use App\Entity\User;
+use App\Service\ActivityLogService;
+use App\Service\EmailService;
+use Psr\Log\LoggerInterface;
+use App\Service\GoogleSyncService;
+use App\Service\NotificationService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+/**
+ * SEUL endroit où sont décrits les passages d'un statut de mission à l'autre :
+ * qui peut agir, depuis quel statut, vers quel statut, qui est prévenu et
+ * l'effet sur Google Agenda. Les contrôleurs n'appliquent aucune règle de
+ * statut eux-mêmes : ils demandent can() / assertCan() puis appellent l'action.
+ *
+ * Règles de notification : celui qui agit n'est jamais prévenu de sa propre
+ * action ; SMS seulement pour ce qui touche une mission validée et à venir
+ * (ou déjà prévu par SMS auparavant), sinon notification dans l'application.
+ */
+final class MissionWorkflow
+{
+    public const VALIDATE = 'validate';
+    public const RESCHEDULE = 'reschedule';
+    public const OWNER_EDIT = 'owner_edit';
+    public const OWNER_CANCEL = 'owner_cancel';
+    public const AGENT_COMPLETE = 'agent_complete';
+    public const VALIDATE_COMPLETION = 'validate_completion';
+    public const REJECT_COMPLETION = 'reject_completion';
+    public const ADMIN_COMPLETE = 'admin_complete';
+    public const ADMIN_CANCEL = 'admin_cancel';
+
+    private const P = CleaningRequest::STATUS_PENDING;
+    private const V = CleaningRequest::STATUS_VALIDATED;
+    private const A = CleaningRequest::STATUS_AWAITING_VALIDATION;
+    private const C = CleaningRequest::STATUS_COMPLETED;
+    private const X = CleaningRequest::STATUS_CANCELLED;
+    private const M = CleaningRequest::STATUS_PENDING_MODIFICATION;
+
+    /**
+     * Tableau des transitions (reproduit dans var/audit/parcours-roles.md).
+     * role : ROLE_ADMIN, ROLE_OWNER (propriétaire du logement), ROLE_CLEANER (agent assigné).
+     * to : null = le statut ne change pas.
+     */
+    public const RULES = [
+        self::VALIDATE => ['label' => 'Valider', 'role' => 'ROLE_ADMIN', 'from' => [self::P], 'to' => self::V,
+            'notify' => 'agent assigné (SMS) et propriétaire', 'google' => 'événement mis à jour'],
+        self::RESCHEDULE => ['label' => 'Modifier', 'role' => 'ROLE_ADMIN', 'from' => [self::P, self::V, self::M], 'to' => null,
+            'notify' => 'ancien et nouvel agent, propriétaire (SMS aux agents si validée et à venir)', 'google' => 'événement déplacé'],
+        self::OWNER_EDIT => ['label' => 'Modifier', 'role' => 'ROLE_OWNER', 'from' => [self::P], 'to' => null,
+            'notify' => 'administrateurs, agent assigné', 'google' => 'événement mis à jour'],
+        self::OWNER_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_OWNER', 'from' => [self::P, self::V, self::M], 'to' => self::X,
+            'notify' => 'agent (SMS si validée et à venir) et administrateurs', 'google' => 'titre préfixé « ANNULÉ - »'],
+        self::AGENT_COMPLETE => ['label' => 'Terminer', 'role' => 'ROLE_CLEANER', 'from' => [self::V], 'to' => self::A,
+            'notify' => 'administrateurs', 'google' => 'aucun'],
+        self::VALIDATE_COMPLETION => ['label' => 'Valider la fin', 'role' => 'ROLE_ADMIN', 'from' => [self::A], 'to' => self::C,
+            'notify' => 'propriétaire (SMS, comme avant)', 'google' => 'aucun'],
+        self::REJECT_COMPLETION => ['label' => 'Renvoyer à l\'agent', 'role' => 'ROLE_ADMIN', 'from' => [self::A], 'to' => self::V,
+            'notify' => 'agent', 'google' => 'aucun'],
+        self::ADMIN_COMPLETE => ['label' => 'Marquer terminée', 'role' => 'ROLE_ADMIN', 'from' => [self::V], 'to' => self::C,
+            'notify' => 'propriétaire (SMS, comme avant)', 'google' => 'aucun'],
+        self::ADMIN_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_ADMIN', 'from' => [self::P, self::V, self::M], 'to' => self::X,
+            'notify' => 'agent (SMS si validée et à venir) et propriétaire', 'google' => 'titre préfixé « ANNULÉ - »'],
+    ];
+
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly NotificationService $notifications,
+        private readonly GoogleSyncService $google,
+        private readonly ActivityLogService $journal,
+        private readonly EmailService $emails,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    // ---------------------------------------------------------------- règles
+
+    public function can(string $action, CleaningRequest $m, ?UserInterface $actor): bool
+    {
+        $rule = self::RULES[$action] ?? null;
+        if (null === $rule || !$actor instanceof User || !$actor->isActive()) {
+            return false;
+        }
+        if (!in_array($m->getStatus(), $rule['from'], true)) {
+            return false;
+        }
+
+        return match ($rule['role']) {
+            'ROLE_ADMIN' => in_array('ROLE_ADMIN', $actor->getRoles(), true),
+            'ROLE_OWNER' => in_array('ROLE_OWNER', $actor->getRoles(), true) && $m->getProperty()?->getOwner()?->getId() === $actor->getId(),
+            'ROLE_CLEANER' => in_array('ROLE_CLEANER', $actor->getRoles(), true) && $m->getAssignedCleaner()?->getId() === $actor->getId(),
+            default => false,
+        };
+    }
+
+    public function assertCan(string $action, CleaningRequest $m, ?UserInterface $actor): void
+    {
+        if (!$this->can($action, $m, $actor)) {
+            throw new AccessDeniedException(sprintf('Action « %s » impossible sur une mission « %s ».', self::RULES[$action]['label'] ?? $action, $m->getStatusLabel()));
+        }
+    }
+
+    /** @return list<string> actions possibles pour cet utilisateur, dans l'ordre du tableau */
+    public function allowedActions(CleaningRequest $m, ?UserInterface $actor): array
+    {
+        return array_values(array_filter(array_keys(self::RULES), fn (string $a) => $this->can($a, $m, $actor)));
+    }
+
+    public static function label(string $action): string
+    {
+        return self::RULES[$action]['label'] ?? $action;
+    }
+
+    // -------------------------------------------------------------- actions
+
+    /**
+     * Instantané à prendre AVANT de lier un formulaire (qui modifie l'entité).
+     *
+     * @return array{date: ?string, time: ?string, cleaner: ?User, status: ?string}
+     */
+    public function snapshot(CleaningRequest $m): array
+    {
+        return [
+            'date' => $m->getScheduledDate()?->format('Y-m-d'),
+            'time' => $m->getScheduledTime()?->format('H:i'),
+            'cleaner' => $m->getAssignedCleaner(),
+            'status' => $m->getStatus(),
+        ];
+    }
+
+    /** Création d'une demande par le propriétaire : prévient les administrateurs. */
+    public function ownerCreated(CleaningRequest $m, User $owner): void
+    {
+        $this->google->syncMissionToGoogle($m);
+        $this->notifications->notifyAdmins(Notification::TYPE_REQUEST_CREATED, sprintf('Nouvelle demande de %s : %s.', $this->name($owner), $this->when($m)), '/admin/requests', $owner);
+        $this->journal->log('Demande créée (propriétaire)', $this->when($m));
+    }
+
+    /** Création par l'administrateur (statut « en attente »). */
+    public function adminCreated(CleaningRequest $m, User $admin): void
+    {
+        if ($m->getAssignedCleaner()) {
+            $m->setAssignedAt(new \DateTime());
+        }
+        $this->em->flush();
+        $this->google->syncMissionToGoogle($m);
+        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+            $this->notifications->notify($agent, Notification::TYPE_MISSION_ASSIGNED, 'Mission proposée (pas encore validée) : '.$this->when($m), '/cleaner');
+        }
+        $this->journal->log('Demande créée', $this->when($m));
+    }
+
+    /** @param array{date: ?string, time: ?string, cleaner: ?User, status: ?string} $before */
+    public function validate(CleaningRequest $m, User $admin, array $before): void
+    {
+        $m->setStatus(self::V);
+        if ($m->getAssignedCleaner() && ($before['cleaner']?->getId() !== $m->getAssignedCleaner()->getId() || null === $m->getAssignedAt())) {
+            $m->setAssignedAt(new \DateTime());
+            $m->setOpenedAt(null);
+        }
+        $this->touch($m);
+        $this->em->flush();
+        $this->google->syncMissionToGoogle($m);
+
+        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+            $this->notifications->notifyWithSms($agent, Notification::TYPE_MISSION_ASSIGNED, 'Nouvelle mission : '.$this->when($m), '/cleaner', $this->isUpcoming($m));
+            try {
+                $this->emails->sendMissionAssigned((string) $agent->getEmail(), (string) $agent->getFirstname(), (string) $m->getProperty()?->getName(), $m->getScheduledDate()->format('d/m/Y'), $m->getScheduledTime()->format('H:i'));
+            } catch (\Throwable $e) {
+                $this->logger->warning('Validation : e-mail à l\'agent non envoyé', ['mission' => $m->getId(), 'exception' => $e->getMessage()]);
+            }
+        }
+        if ($before['cleaner'] && $before['cleaner']->getId() !== $m->getAssignedCleaner()?->getId() && $before['cleaner']->getId() !== $admin->getId()) {
+            $this->notifications->notify($before['cleaner'], Notification::TYPE_MISSION_CHANGED, 'Mission retirée de votre planning : '.$this->when($m), '/cleaner');
+        }
+        $this->notifyOwner($m, $admin, Notification::TYPE_MISSION_VALIDATED, 'Votre demande est validée : '.$this->when($m).($m->getAssignedCleaner() ? '' : ' (agent bientôt assigné)'));
+        $this->journal->log('Demande validée', $this->when($m));
+    }
+
+    /**
+     * Changement de date, d'heure ou d'agent (formulaire admin, calendrier, ou
+     * propriétaire sur une demande en attente).
+     *
+     * @param array{date: ?string, time: ?string, cleaner: ?User, status: ?string} $before
+     */
+    public function rescheduled(CleaningRequest $m, User $actor, array $before): void
+    {
+        $oldWhen = $this->format($before['date'], $before['time']);
+        $newWhen = $this->format($m->getScheduledDate()?->format('Y-m-d'), $m->getScheduledTime()?->format('H:i'));
+        $scheduleChanged = $oldWhen !== $newWhen;
+        $oldCleaner = $before['cleaner'];
+        $newCleaner = $m->getAssignedCleaner();
+        $cleanerChanged = $oldCleaner?->getId() !== $newCleaner?->getId();
+
+        if ($cleanerChanged && $newCleaner) {
+            $m->setAssignedAt(new \DateTime());
+            $m->setOpenedAt(null);
+        }
+        if ($scheduleChanged) {
+            $m->setOpenedAt(null);
+        }
+        $this->touch($m);
+        $this->em->flush();
+        $this->google->syncMissionToGoogle($m);
+
+        if (!$scheduleChanged && !$cleanerChanged) {
+            return;
+        }
+        $sms = self::V === $m->getStatus() && ($this->isUpcoming($m) || ($before['date'] && $this->isUpcomingAt($before['date'], $before['time'])));
+        $place = (string) $m->getProperty()?->getName();
+        $scheduleText = $scheduleChanged ? sprintf(' : %s → %s', $oldWhen, $newWhen) : ' le '.$newWhen;
+
+        if ($cleanerChanged) {
+            if ($oldCleaner && $oldCleaner->getId() !== $actor->getId()) {
+                $this->notifications->notifyWithSms($oldCleaner, Notification::TYPE_MISSION_CHANGED, sprintf('Mission retirée de votre planning : %s, prévue le %s.', $place, $oldWhen), '/cleaner', $sms);
+            }
+            if ($newCleaner && $newCleaner->getId() !== $actor->getId()) {
+                $this->notifications->notifyWithSms($newCleaner, Notification::TYPE_MISSION_ASSIGNED, sprintf('Nouvelle mission : %s le %s.', $place, $newWhen), '/cleaner', $sms);
+            }
+        } elseif ($newCleaner && $newCleaner->getId() !== $actor->getId()) {
+            $this->notifications->notifyWithSms($newCleaner, Notification::TYPE_MISSION_CHANGED, sprintf('Mission déplacée, %s%s.', $place, $scheduleText), '/cleaner', $sms);
+        }
+
+        $changes = [];
+        if ($scheduleChanged) {
+            $changes[] = sprintf('date %s → %s', $oldWhen, $newWhen);
+        }
+        if ($cleanerChanged) {
+            $changes[] = sprintf('agent %s → %s', $oldCleaner ? $this->name($oldCleaner) : 'aucun', $newCleaner ? $this->name($newCleaner) : 'aucun');
+        }
+        $summary = sprintf('Ménage %s modifié : %s.', $place, implode(', ', $changes));
+        $this->notifyOwner($m, $actor, Notification::TYPE_MISSION_CHANGED, $summary);
+        if (!in_array('ROLE_ADMIN', $actor->getRoles(), true)) {
+            $this->notifications->notifyAdmins(Notification::TYPE_REQUEST_UPDATED, sprintf('%s a modifié sa demande. %s', $this->name($actor), $summary), '/admin/requests', $actor);
+        }
+        $this->journal->log('Mission modifiée', $summary);
+    }
+
+    public function cancel(CleaningRequest $m, User $actor): void
+    {
+        $byOwner = $this->can(self::OWNER_CANCEL, $m, $actor) && !in_array('ROLE_ADMIN', $actor->getRoles(), true);
+        $this->assertCan($byOwner ? self::OWNER_CANCEL : self::ADMIN_CANCEL, $m, $actor);
+        $wasValidated = self::V === $m->getStatus();
+
+        $m->setStatus(self::X);
+        $this->touch($m);
+        $this->em->flush();
+        $this->google->syncMissionToGoogle($m);
+
+        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $actor->getId()) {
+            $this->notifications->notifyWithSms($agent, Notification::TYPE_MISSION_CANCELLED, 'Mission annulée : '.$this->when($m), '/cleaner', $wasValidated && $this->isUpcoming($m));
+        }
+        if ($byOwner) {
+            $this->notifications->notifyAdmins(Notification::TYPE_REQUEST_CANCELLED, sprintf('Demande annulée par %s : %s.', $this->name($actor), $this->when($m)), '/admin/requests', $actor);
+        } else {
+            $this->notifyOwner($m, $actor, Notification::TYPE_MISSION_CANCELLED, 'Votre ménage est annulé : '.$this->when($m));
+        }
+        $this->journal->log($byOwner ? 'Demande annulée (propriétaire)' : 'Demande annulée', $this->when($m));
+    }
+
+    public function agentComplete(CleaningRequest $m, User $agent): void
+    {
+        $this->assertCan(self::AGENT_COMPLETE, $m, $agent);
+        $m->setStatus(self::A);
+        $this->em->flush();
+        $this->notifications->notifyAdmins(
+            Notification::TYPE_MISSION_AWAITING_VALIDATION,
+            sprintf('%s a terminé la mission %s : à valider.', $this->name($agent), $this->when($m)),
+            '/admin/requests?status='.self::A,
+            $agent,
+        );
+        $this->journal->log('Mission terminée par l\'agent (à valider)', $this->when($m));
+    }
+
+    /** Valider la fin (depuis « fin à valider ») ou marquer terminée (depuis « validée »). */
+    public function complete(CleaningRequest $m, User $admin): void
+    {
+        $this->assertCan(self::A === $m->getStatus() ? self::VALIDATE_COMPLETION : self::ADMIN_COMPLETE, $m, $admin);
+        $m->setStatus(self::C);
+        $this->em->flush();
+        $owner = $m->getProperty()?->getOwner();
+        if ($owner && $owner->getId() !== $admin->getId()) {
+            $this->notifications->notifyMissionCompleted($owner, $m);
+        }
+        $this->journal->log('Mission terminée (validée)', $this->when($m));
+    }
+
+    public function rejectCompletion(CleaningRequest $m, User $admin, string $reason): void
+    {
+        $this->assertCan(self::REJECT_COMPLETION, $m, $admin);
+        $m->setStatus(self::V);
+        $this->em->flush();
+        if (($agent = $m->getAssignedCleaner()) && $agent->getId() !== $admin->getId()) {
+            $this->notifications->notify($agent, Notification::TYPE_MISSION_REJECTED, sprintf('Mission %s à reprendre%s', $this->when($m), '' !== $reason ? ' : '.$reason : '.'), '/cleaner');
+        }
+        $this->journal->log('Fin de mission refusée', $this->when($m).('' !== $reason ? ' — '.$reason : ''));
+    }
+
+    // ------------------------------------------------------------- outils
+
+    public function isUpcoming(CleaningRequest $m): bool
+    {
+        $at = $m->getScheduledAt();
+
+        return null !== $at && $at >= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+    }
+
+    private function isUpcomingAt(string $date, ?string $time): bool
+    {
+        return new \DateTimeImmutable($date.' '.($time ?? '00:00'), new \DateTimeZone('Europe/Paris')) >= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+    }
+
+    private function notifyOwner(CleaningRequest $m, User $actor, string $type, string $message): void
+    {
+        $owner = $m->getProperty()?->getOwner();
+        if ($owner && $owner->isActive() && $owner->getId() !== $actor->getId()) {
+            $this->notifications->notify($owner, $type, $message, '/owner/requests');
+        }
+    }
+
+    /** Changement local à pousser vers Google (règle « le plus récent gagne »). */
+    private function touch(CleaningRequest $m): void
+    {
+        $m->setLocalChangedAt(new \DateTimeImmutable());
+    }
+
+    private function when(CleaningRequest $m): string
+    {
+        return sprintf('%s le %s', $m->getProperty()?->getName(), $this->format($m->getScheduledDate()?->format('Y-m-d'), $m->getScheduledTime()?->format('H:i')));
+    }
+
+    private function format(?string $date, ?string $time): string
+    {
+        if (null === $date) {
+            return '—';
+        }
+
+        return \DateTimeImmutable::createFromFormat('Y-m-d', $date)->format('d/m/Y').($time ? ' à '.$time : '');
+    }
+
+    private function name(User $u): string
+    {
+        return trim($u->getFirstname().' '.$u->getLastname());
+    }
+}

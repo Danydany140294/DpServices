@@ -9,6 +9,7 @@ use App\Repository\UserRepository;
 use App\Repository\LeadRepository;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\GoogleSyncService;
+use App\Service\Mission\MissionWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -213,7 +214,7 @@ public function moveEvent(
     CleaningRequest $request,
     Request $httpRequest,
     EntityManagerInterface $em,
-    GoogleSyncService $googleSync,
+    MissionWorkflow $workflow,
 ): JsonResponse {
     $this->denyUnlessCsrf('calendar_move', $httpRequest);
     $data = json_decode($httpRequest->getContent(), true);
@@ -222,7 +223,7 @@ public function moveEvent(
         return $this->json(['success' => false, 'error' => 'Date manquante'], 400);
     }
 
-    if (in_array($request->getStatus(), [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION, CleaningRequest::STATUS_CANCELLED], true)) {
+    if (!$workflow->can(MissionWorkflow::RESCHEDULE, $request, $this->getUser())) {
         return $this->json(['success' => false, 'error' => 'Une mission terminée, à valider ou annulée ne peut pas être déplacée.'], 422);
     }
 
@@ -233,11 +234,12 @@ public function moveEvent(
         return $this->json(['success' => false, 'error' => 'Date invalide'], 400);
     }
 
+    $before = $workflow->snapshot($request);
     $request->setScheduledDate(new \DateTime($newStart->format('Y-m-d')));
     $request->setScheduledTime(new \DateTime($newStart->format('H:i:s')));
-    $em->flush();
-
-    $synced = $googleSync->syncMissionToGoogle($request);
+    // Agent et propriétaire prévenus (ancienne et nouvelle valeur), Google mis à jour.
+    $workflow->rescheduled($request, $this->getUser(), $before);
+    $synced = GoogleSyncService::SYNC_OK === $request->getSyncStatus();
 
     return $this->json(['success' => true, 'warning' => $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.']);
 }

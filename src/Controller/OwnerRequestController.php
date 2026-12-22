@@ -7,6 +7,7 @@ use App\Form\OwnerCleaningRequestType;
 use App\Repository\PropertyRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
+use App\Service\Mission\MissionWorkflow;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ class OwnerRequestController extends AbstractController
         private NotificationService $notificationService,
         private UserRepository $userRepository,
         private \App\Service\GoogleSyncService $googleSync,
+        private MissionWorkflow $workflow,
     ) {
     }
 
@@ -49,24 +51,7 @@ class OwnerRequestController extends AbstractController
 
             $em->persist($cleaningRequest);
             $em->flush();
-            $this->googleSync->syncMissionToGoogle($cleaningRequest);
-
-            $this->logger->log(
-                'Demande créée (propriétaire)',
-                $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y')
-            );
-
-            $this->notifyAdmins(
-                sprintf(
-                    'Nouvelle demande de %s %s : %s le %s à %s',
-                    $user->getFirstname(),
-                    $user->getLastname(),
-                    $cleaningRequest->getProperty()->getName(),
-                    $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-                    $cleaningRequest->getScheduledTime()->format('H:i')
-                ),
-                'request_created_by_owner'
-            );
+            $this->workflow->ownerCreated($cleaningRequest, $user);
 
             $this->addFlash('success', 'Votre demande a été envoyée.');
             return $this->redirectToRoute('app_owner_requests');
@@ -80,10 +65,11 @@ class OwnerRequestController extends AbstractController
     {
         $this->denyAccessUnlessOwner($cleaningRequest);
 
-        if ($cleaningRequest->getStatus() !== CleaningRequest::STATUS_PENDING) {
+        if (!$this->workflow->can(MissionWorkflow::OWNER_EDIT, $cleaningRequest, $this->getUser())) {
             $this->addFlash('error', 'Cette demande a déjà été validée, elle ne peut plus être modifiée.');
             return $this->redirectToRoute('app_owner_requests');
         }
+        $before = $this->workflow->snapshot($cleaningRequest);
 
         $user = $this->getUser();
         $properties = $propertyRepo->findBy(['owner' => $user]);
@@ -98,13 +84,7 @@ class OwnerRequestController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
 
-            $em->flush();
-            $this->googleSync->syncMissionToGoogle($cleaningRequest);
-
-            $this->logger->log(
-                'Demande modifiée (propriétaire)',
-                $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y')
-            );
+            $this->workflow->rescheduled($cleaningRequest, $this->getUser(), $before);
             $this->addFlash('success', 'Votre demande a été mise à jour.');
             return $this->redirectToRoute('app_owner_requests');
         }
@@ -125,39 +105,12 @@ class OwnerRequestController extends AbstractController
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        if (in_array($cleaningRequest->getStatus(), [CleaningRequest::STATUS_CANCELLED, CleaningRequest::STATUS_COMPLETED], true)) {
+        if (!$this->workflow->can(MissionWorkflow::OWNER_CANCEL, $cleaningRequest, $this->getUser())) {
             $this->addFlash('error', 'Cette demande ne peut plus être annulée.');
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        $cleaningRequest->setStatus(CleaningRequest::STATUS_CANCELLED);
-        $em->flush();
-        $this->googleSync->syncMissionToGoogle($cleaningRequest);
-
-        $user = $this->getUser();
-
-        // Notifie la femme de ménage assignée, si il y en avait une
-        if ($cleaningRequest->getAssignedCleaner()) {
-            $this->notificationService->notifyMissionCancelled($cleaningRequest->getAssignedCleaner(), $cleaningRequest);
-        }
-
-        // Notifie tous les admins
-        $this->notifyAdmins(
-            sprintf(
-                'Demande annulée par %s %s : %s le %s à %s',
-                $user->getFirstname(),
-                $user->getLastname(),
-                $cleaningRequest->getProperty()->getName(),
-                $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-                $cleaningRequest->getScheduledTime()->format('H:i')
-            ),
-            'request_cancelled_by_owner'
-        );
-
-        $this->logger->log(
-            'Demande annulée (propriétaire)',
-            $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y')
-        );
+        $this->workflow->cancel($cleaningRequest, $this->getUser());
         $this->addFlash('success', 'Votre demande a été annulée.');
 
         return $this->redirectToRoute('app_owner_requests');
@@ -168,19 +121,6 @@ class OwnerRequestController extends AbstractController
         $property = $cleaningRequest->getProperty();
         if (!$property || $property->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
-        }
-    }
-
-    private function notifyAdmins(string $message, string $type): void
-    {
-        $admins = $this->userRepository->findByRole('ROLE_ADMIN');
-        foreach ($admins as $admin) {
-            $this->notificationService->notify(
-                $admin,
-                $type,
-                $message,
-                $this->generateUrl('app_requests')
-            );
         }
     }
 }

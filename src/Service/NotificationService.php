@@ -55,6 +55,27 @@ class NotificationService
         return $count;
     }
 
+    /**
+     * Notification dans l'application, doublée d'un SMS si demandé. L'échec du SMS
+     * ne bloque jamais (la notification existe déjà).
+     */
+    public function notifyWithSms(User $recipient, string $type, string $message, ?string $link, bool $sms): void
+    {
+        $this->notify($recipient, $type, $message, $link);
+        if (!$sms) {
+            return;
+        }
+        try {
+            $this->cleanerSmsService->sendSms($recipient, $message);
+        } catch (\Throwable $e) {
+            $this->logger->warning('NotificationService: échec envoi SMS (notification in-app envoyée malgré tout)', [
+                'user_id' => $recipient->getId(),
+                'type' => $type,
+                'exception' => $e->getMessage(),
+            ]);
+        }
+    }
+
     public function notifyMissionAssigned(User $cleaner, CleaningRequest $cleaningRequest, string $calendarUrl): void
     {
         $message = sprintf(

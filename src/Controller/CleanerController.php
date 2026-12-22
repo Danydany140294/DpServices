@@ -14,6 +14,7 @@ use App\Security\MissionVoter;
 use App\Entity\Notification;
 use App\Service\ActivityLogService;
 use App\Service\NotificationService;
+use App\Service\Mission\MissionWorkflow;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Route('/cleaner')]
@@ -55,7 +56,7 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/{id}/complete', name: 'app_cleaner_complete', methods: ['POST'])]
-    public function complete(CleaningRequest $mission, Request $request, EntityManagerInterface $em, NotificationService $notifications, ActivityLogService $journal): Response
+    public function complete(CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
     {
         // Un agent n'agit que sur les missions qui lui sont assignées.
         $this->denyAccessUnlessGranted(MissionVoter::COMPLETE, $mission);
@@ -66,24 +67,14 @@ class CleanerController extends AbstractController
             return $this->redirectToRoute('app_cleaner');
         }
 
-        if ($mission->getStatus() !== CleaningRequest::STATUS_VALIDATED) {
+        if (!$workflow->can(MissionWorkflow::AGENT_COMPLETE, $mission, $this->getUser())) {
             $this->addFlash('error', 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
 
             return $this->redirectToRoute('app_cleaner');
         }
 
         // Décision 11 : la mission attend la validation de l'administrateur.
-        $mission->setStatus(CleaningRequest::STATUS_AWAITING_VALIDATION);
-        $em->flush();
-
-        $agent = $this->getUser();
-        $label = sprintf('%s — %s', $mission->getProperty()->getName(), $mission->getScheduledDate()->format('d/m/Y'));
-        $notifications->notifyAdmins(
-            Notification::TYPE_MISSION_AWAITING_VALIDATION,
-            sprintf('%s %s a terminé la mission %s : à valider.', $agent->getFirstname(), $agent->getLastname(), $label),
-            '/admin/requests?status='.CleaningRequest::STATUS_AWAITING_VALIDATION,
-        );
-        $journal->log('Mission terminée par l\'agent (à valider)', $label);
+        $workflow->agentComplete($mission, $this->getUser());
         $this->addFlash('success', 'Mission envoyée pour validation à l\'administrateur.');
 
         return $this->redirectToRoute('app_cleaner');

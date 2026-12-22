@@ -18,6 +18,11 @@ class Notification
     public const TYPE_MISSION_AWAITING_VALIDATION = 'mission_awaiting_validation';
     public const TYPE_MISSION_REJECTED = 'mission_rejected';
     public const TYPE_GOOGLE_CHANGE = 'google_change';
+    public const TYPE_MISSION_CHANGED = 'mission_changed';
+    public const TYPE_MISSION_VALIDATED = 'mission_validated';
+    public const TYPE_REQUEST_CREATED = 'request_created_by_owner';
+    public const TYPE_REQUEST_CANCELLED = 'request_cancelled_by_owner';
+    public const TYPE_REQUEST_UPDATED = 'request_updated_by_owner';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

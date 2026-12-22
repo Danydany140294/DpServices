@@ -8,6 +8,7 @@ use App\Repository\CleaningRequestRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
 use App\Service\EmailService;
+use App\Service\Mission\MissionWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +26,8 @@ class CleaningRequestController extends AbstractController
         private ActivityLogService $logger,
         private EmailService $emailService,
         private \App\Service\GoogleSyncService $googleSyncService,
-        private \App\Service\NotificationService $notificationService
+        private \App\Service\NotificationService $notificationService,
+        private MissionWorkflow $workflow,
     ) {}
 
     #[Route('', name: 'app_requests')]
@@ -122,147 +124,105 @@ class CleaningRequestController extends AbstractController
     {
         $cleaningRequest = new CleaningRequest();
         $cleaningRequest->setStatus(CleaningRequest::STATUS_PENDING);
-        $cleaners = $userRepository->findByRole('ROLE_CLEANER');
-        $form = $this->createForm(CleaningRequestType::class, $cleaningRequest, ['cleaners' => $cleaners]);
+        $form = $this->createForm(CleaningRequestType::class, $cleaningRequest, ['cleaners' => $userRepository->findActiveCleaners()]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $em->persist($cleaningRequest);
             $em->flush();
+            $this->workflow->adminCreated($cleaningRequest, $this->getUser());
 
-            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
+            $this->addFlash('success', 'Demande créée. Validez-la pour prévenir l\'agent et le propriétaire.');
 
-            if ($cleaningRequest->getAssignedCleaner()) {
-                $cleaningRequest->setAssignedAt(new \DateTime());
-                $em->flush();
-
-                $this->notificationService->notifyMissionAssigned(
-                    $cleaningRequest->getAssignedCleaner(),
-                    $cleaningRequest,
-                    $this->generateUrl('app_calendar')
-                );
-            }
-
-            $this->logger->log('Demande créée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
-            $this->addFlash('success', 'Demande créée.');
             return $this->redirectToRoute('app_requests');
         }
 
         return $this->render('cleaning_request/new.html.twig', ['form' => $form]);
     }
 
+    /**
+     * Valider une demande en attente, ou modifier (date, heure, agent…) une
+     * mission validée. Refusé pour une mission terminée, à valider ou annulée.
+     */
     #[Route('/{id}/validate', name: 'app_request_validate')]
-    public function validate(CleaningRequest $cleaningRequest, Request $request, EntityManagerInterface $em, UserRepository $userRepository): Response
+    public function validate(CleaningRequest $cleaningRequest, Request $request, UserRepository $userRepository): Response
     {
-        $cleaners = $userRepository->findByRole('ROLE_CLEANER');
-        $form = $this->createForm(CleaningRequestType::class, $cleaningRequest, ['cleaners' => $cleaners]);
+        $action = CleaningRequest::STATUS_PENDING === $cleaningRequest->getStatus() ? MissionWorkflow::VALIDATE : MissionWorkflow::RESCHEDULE;
+        if (!$this->workflow->can($action, $cleaningRequest, $this->getUser())) {
+            $this->addFlash('error', sprintf('Une mission « %s » ne peut plus être modifiée.', $cleaningRequest->getStatusLabel()));
+
+            return $this->redirectToRoute('app_requests');
+        }
+
+        $before = $this->workflow->snapshot($cleaningRequest);
+        $form = $this->createForm(CleaningRequestType::class, $cleaningRequest, ['cleaners' => $userRepository->findActiveCleaners($cleaningRequest->getAssignedCleaner())]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
-            $em->flush();
-            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
-
-            if ($cleaningRequest->getAssignedCleaner()) {
-                try {
-                    $this->emailService->sendMissionAssigned(
-                        $cleaningRequest->getAssignedCleaner()->getEmail(),
-                        $cleaningRequest->getAssignedCleaner()->getFirstname(),
-                        $cleaningRequest->getProperty()->getName(),
-                        $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-                        $cleaningRequest->getScheduledTime()->format('H:i')
-                    );
-                } catch (\Exception $e) {
-                    // Email non bloquant
-                }
+            if (MissionWorkflow::VALIDATE === $action) {
+                $this->workflow->validate($cleaningRequest, $this->getUser(), $before);
+                $this->addFlash('success', 'Demande validée.');
+            } else {
+                $this->workflow->rescheduled($cleaningRequest, $this->getUser(), $before);
+                $this->addFlash('success', 'Mission modifiée. Les personnes concernées sont prévenues.');
             }
 
-            $this->logger->log('Demande validée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
-            $this->addFlash('success', 'Demande validée.');
             return $this->redirectToRoute('app_requests');
         }
 
         return $this->render('cleaning_request/validate.html.twig', [
             'form' => $form,
             'cleaningRequest' => $cleaningRequest,
+            'isValidation' => MissionWorkflow::VALIDATE === $action,
         ]);
     }
 
+    /** « Valider la fin » (mission à valider) ou « Marquer terminée » (mission validée). */
     #[Route('/{id}/complete', name: 'app_request_complete', methods: ['POST'])]
-    public function complete(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
+    public function complete(CleaningRequest $cleaningRequest, Request $request): Response
     {
-        if ($this->isCsrfTokenValid('complete' . $cleaningRequest->getId(), $request->request->get('_token'))) {
-            if (!in_array($cleaningRequest->getStatus(), [CleaningRequest::STATUS_AWAITING_VALIDATION, CleaningRequest::STATUS_VALIDATED], true)) {
-                $this->addFlash('error', 'Seule une mission validée ou en attente de validation peut être terminée.');
+        $this->denyUnlessCsrf('complete'.$cleaningRequest->getId(), $request);
+        $action = CleaningRequest::STATUS_AWAITING_VALIDATION === $cleaningRequest->getStatus() ? MissionWorkflow::VALIDATE_COMPLETION : MissionWorkflow::ADMIN_COMPLETE;
+        if (!$this->workflow->can($action, $cleaningRequest, $this->getUser())) {
+            $this->addFlash('error', sprintf('Une mission « %s » ne peut pas être terminée.', $cleaningRequest->getStatusLabel()));
 
-                return $this->redirectToRoute('app_requests');
-            }
-            $cleaningRequest->setStatus(CleaningRequest::STATUS_COMPLETED);
-            $em->flush();
-
-            $owner = $cleaningRequest->getProperty()->getOwner();
-            if ($owner) {
-                $this->notificationService->notifyMissionCompleted($owner, $cleaningRequest);
-            }
-
-            $this->logger->log('Demande terminée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
-            $this->addFlash('success', 'Demande marquée comme terminée.');
+            return $this->redirectToRoute('app_requests');
         }
+        $this->workflow->complete($cleaningRequest, $this->getUser());
+        $this->addFlash('success', 'Mission terminée. Le propriétaire est prévenu.');
+
         return $this->redirectToRoute('app_requests');
     }
 
     #[Route('/{id}/cancel', name: 'app_request_cancel', methods: ['POST'])]
-    public function cancel(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
+    public function cancel(CleaningRequest $cleaningRequest, Request $request): Response
     {
-        if ($this->isCsrfTokenValid('cancel' . $cleaningRequest->getId(), $request->request->get('_token'))) {
-            if (CleaningRequest::STATUS_COMPLETED === $cleaningRequest->getStatus()) {
-                $this->addFlash('error', 'Une mission terminée ne peut pas être annulée.');
+        $this->denyUnlessCsrf('cancel'.$cleaningRequest->getId(), $request);
+        if (!$this->workflow->can(MissionWorkflow::ADMIN_CANCEL, $cleaningRequest, $this->getUser())) {
+            $this->addFlash('error', sprintf('Une mission « %s » ne peut pas être annulée.', $cleaningRequest->getStatusLabel()));
 
-                return $this->redirectToRoute('app_requests');
-            }
-            $cleaningRequest->setStatus(CleaningRequest::STATUS_CANCELLED);
-            $em->flush();
-            $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
-
-            if ($cleaningRequest->getAssignedCleaner()) {
-                $this->notificationService->notifyMissionCancelled($cleaningRequest->getAssignedCleaner(), $cleaningRequest);
-            }
-
-            $this->logger->log('Demande annulée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
-            $this->addFlash('success', 'Demande annulée.');
+            return $this->redirectToRoute('app_requests');
         }
+        $this->workflow->cancel($cleaningRequest, $this->getUser());
+        $this->addFlash('success', 'Mission annulée. L\'agent et le propriétaire sont prévenus.');
+
         return $this->redirectToRoute('app_requests');
     }
 
     /**
-     * Décision 11 : l'administrateur refuse la fin de mission déclarée par
-     * l'agent ; la mission lui revient (statut « validée ») avec le motif.
+     * Décision 11 : l'administrateur renvoie la mission à l'agent (statut
+     * « validée ») avec un motif facultatif.
      */
     #[Route('/{id}/reject-completion', name: 'app_request_reject_completion', methods: ['POST'])]
-    public function rejectCompletion(CleaningRequest $cleaningRequest, EntityManagerInterface $em, Request $request): Response
+    public function rejectCompletion(CleaningRequest $cleaningRequest, Request $request): Response
     {
         $this->denyUnlessCsrf('reject_completion'.$cleaningRequest->getId(), $request);
-
-        if (CleaningRequest::STATUS_AWAITING_VALIDATION !== $cleaningRequest->getStatus()) {
+        if (!$this->workflow->can(MissionWorkflow::REJECT_COMPLETION, $cleaningRequest, $this->getUser())) {
             $this->addFlash('error', 'Cette mission n\'attend pas de validation.');
 
             return $this->redirectToRoute('app_requests');
         }
-
-        $reason = mb_substr(trim((string) $request->request->get('reason', '')), 0, 500);
-        $cleaningRequest->setStatus(CleaningRequest::STATUS_VALIDATED);
-        $em->flush();
-
-        $label = sprintf('%s — %s', $cleaningRequest->getProperty()->getName(), $cleaningRequest->getScheduledDate()->format('d/m/Y'));
-        if ($agent = $cleaningRequest->getAssignedCleaner()) {
-            $this->notificationService->notify(
-                $agent,
-                \App\Entity\Notification::TYPE_MISSION_REJECTED,
-                sprintf('Mission %s à reprendre%s', $label, '' !== $reason ? ' : '.$reason : '.'),
-                '/cleaner',
-            );
-        }
-        $this->logger->log('Fin de mission refusée', $label.('' !== $reason ? ' — '.$reason : ''));
+        $this->workflow->rejectCompletion($cleaningRequest, $this->getUser(), mb_substr(trim((string) $request->request->get('reason', '')), 0, 500));
         $this->addFlash('success', 'Mission renvoyée à l\'agent.');
 
         return $this->redirectToRoute('app_requests');

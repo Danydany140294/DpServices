@@ -21,6 +21,36 @@ class CleaningRequest
     /** Modification venue de Google en attente (ancien circuit, conservé pour les données existantes). */
     public const STATUS_PENDING_MODIFICATION = 'pending_modification';
 
+    /** Libellés affichés : seul endroit où un statut est traduit (Twig : |mission_status). */
+    public const STATUS_LABELS = [
+        self::STATUS_PENDING => 'En attente de validation',
+        self::STATUS_VALIDATED => 'Validée',
+        self::STATUS_AWAITING_VALIDATION => 'Fin à valider',
+        self::STATUS_COMPLETED => 'Terminée',
+        self::STATUS_CANCELLED => 'Annulée',
+        self::STATUS_PENDING_MODIFICATION => 'Modification à examiner',
+    ];
+
+    public static function statusLabel(?string $status): string
+    {
+        return self::STATUS_LABELS[$status] ?? 'Statut inconnu';
+    }
+
+    public function getStatusLabel(): string
+    {
+        return self::statusLabel($this->status);
+    }
+
+    /** Date et heure prévues, en heure de Paris. */
+    public function getScheduledAt(): ?\DateTimeImmutable
+    {
+        if (null === $this->scheduledDate) {
+            return null;
+        }
+
+        return new \DateTimeImmutable($this->scheduledDate->format('Y-m-d').' '.($this->scheduledTime?->format('H:i:s') ?? '00:00:00'), new \DateTimeZone('Europe/Paris'));
+    }
+
     public const STATUSES = [
         self::STATUS_PENDING,
         self::STATUS_VALIDATED,

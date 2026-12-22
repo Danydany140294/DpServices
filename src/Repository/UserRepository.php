@@ -71,4 +71,17 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     return $result;
 }
+
+    /**
+     * Agents actifs proposables à l'assignation ; l'agent actuel reste dans la
+     * liste même s'il a été désactivé, pour ne pas vider le champ à l'édition.
+     *
+     * @return User[]
+     */
+    public function findActiveCleaners(?User $keep = null): array
+    {
+        $cleaners = array_values(array_filter($this->findByRole('ROLE_CLEANER'), fn (User $u) => $u->isActive() || ($keep && $u->getId() === $keep->getId())));
+
+        return $cleaners;
+    }
 }
