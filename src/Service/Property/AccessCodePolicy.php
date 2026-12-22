@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Service\Property;
+
+use App\Entity\CleaningRequest;
+use App\Entity\Property;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Partie 2 c : qui peut LIRE les codes d'accès d'un logement.
+ *  - administrateur actif : toujours ;
+ *  - propriétaire du logement : toujours ;
+ *  - agent : seulement s'il a, sur ce logement, une mission validée (ou dont la
+ *    fin attend la validation) datée de la veille au lendemain d'aujourd'hui.
+ *  - tout autre compte : jamais.
+ */
+final class AccessCodePolicy
+{
+    public const DAYS_AROUND = 1;
+
+    public function __construct(private readonly EntityManagerInterface $em)
+    {
+    }
+
+    public function canSee(?User $user, Property $property): bool
+    {
+        if (null === $user || !$user->isActive()) {
+            return false;
+        }
+        $roles = $user->getRoles();
+        if (in_array('ROLE_ADMIN', $roles, true)) {
+            return true;
+        }
+        if (in_array('ROLE_OWNER', $roles, true) && $property->getOwner()?->getId() === $user->getId()) {
+            return true;
+        }
+        if (!in_array('ROLE_CLEANER', $roles, true)) {
+            return false;
+        }
+        $today = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Paris'));
+        $count = (int) $this->em->createQueryBuilder()
+            ->select('COUNT(m.id)')
+            ->from(CleaningRequest::class, 'm')
+            ->where('m.property = :p')
+            ->andWhere('m.assignedCleaner = :u')
+            ->andWhere('m.status IN (:statuses)')
+            ->andWhere('m.scheduledDate BETWEEN :from AND :to')
+            ->setParameter('p', $property)
+            ->setParameter('u', $user)
+            ->setParameter('statuses', [CleaningRequest::STATUS_VALIDATED, CleaningRequest::STATUS_AWAITING_VALIDATION])
+            ->setParameter('from', $today->modify('-'.self::DAYS_AROUND.' day')->format('Y-m-d'))
+            ->setParameter('to', $today->modify('+'.self::DAYS_AROUND.' day')->format('Y-m-d'))
+            ->getQuery()->getSingleScalarResult();
+
+        return $count > 0;
+    }
+}

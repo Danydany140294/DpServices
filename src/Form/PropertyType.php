@@ -8,7 +8,9 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
@@ -67,6 +69,19 @@ class PropertyType extends AbstractType
                 'label' => 'Propriétaire',
                 'choice_label' => fn(User $user) => $user->getFirstname() . ' ' . $user->getLastname(),
                 'choices' => $options['owners'],
+            ])
+            ->add('instructions', TextareaType::class, [
+                'label' => 'Consignes (visibles par l\'agent et le propriétaire)',
+                'required' => false,
+                'attr' => ['rows' => 3, 'maxlength' => 2000],
+            ])
+            // Partie 2 c : NON mappé ; chiffré par le contrôleur, jamais stocké en clair.
+            ->add('accessCodes', TextareaType::class, [
+                'label' => 'Codes d\'accès (chiffrés ; visibles par l\'admin, le propriétaire et l\'agent la veille, le jour et le lendemain de sa mission)',
+                'mapped' => false,
+                'required' => false,
+                'attr' => ['rows' => 2, 'maxlength' => 1000, 'autocomplete' => 'off'],
+                'constraints' => [new Length(max: 1000)],
             ])
             // Champ NON mappé à l'entité : Property::$photo est une chaîne
             // (nom du fichier stocké), pas un objet fichier. On récupère

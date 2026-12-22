@@ -115,6 +115,7 @@
                         {% if mission.comment %}
                             <div class="mission-row__comment">💬 {{ mission.comment }}</div>
                         {% endif %}
+                        {% include 'property/_access.html.twig' with {property: mission.property} only %}
                     </div>
 
                     <div class="mission-row__side">

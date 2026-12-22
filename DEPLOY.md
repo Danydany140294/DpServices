@@ -147,6 +147,15 @@ Photos : `docker compose … exec -T php tar -xzf - -C /var/www/html/public < AA
 
 Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans confirmation, refus sur la base principale, restauration, puis contenu identique (utilisateurs, missions, prospects, migrations) et schéma conforme.
 
+## 6 ter. Clé des codes d'accès (partie 2 c)
+
+Les codes d'accès des logements (digicode, boîte à clés) sont chiffrés en base avec `ACCESS_CODES_KEY`.
+
+- Générer la clé une fois : `openssl rand -base64 32`, puis la mettre dans `.env.prod.local` (une clé différente pour la démo).
+- **La recopier hors du serveur**, dans un gestionnaire de mots de passe. La sauvegarde de la base (`backup.sh`) ne contient **pas** la clé, et une sauvegarde restaurée sans la clé ne permet pas de relire les codes.
+- Ne jamais changer la clé sans avoir recopié les codes : avec une autre clé, les codes existants deviennent illisibles. L'écran de modification du logement le signale, et il suffit alors de ressaisir les codes.
+- Qui les voit : l'admin, le propriétaire du logement, et l'agent seulement la veille, le jour et le lendemain d'une mission validée sur ce logement. Les pages qui les affichent ne sont jamais mises en cache. Les codes n'apparaissent jamais dans les journaux, seulement la mention « Codes d'accès modifiés ».
+
 ## 6 bis. Vérifier qu'une sauvegarde est utilisable (point E31)
 
 Une sauvegarde n'a de valeur que si elle se restaure. À faire une première fois avant le premier vrai client, puis une fois par mois, et après chaque changement de serveur :

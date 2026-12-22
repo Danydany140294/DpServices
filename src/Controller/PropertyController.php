@@ -6,9 +6,12 @@ use App\Entity\Property;
 use App\Form\PropertyType;
 use App\Repository\PropertyRepository;
 use App\Repository\UserRepository;
+use App\Service\ActivityLogService;
+use App\Service\Property\AccessCodeCipher;
 use App\Service\Property\PropertyPhotoStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -23,8 +26,11 @@ class PropertyController extends AbstractController
 {
     use CsrfGuardTrait;
 
-    public function __construct(private readonly PropertyPhotoStorage $photos)
-    {
+    public function __construct(
+        private readonly PropertyPhotoStorage $photos,
+        private readonly AccessCodeCipher $cipher,
+        private readonly ActivityLogService $journal,
+    ) {
     }
 
     #[Route('', name: 'app_properties')]
@@ -43,7 +49,7 @@ class PropertyController extends AbstractController
         $form = $this->createForm(PropertyType::class, $property, ['owners' => $owners]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && $this->storeAccessCodes($form, $property)) {
             $this->handlePhotoUpload($form, $property);
 
             $em->persist($property);
@@ -62,9 +68,20 @@ class PropertyController extends AbstractController
     {
         $owners = $userRepository->findByRole('ROLE_OWNER');
         $form = $this->createForm(PropertyType::class, $property, ['owners' => $owners]);
+        if (null !== $property->getAccessCodesEncrypted()) {
+            // Le formulaire contient les codes en clair : page jamais mise en cache.
+            $request->attributes->set(\App\Twig\PropertyAccessExtension::SHOWN_ATTRIBUTE, true);
+        }
+        if (!$request->isMethod('POST')) {
+            try {
+                $form->get('accessCodes')->setData($this->cipher->decrypt($property->getAccessCodesEncrypted()));
+            } catch (\RuntimeException $e) {
+                $this->addFlash('error', $e->getMessage().' Saisissez-les de nouveau pour les remplacer.');
+            }
+        }
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        if ($form->isSubmitted() && $form->isValid() && $this->storeAccessCodes($form, $property)) {
             $this->handlePhotoUpload($form, $property);
 
             $em->flush();
@@ -76,6 +93,36 @@ class PropertyController extends AbstractController
             'form' => $form,
             'property' => $property,
         ]);
+    }
+
+    /**
+     * Partie 2 c : chiffre les codes saisis. Le texte en clair n'est ni journalisé
+     * ni gardé dans l'entité. Faux si la clé manque (erreur affichée sur le champ).
+     */
+    private function storeAccessCodes(FormInterface $form, Property $property): bool
+    {
+        $plain = (string) $form->get('accessCodes')->getData();
+        try {
+            $encrypted = $this->cipher->encrypt($plain);
+        } catch (\RuntimeException) {
+            $form->get('accessCodes')->addError(new FormError('Enregistrement des codes impossible : la clé de chiffrement (ACCESS_CODES_KEY) n\'est pas réglée sur le serveur. Laissez le champ vide ou réglez la clé.'));
+
+            return false;
+        }
+        if ($encrypted !== $property->getAccessCodesEncrypted() && (null !== $encrypted || null !== $property->getAccessCodesEncrypted())) {
+            // Le chiffré change à chaque enregistrement (IV aléatoire) : on compare le clair.
+            $old = null;
+            try {
+                $old = $this->cipher->decrypt($property->getAccessCodesEncrypted());
+            } catch (\RuntimeException) {
+            }
+            if ($old !== (null === $encrypted ? null : trim($plain))) {
+                $this->journal->log('Codes d\'accès modifiés', (string) $property->getName());
+            }
+            $property->setAccessCodesEncrypted($encrypted);
+        }
+
+        return true;
     }
 
     #[Route('/{id}/delete', name: 'app_property_delete', methods: ['POST'])]

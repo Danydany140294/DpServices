@@ -131,6 +131,14 @@ window.openMissionModal = function(id) {
             document.getElementById('mission-modal-status').textContent = data.statusLabel || data.status;
             document.getElementById('mission-modal-cleaner').textContent = data.cleaner || 'Non assigné';
 
+            // Partie 2 c : consignes et codes (textContent : jamais interprétés comme du HTML).
+            [['instructions', data.instructions], ['codes', data.accessCodes || data.accessCodesError]].forEach(([key, value]) => {
+                const row = document.getElementById('mission-modal-' + key + '-row');
+                if (!row) return;
+                document.getElementById('mission-modal-' + key).textContent = value || '';
+                row.style.display = value ? 'block' : 'none';
+            });
+
             const commentRow = document.getElementById('mission-modal-comment-row');
             if (data.comment) {
                 document.getElementById('mission-modal-comment').textContent = data.comment;

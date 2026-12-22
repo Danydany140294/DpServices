@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\PropertyRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -39,6 +40,18 @@ class Property
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $photo = null;
+
+    /**
+     * Partie 2 c : codes d'accès (digicode, boîte à clés…), CHIFFRÉS (AccessCodeCipher).
+     * Jamais le texte en clair : il ne passe que par le formulaire et l'affichage.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $accessCodesEncrypted = null;
+
+    /** Partie 2 c : consignes non sensibles (stationnement, linge, poubelles…). */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 2000)]
+    private ?string $instructions = null;
 
     #[ORM\Column(length: 255, nullable: true)]
         #[Assert\Length(max: 255)]
@@ -188,4 +201,29 @@ public function setAddress(?string $address): static
     $this->address = $address;
     return $this;
 }
+
+    public function getAccessCodesEncrypted(): ?string
+    {
+        return $this->accessCodesEncrypted;
+    }
+
+    public function setAccessCodesEncrypted(?string $value): static
+    {
+        $this->accessCodesEncrypted = $value;
+
+        return $this;
+    }
+
+    public function getInstructions(): ?string
+    {
+        return $this->instructions;
+    }
+
+    public function setInstructions(?string $instructions): static
+    {
+        $instructions = trim((string) $instructions);
+        $this->instructions = '' === $instructions ? null : $instructions;
+
+        return $this;
+    }
 }

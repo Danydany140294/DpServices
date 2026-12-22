@@ -24,6 +24,7 @@
                     {% if property.address is defined and property.address %}
                         <p class="text-secondary text-secondary--sm">{{ property.address }}</p>
                     {% endif %}
+                    {% include 'property/_access.html.twig' with {property: property} only %}
                 </div>
             {% endfor %}
         </div>

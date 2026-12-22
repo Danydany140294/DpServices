@@ -3316,3 +3316,10 @@ textarea{
 /* Partie 2 e : heures réelles. */
 .mission-row__start-btn { background: linear-gradient(135deg, #60A5FA, #2563EB); }
 .mission-real-times { display: inline-block; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Partie 2 c : consignes et codes d'accès. */
+.property-access { margin-top: 0.4rem; font-size: 0.85rem; }
+.property-access summary { cursor: pointer; color: var(--gold, #d4af37); }
+.property-access__text, .property-access__codes { margin: 0.35rem 0 0; white-space: normal; }
+.property-access__codes { font-family: monospace; font-size: 0.95rem; }
+.property-access__error { margin: 0.35rem 0 0; color: #fca5a5; }

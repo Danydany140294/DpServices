@@ -1,0 +1,17 @@
+{# Partie 2 c : consignes et codes d'accès d'un logement. Les codes ne s'affichent que si property_access_codes() l'autorise. #}
+{% set access = property_access_codes(property) %}
+{% if property.instructions or access %}
+    <details class="property-access">
+        <summary><i class="fa-solid fa-key"></i> Consignes{{ access ? ' et codes d\'accès' : '' }}</summary>
+        {% if property.instructions %}
+            <p class="property-access__text">{{ property.instructions|nl2br }}</p>
+        {% endif %}
+        {% if access %}
+            {% if access.error %}
+                <p class="property-access__error">⚠️ {{ access.error }}</p>
+            {% else %}
+                <p class="property-access__codes">{{ access.codes|nl2br }}</p>
+            {% endif %}
+        {% endif %}
+    </details>
+{% endif %}

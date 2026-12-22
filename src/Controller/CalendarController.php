@@ -296,12 +296,17 @@ public function moveEvent(
      */
     #[Route('/api/calendar/events/{id}/details', name: 'app_calendar_details', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
-    public function details(CleaningRequest $mission): JsonResponse
+    public function details(CleaningRequest $mission, \App\Twig\PropertyAccessExtension $access): JsonResponse
     {
         $this->denyAccessUnlessGranted(MissionVoter::VIEW, $mission);
         $cleaner = $mission->getAssignedCleaner();
+        // Partie 2 c : codes seulement si AccessCodePolicy l'autorise (sinon null).
+        $codes = $mission->getProperty() ? $access->codesFor($mission->getProperty()) : null;
 
-        return $this->json([
+        $response = $this->json([
+            'instructions' => $mission->getProperty()?->getInstructions(),
+            'accessCodes' => $codes['codes'] ?? null,
+            'accessCodesError' => $codes['error'] ?? null,
             'id' => $mission->getId(),
             'property' => $mission->getProperty()?->getName(),
             'service' => $mission->getService()?->getName(),
@@ -312,5 +317,8 @@ public function moveEvent(
             'cleaner' => $cleaner ? trim($cleaner->getFirstname().' '.$cleaner->getLastname()) : null,
             'comment' => $mission->getComment(),
         ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 }
