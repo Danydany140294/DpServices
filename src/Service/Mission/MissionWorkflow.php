@@ -59,6 +59,7 @@ final class MissionWorkflow
             'notify' => 'administrateurs, agent assigné', 'google' => 'événement mis à jour'],
         self::OWNER_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_OWNER', 'from' => [self::P, self::V, self::M], 'to' => self::X,
             'notify' => 'agent (SMS si validée et à venir) et administrateurs', 'google' => 'titre préfixé « ANNULÉ - »'],
+        // Session 3, point 7 : le jour prévu ou après seulement.
         self::AGENT_COMPLETE => ['label' => 'Terminer', 'role' => 'ROLE_CLEANER', 'from' => [self::V], 'to' => self::A,
             'notify' => 'administrateurs', 'google' => 'aucun'],
         self::VALIDATE_COMPLETION => ['label' => 'Valider la fin', 'role' => 'ROLE_ADMIN', 'from' => [self::A], 'to' => self::C,
@@ -98,6 +99,10 @@ final class MissionWorkflow
             return false;
         }
         if (self::AGENT_START === $action && (null !== $m->getStartedAt() || $m->getScheduledDate()?->format('Y-m-d') > $this->today())) {
+            return false;
+        }
+        // Session 3, point 7 (décision) : l'agent ne termine pas une mission avant le jour prévu.
+        if (self::AGENT_COMPLETE === $action && (null === $m->getScheduledDate() || $m->getScheduledDate()->format('Y-m-d') > $this->today())) {
             return false;
         }
 

@@ -11,7 +11,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
     {
         $agentA = $this->createUser('ROLE_CLEANER');
         $agentB = $this->createUser('ROLE_CLEANER');
-        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agentB);
+        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agentB, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agentA);
         $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
@@ -23,7 +23,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
     public function testCompleteRequiresCsrfToken(): void
     {
         $agent = $this->createUser('ROLE_CLEANER');
-        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent);
+        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
         $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete');
@@ -45,13 +45,29 @@ final class CleanerMissionAccessTest extends AppWebTestCase
     public function testCleanerCanCompleteOwnValidatedMission(): void
     {
         $agent = $this->createUser('ROLE_CLEANER');
-        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent);
+        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
         $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
 
         self::assertResponseRedirects('/cleaner');
         self::assertNotSame(CleaningRequest::STATUS_VALIDATED, $this->reload($mission)->getStatus());
+    }
+
+    /** Session 3, point 7 (décision) : pas de « Terminer » avant le jour prévu, même en appelant l'adresse directement. */
+    public function testCleanerCannotCompleteBeforeScheduledDay(): void
+    {
+        $agent = $this->createUser('ROLE_CLEANER');
+        $tomorrow = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('tomorrow'));
+
+        $this->login($agent);
+        $this->client->request('POST', '/cleaner/'.$tomorrow->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$tomorrow->getId())]);
+        self::assertResponseRedirects('/cleaner');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert--danger', 'pas avant le jour prévu');
+        $tomorrow = $this->reload($tomorrow);
+        self::assertSame(CleaningRequest::STATUS_VALIDATED, $tomorrow->getStatus());
+        self::assertNull($tomorrow->getFinishedAt());
     }
 
     public function testMissionListContainsCsrfToken(): void

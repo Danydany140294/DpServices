@@ -156,7 +156,7 @@
                                 </button>
                             </form>
                         {% endif %}
-                        {% if mission.status == 'VALIDATED' %}
+                        {% if mission_can('agent_complete', mission) %}
                             <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
                                 <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">

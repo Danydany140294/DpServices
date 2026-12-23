@@ -94,7 +94,9 @@ class CleanerController extends AbstractController
         }
 
         if (!$workflow->can(MissionWorkflow::AGENT_COMPLETE, $mission, $this->appUser())) {
-            $this->addFlash('error', 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
+            $this->addFlash('error', $mission->getScheduledDate()?->format('Y-m-d') > (new \DateTimeImmutable('today'))->format('Y-m-d')
+                ? sprintf('Cette mission est prévue le %s : vous pourrez la terminer ce jour-là, pas avant le jour prévu.', $mission->getScheduledDate()->format('d/m/Y'))
+                : 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
 
             return $this->redirectToRoute('app_cleaner');
         }
