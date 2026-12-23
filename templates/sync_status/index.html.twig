@@ -16,6 +16,13 @@
         </div>
     {% endif %}
 
+    {% if defaultServiceMissing %}
+        <div class="alert alert--warning" role="alert" data-default-service-missing>
+            <strong>Aucune prestation par défaut :</strong> les nouveaux événements Google attendent dans « Événements non associés ».
+            Choisissez-la dans <a href="{{ path('app_company_settings') }}">Paramètres</a> ; ils deviendront des missions au passage suivant.
+        </div>
+    {% endif %}
+
     <h2 class="mt-4">Tâches planifiées</h2>
     <p class="text-muted">Heure de Paris. Une tâche ne tourne jamais deux fois en même temps ; une alerte est envoyée aux administrateurs une fois par série d'échecs.</p>
     <div class="table-wrap">

@@ -8,7 +8,6 @@ use App\Entity\GoogleUnmatchedEvent;
 use App\Entity\Notification;
 use App\Entity\SyncLog;
 use App\Repository\CleaningRequestRepository;
-use App\Repository\CleaningServiceRepository;
 use App\Repository\GoogleUnmatchedEventRepository;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\Google\GoogleAuthRevokedException;
@@ -46,7 +45,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class GoogleSyncService
 {
-    public const DEFAULT_SERVICE_NAME = 'Ménage Standard  T1/T2';
+    /** Ancienne règle, gardée en secours (session 4, point B5 : choix dans Paramètres). */
+    public const DEFAULT_SERVICE_NAME = Google\DefaultServiceResolver::LEGACY_NAME;
     public const SYNC_OK = 'synced';
     public const SYNC_ERROR = 'error';
 
@@ -59,7 +59,7 @@ class GoogleSyncService
         private readonly CalendarGatewayInterface $googleCalendarService,
         private readonly SectorAssignmentService $sectorAssignmentService,
         private readonly CleaningRequestRepository $cleaningRequestRepository,
-        private readonly CleaningServiceRepository $cleaningServiceRepository,
+        private readonly Google\DefaultServiceResolver $defaultServiceResolver,
         private readonly GoogleUnmatchedEventRepository $unmatchedRepository,
         private readonly PropertyMatcher $propertyMatcher,
         private readonly EntityManagerInterface $entityManager,
@@ -150,11 +150,11 @@ class GoogleSyncService
     // ------------------------------------------------------------------
 
     /**
-     * @return array{created: int, updated: int, cancelled: int, unmatched: int, skipped: int, retried: int, errors: int, locked: bool}
+     * @return array{created: int, updated: int, cancelled: int, unmatched: int, skipped: int, retried: int, errors: int, locked: bool, noDefaultService: bool}
      */
     public function pullFromGoogle(?\DateTimeInterface $timeMin = null, ?\DateTimeInterface $timeMax = null): array
     {
-        $stats = ['created' => 0, 'updated' => 0, 'cancelled' => 0, 'unmatched' => 0, 'skipped' => 0, 'retried' => 0, 'errors' => 0, 'locked' => false];
+        $stats = ['created' => 0, 'updated' => 0, 'cancelled' => 0, 'unmatched' => 0, 'skipped' => 0, 'retried' => 0, 'errors' => 0, 'locked' => false, 'noDefaultService' => false];
 
         if (!$this->acquireLock()) {
             $stats['locked'] = true;
@@ -164,10 +164,10 @@ class GoogleSyncService
         }
 
         try {
-            $defaultService = $this->cleaningServiceRepository->findOneBy(['name' => self::DEFAULT_SERVICE_NAME]);
-            if (null === $defaultService) {
-                throw new \RuntimeException(sprintf('Prestation par défaut « %s » introuvable : créez-la dans Prestations avant de lancer la synchronisation.', self::DEFAULT_SERVICE_NAME));
-            }
+            // Session 4, point B5 : plus d'erreur toutes les 15 minutes si aucune prestation
+            // par défaut : les événements existants restent suivis, les nouveaux attendent.
+            $defaultService = $this->defaultServiceResolver->resolve();
+            $stats['noDefaultService'] = null === $defaultService;
 
             $timeMin ??= new \DateTimeImmutable('-1 day');
             // Une erreur ici (réseau, délai, quota, page manquante) remonte AVANT
@@ -206,7 +206,7 @@ class GoogleSyncService
     /**
      * @param array<string, int|bool> $stats
      */
-    private function processEvent(GoogleEvent $event, CleaningService $defaultService, array &$stats): void
+    private function processEvent(GoogleEvent $event, ?CleaningService $defaultService, array &$stats): void
     {
         $eventId = (string) $event->getId();
         $mission = $this->cleaningRequestRepository->findOneBy(['googleEventId' => $eventId]);
@@ -251,6 +251,13 @@ class GoogleSyncService
         $start = GoogleEventTime::startInParis($event);
         if (null === $start) {
             $this->recordUnmatched($event, null, 'Événement « journée entière » ou sans heure : non transformé en mission');
+            ++$stats['unmatched'];
+
+            return;
+        }
+
+        if (null === $defaultService) {
+            $this->recordUnmatched($event, $start, 'Aucune prestation par défaut : choisissez-la dans Paramètres (prestation des missions venues de Google)');
             ++$stats['unmatched'];
 
             return;

@@ -24,6 +24,16 @@ class CompanySettingsType extends AbstractType
             ->add('vatMention', TextType::class, ['label' => 'Mention TVA du devis', 'required' => false])
             ->add('quoteValidityDays', IntegerType::class, ['label' => 'Validité des devis (jours)'])
             ->add('emailSignature', TextType::class, ['label' => 'Signature des e-mails'])
+            // Session 4, point B5.
+            ->add('defaultService', \Symfony\Bridge\Doctrine\Form\Type\EntityType::class, [
+                'class' => \App\Entity\CleaningService::class,
+                'choice_label' => 'name',
+                'required' => false,
+                'placeholder' => '— Aucune —',
+                'help' => 'Si aucune n\'est choisie : la prestation nommée « Ménage Standard  T1/T2 » si elle existe ; sinon les nouveaux événements attendent dans l\'état de la synchronisation.',
+                'label' => 'Prestation par défaut des missions venues de Google Agenda',
+                'query_builder' => fn (\App\Repository\CleaningServiceRepository $r) => $r->createQueryBuilder('s')->orderBy('s.name', 'ASC'),
+            ])
             // Session 4, point A1 : désactivé par défaut.
             ->add('monthlyReportAutoSend', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
                 'label' => 'Envoyer automatiquement le rapport du mois précédent à chaque propriétaire, le 1er du mois',

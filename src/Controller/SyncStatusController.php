@@ -19,13 +19,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SyncStatusController extends AbstractController
 {
     #[Route('', name: 'app_sync_status')]
-    public function index(SyncLogRepository $syncLogRepository, GoogleUnmatchedEventRepository $unmatched, CleaningRequestRepository $missions, GoogleAuthState $authState, ScheduledTaskMonitor $tasks): Response
+    public function index(SyncLogRepository $syncLogRepository, GoogleUnmatchedEventRepository $unmatched, CleaningRequestRepository $missions, GoogleAuthState $authState, ScheduledTaskMonitor $tasks, \App\Service\Google\DefaultServiceResolver $defaultService): Response
     {
         $lastSuccessful = $syncLogRepository->findLastSuccessful();
         $errorsLast24h = $syncLogRepository->countErrorsSince(new \DateTime('-24 hours'));
         $recentLogs = $syncLogRepository->findRecent(50);
 
         return $this->render('sync_status/index.html.twig', [
+            'defaultServiceMissing' => null === $defaultService->resolve(), // session 4, point B5
             'lastSuccessful' => $lastSuccessful,
             'googleAuthRevoked' => $authState->isRevoked() ? $syncLogRepository->findLastByAction(SyncLog::ACTION_AUTH_REVOKED) : null,
             'reconnectSteps' => GoogleAuthState::RECONNECT_STEPS,

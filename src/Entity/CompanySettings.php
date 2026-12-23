@@ -93,6 +93,11 @@ class CompanySettings
     #[Assert\Expression('value > this.getQuoteReminderFirstDays()', message: 'La seconde relance doit venir après la première.')]
     private int $quoteReminderSecondDays = 14;
 
+    /** Session 4, point B5 : prestation des missions créées depuis Google Agenda. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?CleaningService $defaultService = null;
+
     public function getId(): int
     {
         return $this->id;
@@ -230,6 +235,18 @@ class CompanySettings
         return $this;
     }
 
+    public function getDefaultService(): ?CleaningService
+    {
+        return $this->defaultService;
+    }
+
+    public function setDefaultService(?CleaningService $service): static
+    {
+        $this->defaultService = $service;
+
+        return $this;
+    }
+
     public function isQuoteReminderEnabled(): bool
     {
         return $this->quoteReminderEnabled;
@@ -275,6 +292,7 @@ class CompanySettings
             'quoteValidityDays' => $this->quoteValidityDays, 'emailSignature' => $this->emailSignature,
             'monthlyReportAutoSend' => $this->monthlyReportAutoSend ? 'oui' : 'non',
             'quoteReminderEnabled' => $this->quoteReminderEnabled ? 'oui' : 'non',
+            'defaultService' => $this->defaultService?->getName(),
             'quoteReminderFirstDays' => $this->quoteReminderFirstDays, 'quoteReminderSecondDays' => $this->quoteReminderSecondDays,
         ];
     }

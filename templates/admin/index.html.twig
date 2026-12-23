@@ -8,7 +8,13 @@
 {% block page_title %}Tableau de bord{% endblock %}
 
 {% block body %}
-
+    {% if defaultServiceMissing %}
+        {# Session 4, point B5 #}
+        <div class="alert alert--warning" role="alert" data-default-service-missing>
+            <strong>Aucune prestation par défaut :</strong> les nouveaux événements Google Agenda ne deviennent pas des missions.
+            Choisissez la prestation par défaut dans <a href="{{ path('app_company_settings') }}">Paramètres</a>.
+        </div>
+    {% endif %}
     {# ════════════════════════════════════════════════════════════════
        KPIs PRINCIPAUX (version enrichie : icône + valeur + tendance)
 

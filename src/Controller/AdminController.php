@@ -28,6 +28,7 @@ class AdminController extends AbstractController
         ScheduledTaskMonitor $taskMonitor,
         \App\Repository\IncidentRepository $incidentRepo,
         \App\Repository\NotificationRepository $notificationRepo,
+        \App\Service\Google\DefaultServiceResolver $defaultService,
     ): Response {
         $owners = $userRepo->findByRole('ROLE_OWNER');
         $cleaners = $userRepo->findByRole('ROLE_CLEANER');
@@ -260,6 +261,8 @@ class AdminController extends AbstractController
         }
 
         return $this->render('admin/index.html.twig', [
+            // Session 4, point B5.
+            'defaultServiceMissing' => null === $defaultService->resolve(),
             // Session 3, point 21 : dernières notifications de l'admin connecté.
             'messagesRecents' => $this->getUser() instanceof \App\Entity\User ? $notificationRepo->findRecentFor($this->getUser(), 5) : [],
             'totalOwners' => count($owners),

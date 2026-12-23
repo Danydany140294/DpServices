@@ -14,6 +14,7 @@ class CompanySettingsProvider
         'siret' => 'SIRET', 'tagline' => 'Accroche', 'vatMention' => 'Mention TVA',
         'quoteValidityDays' => 'Validité des devis (jours)', 'emailSignature' => 'Signature des e-mails',
         'monthlyReportAutoSend' => 'Envoi automatique des rapports mensuels',
+        'defaultService' => 'Prestation par défaut (Google Agenda)',
         'quoteReminderEnabled' => 'Relances automatiques des devis', 'quoteReminderFirstDays' => 'Première relance (jours)', 'quoteReminderSecondDays' => 'Seconde relance (jours)',
     ];
 
