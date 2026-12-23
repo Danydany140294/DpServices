@@ -13,6 +13,8 @@
     <php>
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
+        <!-- Session 4 : même limite que la production (docker/prod/php.ini). À 128 Mo (défaut de PHP en ligne de commande), la suite complète, qui monte vers 110 Mo, dépassait la limite au tampon de 16 Mo de l'export Excel : c'était l'arrêt « Premature end of PHP process » vu en session 3. -->
+        <ini name="memory_limit" value="256M" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
