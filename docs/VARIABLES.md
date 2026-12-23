@@ -58,6 +58,18 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 | `GOOGLE_PLACES_API_KEY` | Présente dans `.env`, non utilisée (la recherche de prospects passe par Nominatim). |
 | `GOOGLE_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_AUTH_CONFIG` | Lues par `config/packages/google_apiclient.yaml` (recette du paquet), service non utilisé par le code : à laisser non définies. |
 
+## Scripts de l'hôte (sauvegarde, session 4)
+
+Ces variables ne vont pas dans `.env.prod.local` : elles sont données sur la ligne de la crontab de l'hôte (voir DEPLOY.md, section 5).
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `KEEP_DAYS` | `30` | Jours de conservation des sauvegardes (locales et copie externe en dossier). |
+| `MIN_FREE_MB` | `2048` | Place libre minimale ; la sauvegarde refuse de commencer en dessous (ou sous deux fois la taille de la précédente). |
+| `BACKUP_OFFSITE_DIR` | vide | Destination de la copie chiffrée hors du serveur : dossier, ou `utilisateur@hôte:chemin`. Vide = pas de copie externe (signalé « copie externe : non configurée »). |
+| `BACKUP_KEY_FILE` | — | Fichier de la phrase de passe de chiffrement (droits 600, 32 caractères au moins). Copie à garder hors du serveur. |
+| `BACKUP_RECORD` | `1` | `0` : ne pas signaler le résultat à l'application. |
+
 ## Production : exemple de `.env.prod.local` (valeurs à remplacer)
 
 ```dotenv

@@ -5,6 +5,8 @@
 30   3    *    *    *     . /run/cron.env && php /var/www/html/bin/console app:google-watch --no-interaction
 0    18   *    *    *     . /run/cron.env && php /var/www/html/bin/console app:notify-pending-missions --no-interaction
 15   4    *    *    0     . /run/cron.env && php /var/www/html/bin/console app:sync-log-purge --no-interaction
+# Session 4, point B10 : alerte si la dernière sauvegarde réussie (bin/ops/backup.sh, sur l'hôte) a plus de 26 h.
+40   *    *    *    *     . /run/cron.env && php /var/www/html/bin/console app:backup:check --no-interaction
 # Session 4, point A1 : rapports mensuels, le 1er à 7 h ; sans effet tant que l'option des Paramètres est décochée.
 0    7    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:owner-reports:send-monthly --no-interaction
 # Session 4, point A2 : relances des devis, chaque jour à 9 h 30 ; sans effet tant que l'option des Paramètres est décochée.

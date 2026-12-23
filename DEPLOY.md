@@ -123,6 +123,8 @@ Le conteneur `cron` exécute `docker/prod/crontab` (réel) ou `docker/prod/cront
 | `app:quote-reminders:send` | chaque jour à 9 h 30 ; sans effet tant que l'option des Paramètres est décochée (session 4) | réel |
 | `app:incident-photos:purge-orphans` | **à la main** (ligne commentée dans la crontab) | réel |
 | `app:demo:reset` | toutes les 6 h | démo |
+| `app:backup:record` | appelée par `bin/ops/backup.sh` (crontab de l'hôte, chaque nuit) ; un échec alerte (session 4) | réel |
+| `app:backup:check` | chaque heure à :40 ; alerte si la dernière sauvegarde réussie a plus de 26 h (session 4) | réel |
 
 Une fonction non configurée (webhook Google sans adresse, Google sans identifiants, option décochée dans Paramètres) n'est pas une panne : la tâche se termine proprement et l'écran `/admin/sync-status` affiche « Non configurée : raison », sans alerte (session 4, point B6).
 
@@ -137,12 +139,42 @@ ENV_FILE=.env.prod.local sh bin/ops/backup.sh dpservices /srv/backups/dpservices
 - base : `pg_dump` au format personnalisé, vérifié par `pg_restore --list` avant d'être gardé ;
 - photos des logements : archive `uploads.tar.gz` ;
 - photos des problèmes signalés (partie 2 f, rangées hors de la partie publique, volume `private_uploads`) : archive `private-uploads.tar.gz` ;
-- conservation : `KEEP_DAYS` jours (14 par défaut).
+- chaque archive est contrôlée (`gzip -t`, `tar -t`) avant d'être gardée, et un fichier `<date>.sha256` garde les empreintes ;
+- conservation : `KEEP_DAYS` jours (**30** par défaut, session 4) ; dossier `700`, fichiers `600` (lisibles par leur propriétaire seul) ;
+- refus avant de commencer si le disque n'a pas assez de place : `MIN_FREE_MB` (2048 Mo par défaut) **et** deux fois la taille de la sauvegarde précédente. Le résumé indique la place restante ; il ajoute « ATTENTION » sous `MIN_FREE_MB` ;
+- résultat signalé à l'application (`app:backup:record`) : visible dans **Diagnostic › Tâches planifiées**. Un échec alerte les administrateurs. La tâche `app:backup:check` (chaque heure, conteneur `cron` du vrai site) alerte aussi si la dernière sauvegarde **réussie** a plus de **26 h**, par exemple si la crontab de l'hôte ne tourne plus. Une alerte par série, pas une par heure.
 
-Planifier une sauvegarde quotidienne dans la crontab de l'hôte, puis copier `/srv/backups` hors du serveur (emplacement à définir) :
+Planifier une sauvegarde quotidienne dans la crontab de l'hôte :
 
 ```
-0 2 * * * cd /srv/dpservices && ENV_FILE=.env.prod.local sh bin/ops/backup.sh dpservices /srv/backups/dpservices >> /var/log/dp-backup.log 2>&1
+0 2 * * * cd /srv/dpservices && ENV_FILE=.env.prod.local BACKUP_OFFSITE_DIR=<destination> BACKUP_KEY_FILE=<fichier-clé> sh bin/ops/backup.sh dpservices /srv/backups/dpservices >> /var/log/dp-backup.log 2>&1
+```
+
+### Copie hors du serveur, chiffrée (session 4, point B10)
+
+Si `BACKUP_OFFSITE_DIR` est défini, `backup.sh` appelle `bin/ops/backup-offsite.sh` :
+
+1. les trois fichiers et leurs empreintes sont réunis puis **chiffrés sur le serveur** avec `gpg` (AES-256), avant tout envoi ;
+2. le fichier chiffré est relu (déchiffrement de contrôle) ;
+3. il est copié vers la destination :
+   - un **dossier** (disque monté, partage réseau) : l'empreinte de la copie est comparée, et les copies de plus de `KEEP_DAYS` jours sont supprimées ;
+   - **`utilisateur@hôte:chemin`** : envoi par `scp` avec la clé SSH de l'hôte. La conservation est alors à régler sur la machine distante. Ce mode n'a pas été essayé sur un vrai serveur distant.
+4. un échec de la copie externe fait échouer la sauvegarde, donc alerte.
+
+Prérequis : `gpg` sur l'hôte (`gpg --version` ; sinon paquet `gnupg`).
+
+**La clé de chiffrement** (`BACKUP_KEY_FILE`) :
+
+- la créer une fois : `umask 077 && openssl rand -base64 48 > <fichier-clé>` (ou `head -c 48 /dev/urandom | base64`) ;
+- droits `600`, propriétaire `root`, **hors du dépôt** et hors du dossier des sauvegardes. Le script refuse une clé lisible par d'autres ou de moins de 32 caractères ;
+- **en garder une copie ailleurs que sur le serveur** : gestionnaire de mots de passe, et idéalement une copie papier rangée. Si le serveur est perdu, c'est la seule façon de relire les copies externes ;
+- ne jamais l'envoyer avec les sauvegardes, ni par e-mail.
+
+Relire une copie externe :
+
+```sh
+gpg --batch --pinentry-mode loopback --passphrase-file <fichier-clé> -d <date>.tar.gpg | tar -xf -
+sha256sum -c <date>.sha256
 ```
 
 ## 6. Restauration

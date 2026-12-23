@@ -39,6 +39,10 @@ final class ScheduledTaskMonitor
         // Session 4, point A2 : chaque matin ; ne fait rien tant que l'option est décochée.
         'app:quote-reminders:send' => ['Relances des devis', 1440, 2],
         'app:demo:reset' => ['Remise à zéro de la démo', 360, 1],
+        // Session 4, point B10 : la sauvegarde tourne sur l'hôte (bin/ops/backup.sh), qui
+        // signale ici son résultat ; le contrôle horaire alerte au-delà de 26 h.
+        'app:backup:record' => ['Sauvegarde quotidienne (hôte)', 1440, 1],
+        'app:backup:check' => ['Contrôle de la sauvegarde (moins de 26 h)', 60, 1],
     ];
 
     public function __construct(
@@ -59,6 +63,23 @@ final class ScheduledTaskMonitor
     public function notConfigured(string $command, string $reason): void
     {
         $this->notConfigured[$command] = mb_substr($reason, 0, 255);
+    }
+
+    /** @var array<string, string> commande => motif d'échec lisible (session 4, point B10) */
+    private array $failureReasons = [];
+
+    /** @var array<string, string> commande => message d'une exécution réussie (session 4, point B10) */
+    private array $successMessages = [];
+
+    /** Motif affiché et envoyé dans l'alerte si la commande se termine en échec (au lieu de « Code de sortie 1 »). */
+    public function failureReason(string $command, string $reason): void
+    {
+        $this->failureReasons[$command] = mb_substr($reason, 0, 255);
+    }
+
+    public function successMessage(string $command, string $message): void
+    {
+        $this->successMessages[$command] = mb_substr($message, 0, 255);
     }
 
     public static function isMonitored(string $command): bool
@@ -93,6 +114,15 @@ final class ScheduledTaskMonitor
             0 !== $exitCode => 'Code de sortie '.$exitCode,
             default => null,
         };
+        $failureReason = $this->failureReasons[$run->getCommand()] ?? null;
+        $successMessage = $this->successMessages[$run->getCommand()] ?? null;
+        unset($this->failureReasons[$run->getCommand()], $this->successMessages[$run->getCommand()]);
+        if (null !== $failureReason && ScheduledTaskRun::STATUS_FAILURE === $status && null === $error) {
+            $message = $failureReason;
+        }
+        if (null !== $successMessage && ScheduledTaskRun::STATUS_SUCCESS === $status) {
+            $message = $successMessage;
+        }
         $reason = $this->notConfigured[$run->getCommand()] ?? null;
         unset($this->notConfigured[$run->getCommand()]);
         if (null !== $reason && ScheduledTaskRun::STATUS_SUCCESS === $status) {
