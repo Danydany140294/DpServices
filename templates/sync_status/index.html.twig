@@ -33,7 +33,7 @@
         <tbody>
             {% for t in tasks %}
                 {% set r = t.lastFinished %}
-                <tr class="{{ t.failures > 0 ? 'table-danger' : '' }}">
+                <tr class="{{ t.failures > 0 ? 'table-danger' : '' }}" data-task="{{ t.command }}">
                     <td>{{ t.label }}<br><small class="text-muted">{{ t.command }}</small></td>
                     <td>
                         {% if t.last %}
@@ -46,7 +46,7 @@
                         {% if not t.scheduled %}<br><small class="text-muted">non planifiée par défaut</small>{% endif %}
                     </td>
                     <td>
-                        {% if r is null %}—{% elseif r.status == 'success' %}Réussie{% else %}Échec{% if r.message %} : {{ r.message }}{% endif %}{% endif %}
+                        {% if r is null %}—{% elseif r.status == 'success' %}Réussie{% elseif r.status == 'off' %}Non configurée{% if r.message %} : {{ r.message }}{% endif %}{% else %}Échec{% if r.message %} : {{ r.message }}{% endif %}{% endif %}
                     </td>
                     <td>{% if r and r.durationMs is not null %}{{ (r.durationMs / 1000)|number_format(1, ',', ' ') }} s{% else %}—{% endif %}</td>
                     <td>{{ t.failures }}</td>

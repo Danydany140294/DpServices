@@ -39,6 +39,7 @@ final class OwnerReportsSendCommand extends Command
         private readonly EntityManagerInterface $em,
         private readonly ManagerRegistry $doctrine,
         private readonly ActivityLogService $journal,
+        private readonly \App\Service\Monitoring\ScheduledTaskMonitor $monitor,
     ) {
         parent::__construct();
     }
@@ -53,6 +54,7 @@ final class OwnerReportsSendCommand extends Command
         $io = new SymfonyStyle($input, $output);
         if (!$this->company->get()->isMonthlyReportAutoSend()) {
             $io->note('Envoi automatique des rapports désactivé (Paramètres) : rien n\'est envoyé.');
+            $this->monitor->notConfigured('app:owner-reports:send-monthly', 'Désactivé dans Paramètres');
 
             return Command::SUCCESS;
         }

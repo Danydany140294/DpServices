@@ -52,6 +52,15 @@ final class ScheduledTaskMonitor
     ) {
     }
 
+    /** @var array<string, string> commande => raison (session 4, point B6) */
+    private array $notConfigured = [];
+
+    /** À appeler par une commande dont la fonction n'est pas configurée ou est désactivée : fin propre, sans alerte. */
+    public function notConfigured(string $command, string $reason): void
+    {
+        $this->notConfigured[$command] = mb_substr($reason, 0, 255);
+    }
+
     public static function isMonitored(string $command): bool
     {
         return isset(self::TASKS[$command]);
@@ -84,6 +93,12 @@ final class ScheduledTaskMonitor
             0 !== $exitCode => 'Code de sortie '.$exitCode,
             default => null,
         };
+        $reason = $this->notConfigured[$run->getCommand()] ?? null;
+        unset($this->notConfigured[$run->getCommand()]);
+        if (null !== $reason && ScheduledTaskRun::STATUS_SUCCESS === $status) {
+            $status = ScheduledTaskRun::STATUS_NOT_CONFIGURED;
+            $message = $reason;
+        }
         try {
             if ($this->em->isOpen()) {
                 $run->finish($status, $exitCode, $durationMs, $message, new \DateTimeImmutable());

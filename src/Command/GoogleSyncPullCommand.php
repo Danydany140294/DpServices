@@ -25,6 +25,8 @@ class GoogleSyncPullCommand extends Command
         private readonly GoogleSyncService $googleSyncService,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
+        private readonly \App\Service\Google\GoogleConfiguration $googleConfiguration,
+        private readonly \App\Service\Monitoring\ScheduledTaskMonitor $monitor,
     ) {
         parent::__construct();
     }
@@ -41,6 +43,14 @@ class GoogleSyncPullCommand extends Command
         $io = new SymfonyStyle($input, $output);
 
         $io->title('Synchronisation Google Agenda -> Missions');
+
+        // Session 4, point B6.
+        if (null !== ($reason = $this->googleConfiguration->calendarNotConfiguredReason())) {
+            $this->monitor->notConfigured('app:sync-google-pull', $reason);
+            $io->note($reason);
+
+            return Command::SUCCESS;
+        }
 
         $from = $input->getOption('from');
         $to = $input->getOption('to');

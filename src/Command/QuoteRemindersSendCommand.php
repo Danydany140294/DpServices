@@ -19,6 +19,7 @@ final class QuoteRemindersSendCommand extends Command
         private readonly CompanySettingsProvider $company,
         private readonly QuoteReminderService $reminders,
         private readonly ActivityLogService $journal,
+        private readonly \App\Service\Monitoring\ScheduledTaskMonitor $monitor,
     ) {
         parent::__construct();
     }
@@ -28,6 +29,7 @@ final class QuoteRemindersSendCommand extends Command
         $io = new SymfonyStyle($input, $output);
         if (!$this->company->get()->isQuoteReminderEnabled()) {
             $io->note('Relances automatiques des devis désactivées (Paramètres) : rien n\'est envoyé.');
+            $this->monitor->notConfigured('app:quote-reminders:send', 'Désactivé dans Paramètres');
 
             return Command::SUCCESS;
         }

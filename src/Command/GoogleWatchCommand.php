@@ -13,7 +13,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Enregistre ou renouvelle le canal de notification Google (décision 6).
@@ -29,10 +28,8 @@ class GoogleWatchCommand extends Command
         private readonly GoogleWatchChannelRepository $channels,
         private readonly EntityManagerInterface $em,
         private readonly AppMode $appMode,
-        #[Autowire('%env(GOOGLE_WEBHOOK_CHANNEL_TOKEN)%')]
-        private readonly string $channelToken,
-        #[Autowire('%env(default::GOOGLE_WEBHOOK_URL)%')]
-        private readonly ?string $webhookUrl,
+        private readonly \App\Service\Google\GoogleConfiguration $google,
+        private readonly \App\Service\Monitoring\ScheduledTaskMonitor $monitor,
     ) {
         parent::__construct();
     }
@@ -51,12 +48,19 @@ class GoogleWatchCommand extends Command
 
             return Command::SUCCESS;
         }
-        if (strlen($this->channelToken) < 32) {
+        // Session 4, point B6 : non configuré = fin propre, état « non configurée », aucune alerte.
+        if (null !== ($reason = $this->google->webhookNotConfiguredReason())) {
+            $this->monitor->notConfigured('app:google-watch', $reason);
+            $io->note($reason);
+
+            return Command::SUCCESS;
+        }
+        if (strlen($this->google->webhookToken()) < 32) {
             $io->error('GOOGLE_WEBHOOK_CHANNEL_TOKEN doit contenir au moins 32 caractères aléatoires.');
 
             return Command::FAILURE;
         }
-        $url = (string) $this->webhookUrl;
+        $url = $this->google->webhookUrl();
         if (!str_starts_with($url, 'https://')) {
             $io->error('GOOGLE_WEBHOOK_URL doit être une adresse https publique (ex. https://dpservicessud.fr/webhook/google-calendar).');
 
@@ -72,7 +76,7 @@ class GoogleWatchCommand extends Command
 
         $channelId = bin2hex(random_bytes(16));
         try {
-            $result = $this->calendar->watch($channelId, $this->channelToken, $url);
+            $result = $this->calendar->watch($channelId, $this->google->webhookToken(), $url);
         } catch (\Throwable $e) {
             $io->error('Enregistrement du canal refusé par Google : '.$e->getMessage());
 

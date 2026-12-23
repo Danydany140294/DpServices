@@ -24,7 +24,7 @@ class ScheduledTaskRunRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('r')
             ->where('r.command = :c')->andWhere('r.status IN (:s)')
             ->setParameter('c', $command)
-            ->setParameter('s', [ScheduledTaskRun::STATUS_SUCCESS, ScheduledTaskRun::STATUS_FAILURE])
+            ->setParameter('s', [ScheduledTaskRun::STATUS_SUCCESS, ScheduledTaskRun::STATUS_FAILURE, ScheduledTaskRun::STATUS_NOT_CONFIGURED])
             ->orderBy('r.id', 'DESC')->setMaxResults(1)
             ->getQuery()->getOneOrNullResult();
     }
@@ -40,13 +40,13 @@ class ScheduledTaskRunRepository extends ServiceEntityRepository
         $runs = $this->createQueryBuilder('r')
             ->where('r.command = :c')->andWhere('r.status IN (:s)')
             ->setParameter('c', $command)
-            ->setParameter('s', [ScheduledTaskRun::STATUS_SUCCESS, ScheduledTaskRun::STATUS_FAILURE])
+            ->setParameter('s', [ScheduledTaskRun::STATUS_SUCCESS, ScheduledTaskRun::STATUS_FAILURE, ScheduledTaskRun::STATUS_NOT_CONFIGURED])
             ->orderBy('r.id', 'DESC')->setMaxResults($max)
             ->getQuery()->getResult();
         $streak = [];
         foreach ($runs as $run) {
-            if (ScheduledTaskRun::STATUS_SUCCESS === $run->getStatus()) {
-                break;
+            if (ScheduledTaskRun::STATUS_FAILURE !== $run->getStatus()) {
+                break; // une réussite ou un « non configuré » termine la série
             }
             $streak[] = $run;
         }

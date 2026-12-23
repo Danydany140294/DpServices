@@ -19,6 +19,8 @@ class ScheduledTaskRun
     public const STATUS_FAILURE = 'failure';
     /** Une exécution précédente tournait encore : celle-ci n'a rien fait. */
     public const STATUS_SKIPPED = 'skipped';
+    /** Session 4, point B6 : fonction non configurée ou désactivée (ni succès ni échec, jamais d'alerte). */
+    public const STATUS_NOT_CONFIGURED = 'off';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
