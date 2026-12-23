@@ -192,6 +192,17 @@ Essayé le 22/12/2026, en local, avec une vraie sauvegarde (données de démonst
 - `Version20261221225506` (prospection) ;
 - `Version20261222223445` (suivi des tâches planifiées, session 2, point E30).
 
+Branche `nouveautes-backend` (partie 2), **6 de plus**, soit 11 en tout par rapport à `main` :
+
+- `Version20261222230139` (heures réelles des missions) ;
+- `Version20261222231139` (mot de passe oublié) ;
+- `Version20261222231716` (paramètres de l'entreprise) ;
+- `Version20261222232612` (consignes et codes d'accès chiffrés) ;
+- `Version20261222233248` (problèmes signalés) ;
+- `Version20261222234107` (historique : objet, avant / après).
+
+Avant la première mise en ligne de la partie 2 : régler `ACCESS_CODES_KEY` (section 6 ter).
+
 Le compte-rendu de la session 1 en annonçait 5 alors qu'il y en avait 4 à ce moment-là. La session 2 en ajoute une, d'où 5. Liste à jour : `git diff main --name-only -- migrations`.
 
 ```sh
