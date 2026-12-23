@@ -45,7 +45,7 @@ jobs:
         run: npm ci --no-audit --no-fund && npm run build
 
       - name: Dépendances PHP
-        run: composer install --no-interaction --no-progress --prefer-dist
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
       - name: Vulnérabilités connues
         run: composer audit
