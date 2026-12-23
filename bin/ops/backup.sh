@@ -41,8 +41,12 @@ STEP="préparation"
 DONE=0
 record() {
   [ "${BACKUP_RECORD:-1}" = "1" ] || return 0
-  $COMPOSE exec -T php php bin/console app:backup:record "$1" --detail="$2" --no-interaction > /dev/null 2>&1 \
-    || echo "ATTENTION : résultat non signalé à l'application (conteneur php arrêté ?)."
+  # « failed » sort volontairement en code 1 (pour l'alerte) : on juge sur le message.
+  out="$($COMPOSE exec -T php php bin/console app:backup:record "$1" --detail="$2" --no-interaction 2>/dev/null || true)"
+  case "$out" in
+    *enregistr*) ;;
+    *) echo "ATTENTION : résultat non signalé à l'application (conteneur php arrêté ?)." ;;
+  esac
 }
 on_exit() {
   code=$?
