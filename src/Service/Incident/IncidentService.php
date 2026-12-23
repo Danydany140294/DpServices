@@ -47,7 +47,7 @@ final class IncidentService
             '/admin/incidents',
             $agent,
         );
-        $this->journal->log('Problème signalé', sprintf('%s — %s (mission du %s)', $incident->getTypeLabel(), $m->getProperty()?->getName() ?? '', $m->getScheduledDate()?->format('d/m/Y') ?? ''));
+        $this->journal->log('Problème signalé', sprintf('%s — %s (mission du %s)', $incident->getTypeLabel(), $m->getProperty()?->getName() ?? '', $m->getScheduledDate()?->format('d/m/Y') ?? ''), 'Problème n° '.$incident->getId());
 
         return $incident;
     }
@@ -64,6 +64,6 @@ final class IncidentService
         }
         $incident->setResolvedAt(Incident::STATUS_RESOLVED === $status ? new \DateTimeImmutable() : null);
         $this->em->flush();
-        $this->journal->log('Suivi d\'un problème signalé', sprintf('n° %d : %s → %s', $incident->getId(), $old, $incident->getStatusLabel()));
+        $this->journal->log('Suivi d\'un problème signalé', sprintf('n° %d : %s → %s', $incident->getId(), $old, $incident->getStatusLabel()), 'Problème n° '.$incident->getId(), [['field' => 'Statut', 'old' => $old, 'new' => $incident->getStatusLabel()]]);
     }
 }
