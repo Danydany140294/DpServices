@@ -39,8 +39,9 @@ class IncidentRepository extends ServiceEntityRepository
     }
 
     /** @return list<Incident> */
-    public function findForMission(int $missionId): array
+    /** Session 3, point 6 : seulement les signalements écrits par cet agent (pas ceux d'un autre agent). */
+    public function findForMissionAndReporter(int $missionId, \App\Entity\User $reporter): array
     {
-        return $this->findBy(['mission' => $missionId], ['createdAt' => 'DESC']);
+        return $this->findBy(['mission' => $missionId, 'reporter' => $reporter], ['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 }

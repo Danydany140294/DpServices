@@ -44,7 +44,7 @@ class IncidentController extends AbstractController
         return $this->render('incident/report.html.twig', [
             'form' => $form,
             'mission' => $mission,
-            'previous' => $repo->findForMission((int) $mission->getId()),
+            'previous' => $repo->findForMissionAndReporter((int) $mission->getId(), $user),
         ], new Response(null, $form->isSubmitted() ? 422 : 200));
     }
 
