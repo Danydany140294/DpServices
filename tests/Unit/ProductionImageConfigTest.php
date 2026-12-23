@@ -50,6 +50,22 @@ final class ProductionImageConfigTest extends TestCase
         }
     }
 
+    /**
+     * Session 4, point B12 : vu pendant la répétition, chaque déploiement ou retour
+     * arrière déconnectait tout le monde (sessions dans le /tmp du conteneur).
+     * Elles vont dans var/sessions, monté sur un volume qui survit aux conteneurs.
+     */
+    public function testSessionsSurviveContainerRecreation(): void
+    {
+        $framework = (string) file_get_contents(self::ROOT.'/config/packages/framework.yaml');
+        self::assertStringContainsString("save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'", $framework);
+        self::assertStringContainsString('handler_id: session.handler.native_file', $framework);
+        $compose = (string) file_get_contents(self::ROOT.'/compose.prod.yaml');
+        self::assertStringContainsString('- sessions:/var/www/html/var/sessions', $compose);
+        self::assertMatchesRegularExpression('/^volumes:\n(  \w+:\n)*  sessions:/m', $compose);
+        self::assertStringContainsString('var/sessions/prod', (string) file_get_contents(self::ROOT.'/docker/prod/Dockerfile'));
+    }
+
     public function testSecretsNeverCopiedIntoImage(): void
     {
         $ignore = (string) file_get_contents(self::ROOT.'/.dockerignore');

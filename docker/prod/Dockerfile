@@ -42,7 +42,7 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
 RUN rm -rf tests var/* .env.local .env.*.local docker/php docs/audit \
- && mkdir -p var/uploads/incidents public/uploads/properties \
+ && mkdir -p var/uploads/incidents var/sessions/prod public/uploads/properties \
  && chown -R root:root /var/www/html && chmod 755 /var/www/html \
  && chmod -R u=rwX,go=rX /var/www/html \
  && chown -R www-data:www-data var public/uploads

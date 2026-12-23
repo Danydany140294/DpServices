@@ -17,6 +17,8 @@ x-app: &app
     - uploads:/var/www/html/public/uploads
     # Partie 2 f : photos des signalements, hors de la partie publique.
     - private_uploads:/var/www/html/var/uploads
+    # Session 4, point B12 : sessions conservées d'un déploiement à l'autre.
+    - sessions:/var/www/html/var/sessions
   depends_on:
     postgres:
       condition: service_healthy
@@ -28,9 +30,13 @@ x-app: &app
 services:
   php:
     <<: *app
+    # Session 4, point B12 : limites mesurées en répétition (pic de PHP à 213 Mo sous
+    # 10 requêtes simultanées), réglables par installation. Voir DEPLOY.md.
+    mem_limit: ${PHP_MEM_LIMIT:-512m}
 
   cron:
     <<: *app
+    mem_limit: ${CRON_MEM_LIMIT:-384m}
     user: root
     # crond ne transmet pas l'environnement du conteneur aux tâches : on l'écrit
     # dans /run/cron.env (lisible par www-data seul), chargé par chaque ligne de crontab.
@@ -46,6 +52,7 @@ services:
   web:
     image: ${APP_IMAGE:-dpservices}-web:${APP_TAG}
     restart: unless-stopped
+    mem_limit: 64m
     ports:
       # Session 4, point B9 : adresse et port réglables (HTTP_BIND, HTTP_PORT), 127.0.0.1 par défaut.
       # bin/ops/check-env.sh refuse 0.0.0.0 : passer par deploy.sh ou rollback.sh, qui le lancent.
@@ -59,6 +66,7 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: ${POSTGRES_MEM_LIMIT:-256m}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -75,6 +83,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    mem_limit: 128m
     networks: [internal]
     logging: *logging
 
@@ -82,6 +91,7 @@ volumes:
   pgdata:
   uploads:
   private_uploads:
+  sessions:
 
 networks:
   internal:

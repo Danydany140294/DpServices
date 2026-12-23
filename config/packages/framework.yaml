@@ -6,6 +6,10 @@ framework:
     # Cookie de session : inaccessible au JavaScript, envoyé seulement en HTTPS
     # quand la requête l'est (auto), jamais depuis un site tiers (lax).
     session:
+        # Session 4, point B12 : fichiers de session dans var/sessions (volume en
+        # production) et non plus dans le /tmp du conteneur, vidé à chaque déploiement.
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
         cookie_secure: auto
         cookie_httponly: true
         cookie_samesite: lax
