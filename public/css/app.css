@@ -3886,3 +3886,38 @@ textarea{
 .logout-form button { border: none; cursor: pointer; font: inherit; }
 .logout-form button.btn--block { width: 100%; }
 .logout-form:has(.btn--block) { display: flex; width: 100%; }
+
+/* Session 2 : règles écrites d’abord dans assets/styles/app.scss, qui n’est pas
+   chargé par les pages (base.html.twig sert css/app.css). Recopiées ici. */
+/* E29 : détail du score, replié par défaut */
+.score-detail { margin-top: 0.5rem; font-size: 0.85rem; text-align: left; min-width: 17rem; }
+.score-detail summary { cursor: pointer; text-align: right; color: var(--text-muted); }
+.score-detail__table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; }
+.score-detail__table td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border-soft); }
+.score-detail__stale { margin-top: 0.4rem; font-size: 0.8rem; color: var(--text-muted); max-width: 17rem; }
+
+/* Partie 2 e : heures réelles. */
+.mission-row__start-btn { background: linear-gradient(135deg, #60A5FA, #2563EB); }
+.mission-real-times { display: inline-block; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Partie 2 c : consignes et codes d'accès. */
+.property-access { margin-top: 0.4rem; font-size: 0.85rem; }
+.property-access summary { cursor: pointer; color: var(--gold, #d4af37); }
+.property-access__text, .property-access__codes { margin: 0.35rem 0 0; white-space: normal; }
+.property-access__codes { font-family: monospace; font-size: 0.95rem; }
+.property-access__error { margin: 0.35rem 0 0; color: #fca5a5; }
+
+/* Partie 2 f : signalement de problèmes. */
+.mission-row__incident-link { display: inline-block; margin-top: 0.35rem; font-size: 0.8rem; color: #fbbf24; }
+.incident-status-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.incident-status-form input[type="text"] { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.incident-status-form select { max-width: 100%; }
+.incident-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+@media (max-width: 768px) { .incident-status-form { flex-direction: column; align-items: stretch; } .incident-status-form input[type="text"] { flex: none; } }
+
+/* Partie 2 g : valeurs avant / après dans l'historique. */
+.log-changes { margin: 0.25rem 0 0; padding-left: 0; list-style: none; font-size: 0.8rem; }
+.log-changes__old { color: var(--text-muted); text-decoration: line-through; }
+.log-changes__new { font-weight: 600; }
+/* Historique et problèmes en cartes sur téléphone : le texte long revient à la ligne. */
+@media (max-width: 768px) { .users-table td[data-label="Détail"], .users-table td[data-label="Problème"], .users-table td[data-label="Mission"], .users-table td[data-label="Objet"] { white-space: normal; overflow-wrap: anywhere; } }

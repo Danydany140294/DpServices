@@ -3325,11 +3325,16 @@ textarea{
 .property-access__error { margin: 0.35rem 0 0; color: #fca5a5; }
 
 /* Partie 2 f : signalement de problèmes. */
-.mission-row__incident-link { display: inline-block; margin: 0.25rem 0; font-size: 0.8rem; color: #fbbf24; }
+.mission-row__incident-link { display: inline-block; margin-top: 0.35rem; font-size: 0.8rem; color: #fbbf24; }
 .incident-status-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.incident-status-form input[type="text"] { min-width: 12rem; }
+.incident-status-form input[type="text"] { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.incident-status-form select { max-width: 100%; }
+.incident-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+@media (max-width: 768px) { .incident-status-form { flex-direction: column; align-items: stretch; } .incident-status-form input[type="text"] { flex: none; } }
 
 /* Partie 2 g : valeurs avant / après dans l'historique. */
-.log-changes { margin: 0.25rem 0 0; padding-left: 1rem; font-size: 0.8rem; }
+.log-changes { margin: 0.25rem 0 0; padding-left: 0; list-style: none; font-size: 0.8rem; }
 .log-changes__old { color: var(--text-muted); text-decoration: line-through; }
 .log-changes__new { font-weight: 600; }
+/* Historique et problèmes en cartes sur téléphone : le texte long revient à la ligne. */
+@media (max-width: 768px) { .users-table td[data-label="Détail"], .users-table td[data-label="Problème"], .users-table td[data-label="Mission"], .users-table td[data-label="Objet"] { white-space: normal; overflow-wrap: anywhere; } }

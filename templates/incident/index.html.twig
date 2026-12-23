@@ -4,7 +4,7 @@
 {% block page_title %}Problèmes signalés{% endblock %}
 
 {% block body %}
-    <div class="filters">
+    <div class="incident-filters">
         <a href="{{ path('app_incidents') }}" class="action-btn action-btn--text {{ status is null ? 'action-btn--enable' : '' }}">Tous</a>
         {% for code, label in statuses %}
             <a href="{{ path('app_incidents', {status: code}) }}" class="action-btn action-btn--text {{ status == code ? 'action-btn--enable' : '' }}">{{ label }}</a>
