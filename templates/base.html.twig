@@ -385,6 +385,7 @@
 {% endif %}
 
 {% block javascripts %}{% endblock %}
+{% if app.user %}{% include '_confirm_dialog.html.twig' %}{% endif %}
 {{ encore_entry_script_tags('app') }}
 
 <script>

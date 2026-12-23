@@ -1,0 +1,86 @@
+{#
+    Session 3, points 13, 24 et 35 : fenêtre de confirmation du site, à la place
+    de confirm() et prompt() du navigateur (qui, dans l'appli installée, s'affichent
+    hors du site ou pas du tout).
+
+    Utilisation sur un formulaire :
+      data-confirm="Texte de la question"           (obligatoire)
+      data-confirm-title="Titre"                    (facultatif)
+      data-confirm-ok="Libellé du bouton"           (facultatif, « Confirmer » par défaut)
+      data-confirm-danger                            (facultatif : bouton rouge)
+      data-confirm-reason="Libellé du motif"        (facultatif : zone de texte copiée
+                                                     dans le champ caché name="reason")
+      data-confirm-reason-required                   (facultatif : motif obligatoire)
+    Sans JavaScript, le formulaire part directement : le serveur reste le seul juge.
+#}
+<dialog id="site-confirm" class="site-dialog" aria-labelledby="site-confirm-title">
+    <form method="dialog" class="site-dialog__box">
+        <h2 id="site-confirm-title" class="site-dialog__title">Confirmer</h2>
+        <p id="site-confirm-text" class="site-dialog__text"></p>
+        <div id="site-confirm-reason-row" class="site-dialog__reason" hidden>
+            <label for="site-confirm-reason" id="site-confirm-reason-label">Motif</label>
+            <textarea id="site-confirm-reason" rows="3" maxlength="500"></textarea>
+            <p id="site-confirm-reason-error" class="site-dialog__error" hidden>Indiquez un motif.</p>
+        </div>
+        <div class="site-dialog__actions">
+            <button type="submit" value="cancel" class="btn btn--secondary">Retour</button>
+            <button type="submit" value="ok" id="site-confirm-ok" class="btn btn--primary">Confirmer</button>
+        </div>
+    </form>
+</dialog>
+<script>
+    (function () {
+        var dialog = document.getElementById('site-confirm');
+        if (!dialog || typeof dialog.showModal !== 'function') { return; }
+        var title = document.getElementById('site-confirm-title');
+        var text = document.getElementById('site-confirm-text');
+        var ok = document.getElementById('site-confirm-ok');
+        var reasonRow = document.getElementById('site-confirm-reason-row');
+        var reasonLabel = document.getElementById('site-confirm-reason-label');
+        var reason = document.getElementById('site-confirm-reason');
+        var reasonError = document.getElementById('site-confirm-reason-error');
+        var pending = null;
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm') || form.dataset.confirmed === '1') { return; }
+            event.preventDefault();
+            pending = {form: form, submitter: event.submitter || null};
+            title.textContent = form.dataset.confirmTitle || 'Confirmer';
+            text.textContent = form.dataset.confirm;
+            ok.textContent = form.dataset.confirmOk || 'Confirmer';
+            ok.className = 'btn ' + (form.hasAttribute('data-confirm-danger') ? 'btn--danger' : 'btn--primary');
+            var asksReason = form.hasAttribute('data-confirm-reason');
+            reasonRow.hidden = !asksReason;
+            reasonError.hidden = true;
+            reason.value = '';
+            reasonLabel.textContent = form.dataset.confirmReason || 'Motif';
+            dialog.returnValue = '';
+            dialog.showModal();
+            (asksReason ? reason : ok).focus();
+        }, true);
+
+        ok.addEventListener('click', function (event) {
+            if (pending && pending.form.hasAttribute('data-confirm-reason-required') && reason.value.trim() === '') {
+                event.preventDefault();
+                reasonError.hidden = false;
+                reason.focus();
+            }
+        });
+
+        dialog.addEventListener('close', function () {
+            var job = pending;
+            pending = null;
+            if (!job || dialog.returnValue !== 'ok') { return; }
+            if (job.form.hasAttribute('data-confirm-reason') && job.form.elements.reason) {
+                job.form.elements.reason.value = reason.value.trim();
+            }
+            job.form.dataset.confirmed = '1';
+            if (typeof job.form.requestSubmit === 'function') {
+                job.form.requestSubmit(job.submitter && job.submitter.form === job.form ? job.submitter : undefined);
+            } else {
+                job.form.submit();
+            }
+        });
+    })();
+</script>

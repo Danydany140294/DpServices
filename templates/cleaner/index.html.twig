@@ -87,7 +87,7 @@
                     </div>
                     <div class="mission-row__side">
                         <span class="mission-status mission-status--pending"><i class="fa-solid fa-triangle-exclamation"></i>En retard</span>
-                        <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form">
+                        <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form" data-confirm="Marquer la mission {{ mission.property.name }} comme terminée ? L'administrateur sera prévenu pour valider la fin." data-confirm-title="Terminer la mission" data-confirm-ok="Oui, terminer">
                             <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
                             <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
                                 <i class="fa-solid fa-circle-check"></i>
@@ -157,7 +157,7 @@
                             </form>
                         {% endif %}
                         {% if mission_can('agent_complete', mission) %}
-                            <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form">
+                            <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form" data-confirm="Marquer la mission {{ mission.property.name }} comme terminée ? L'administrateur sera prévenu pour valider la fin." data-confirm-title="Terminer la mission" data-confirm-ok="Oui, terminer">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
                                 <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
                                     <i class="fa-solid fa-circle-check"></i>

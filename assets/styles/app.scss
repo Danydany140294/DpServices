@@ -3345,3 +3345,15 @@ textarea{
 .list-tabs__count { min-width: 1.6em; padding: 0 6px; border-radius: 999px; text-align: center; font-size: 0.75rem; background: rgba(0, 0, 0, 0.25); color: inherit; }
 .list-tabs__tab--active .list-tabs__count { background: rgba(255, 255, 255, 0.55); color: #1f2937; }
 .is-highlighted, tr.is-highlighted > td { outline: 2px solid var(--gold, #d4af37); outline-offset: -2px; background: rgba(212, 175, 55, 0.14) !important; }
+
+/* Session 3, points 13, 24 et 35 : fenêtre de confirmation du site. */
+.site-dialog { border: none; border-radius: 16px; padding: 0; max-width: min(92vw, 440px); width: 100%; background: var(--card, #1f4d45); color: var(--text, #f8fafc); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.site-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.site-dialog__box { padding: 1.2rem 1.2rem 1rem; margin: 0; }
+.site-dialog__title { margin: 0 0 0.5rem; font-size: 1.1rem; color: var(--gold, #d4af37); }
+.site-dialog__text { margin: 0 0 1rem; line-height: 1.45; }
+.site-dialog__reason label { display: block; font-weight: 600; margin-bottom: 0.3rem; }
+.site-dialog__reason textarea { width: 100%; box-sizing: border-box; }
+.site-dialog__error { margin: 0.3rem 0 0; color: #fecaca; font-size: 0.85rem; }
+.site-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 1rem; }
+.btn--danger { background: #b91c1c; color: #ffffff; font-weight: 600; }
