@@ -52,6 +52,17 @@ final class AdminDashboardTodoTest extends AppWebTestCase
         self::assertCount(0, $crawler->filter('a[href="/admin/requests/'.$soon->getId().'/validate"]'));
     }
 
+    /** Session 3, point 11 (décision) : pas de cartes sans données réelles. */
+    public function testNoRevenueOrSatisfactionCards(): void
+    {
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/admin');
+        $kpis = $crawler->filter('.dash-kpis')->text();
+        self::assertStringNotContainsString('Revenus', $kpis);
+        self::assertStringNotContainsString('satisfaction', $kpis);
+        self::assertCount(2, $crawler->filter('.dash-kpis .dash-kpi'));
+    }
+
     public function testInvalidDateFilterDoesNotCrash(): void
     {
         $this->login($this->createUser('ROLE_ADMIN'));

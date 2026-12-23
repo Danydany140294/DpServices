@@ -16,12 +16,6 @@
        vraies données du AdminController (pendingRequests,
        missionsAujourdhuiCount).
 
-       ⚠️ CONTROLLER : Revenus (mois) et Taux de satisfaction n'ont pas
-       de source de données dans le projet actuel (pas de champ "prix"
-       sur CleaningRequest/CleaningService, pas de système de notation
-       client). Laissés en valeurs statiques pour l'instant — à
-       remplacer quand ces fonctionnalités existeront, ou à retirer
-       ces 2 cartes et repasser .dash-kpis sur 2 colonnes seulement.
 
        Les pourcentages de tendance (-15%, +10%...) sont aussi statiques :
        un vrai calcul demanderait de comparer aux données de la semaine/
@@ -88,19 +82,7 @@
             <div class="dash-kpi-label">Missions du jour</div>
         </div>
 
-        {# ⚠️ CONTROLLER : valeurs statiques, voir note ci-dessus #}
-        <div class="dash-kpi">
-            <div class="dash-kpi-icon dash-kpi-icon--blue"><i class="fa-solid fa-wallet"></i></div>
-            <div class="dash-kpi-value">—</div>
-            <div class="dash-kpi-label">Revenus (mois)</div>
-        </div>
-
-        <div class="dash-kpi">
-            <div class="dash-kpi-icon dash-kpi-icon--purple"><i class="fa-solid fa-star"></i></div>
-            <div class="dash-kpi-value">—</div>
-            <div class="dash-kpi-label">Taux de satisfaction</div>
-        </div>
-
+        {# Session 3, point 11 : cartes « Revenus » et « Taux de satisfaction » retirées (aucune donnée réelle). #}
     </div>
 
     {# ════════════════════════════════════════════════════════════════
