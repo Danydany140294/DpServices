@@ -12,3 +12,14 @@
         {% endif %}
     </div>
 {% endblock %}
+{# Session 3, point 23 : chaque pastille de couleur du logement reste collée à son nom (pastille au-dessus, nom centré dessous). #}
+{% block _property_color_widget %}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            <div class="color-choice">
+                {{- form_widget(child) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain}) -}}
+            </div>
+        {% endfor -%}
+    </div>
+{% endblock %}

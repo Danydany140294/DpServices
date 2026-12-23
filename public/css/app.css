@@ -2343,7 +2343,7 @@ form .invalid-feedback { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem;
 
 .mobile-notif-btn i{
     font-size:24px;
-    color:#4F46E5;
+    color:var(--gold);
     transition:.25s;
 }
 
@@ -2352,7 +2352,7 @@ form .invalid-feedback { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem;
 }
 
 .next-mission-card i{
-    color:#4F46E5;
+    color:var(--gold); /* session 3, point 23 : couleur du site (était violet) */
 }
 
 /* Session 3, point 2 : ancien bouton rond 42 px retiré (il écrasait la pilule « Terminer »). */
