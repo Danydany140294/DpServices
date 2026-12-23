@@ -34,14 +34,14 @@ L'équipe DP Services</textarea>
                 <span class="text-secondary fw-normal">(professionnels avec un e-mail, hors « ne plus contacter » ; aucun n'est coché d'office)</span>
             </label>
             <div class="checkbox-list">
-                {% for lead in leads %}
-                    {% if lead.email and lead.prospectType == 'professional' and not lead.doNotContact %}
+                {% for lead in leads|filter(l => l.email and l.prospectType == 'professional' and not l.doNotContact) %}
                     <label class="checkbox-list__item">
                         <input type="checkbox" name="lead_ids[]" value="{{ lead.id }}">
                         <span>{{ lead.companyName }}</span>
                         <span class="checkbox-list__meta">— {{ lead.city }} — {{ lead.email }}</span>
                     </label>
-                    {% endif %}
+                {% else %}
+                    <p class="empty-state">Aucun prospect éligible : il faut un professionnel avec une adresse e-mail, qui n'a pas demandé à ne plus être contacté.</p>
                 {% endfor %}
             </div>
         </div>

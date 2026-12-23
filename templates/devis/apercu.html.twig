@@ -95,6 +95,8 @@
                 <td class="td--right">{{ ligne.prixUnitaire|number_format(2, ',', ' ') }} €</td>
                 <td class="td--right td--bold">{{ (ligne.prixUnitaire * ligne.quantite)|number_format(2, ',', ' ') }} €</td>
             </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty-state">Aucune ligne dans ce devis.</td></tr>
             {% endfor %}
             </tbody>
             <tfoot>

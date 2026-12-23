@@ -93,6 +93,8 @@
                     <span class="breakdown-row__label">{{ statusLabels[status] ?? status }}</span>
                     <span class="breakdown-row__value">{{ count }}</span>
                 </div>
+            {% else %}
+                <p class="empty-state">Aucun prospect pour l'instant.</p>
             {% endfor %}
         </div>
 
@@ -104,6 +106,8 @@
                     <span class="breakdown-row__label">{{ category }}</span>
                     <span class="breakdown-row__value">{{ count }}</span>
                 </div>
+            {% else %}
+                <p class="empty-state">Aucun prospect pour l'instant.</p>
             {% endfor %}
         </div>
 

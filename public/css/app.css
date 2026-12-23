@@ -3987,3 +3987,6 @@ textarea{
 .log-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 0 1.25rem 1rem; }
 .log-filters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; color: var(--text); font-weight: 600; font-size: 14px; }
 .log-filters__buttons { display: flex; gap: 8px; }
+
+/* Session 3, point 35 : colonne Kanban vide. */
+.kanban-empty { color: var(--text-dim); font-size: 13px; text-align: center; padding: 12px 8px; margin: 0; }
