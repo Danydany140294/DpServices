@@ -24,7 +24,7 @@ class IncidentType extends AbstractType
                 'required' => false,
                 'attr' => ['accept' => 'image/jpeg,image/png,image/webp', 'capture' => 'environment'],
                 'constraints' => [new File(
-                    maxSize: '6M',
+                    maxSize: '4M', // sous la limite PHP de production (upload_max_filesize = 5M)
                     mimeTypes: array_keys(\App\Service\Incident\IncidentPhotoStorage::ALLOWED),
                     extensions: ['jpg', 'jpeg', 'png', 'webp'],
                     mimeTypesMessage: 'Merci de déposer une image (JPEG, PNG ou WebP).',

@@ -124,6 +124,17 @@ final class IncidentReportTest extends AppWebTestCase
         self::assertSame([], $this->stored());
         self::assertCount(0, $this->em->getRepository(Incident::class)->findAll());
 
+        // Photo de plus de 4 Mo : refusée (la limite PHP de production est 5 Mo).
+        $big = $this->png('grande.png');
+        file_put_contents($big, str_repeat('x', 4 * 1024 * 1024 + 10), FILE_APPEND);
+        $crawler = $this->client->request('GET', '/cleaner/missions/'.$m->getId().'/incident');
+        $form = $crawler->filter('form[name="incident"]')->form();
+        $form['incident[description]'] = 'trop lourde';
+        $form['incident[photoFile]']->upload($big);
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->stored());
+
         // Sans description : refusé.
         $crawler = $this->client->request('GET', '/cleaner/missions/'.$m->getId().'/incident');
         $form = $crawler->filter('form[name="incident"]')->form();
