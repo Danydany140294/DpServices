@@ -9,6 +9,9 @@
     {% if overdue|default(false) %}
         <div class="alert alert--warning">Missions validées dont le jour est passé et jamais déclarées terminées. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
     {% endif %}
+    {% if app.request.query.getBoolean('inactiveOwner') %}
+        <div class="alert alert--warning">Missions à venir dont le propriétaire est désactivé. Rien n'a été annulé : gardez-les, annulez-les ou contactez le propriétaire. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
+    {% endif %}
     {% if app.request.query.getBoolean('pastPending') %}
         <div class="alert alert--warning">Demandes jamais validées dont la date est passée : validez-les, déplacez-les ou annulez-les. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
     {% endif %}

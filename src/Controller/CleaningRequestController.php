@@ -37,7 +37,7 @@ class CleaningRequestController extends AbstractController
         $date = $request->query->get('date');
         $overdue = $request->query->getBoolean('overdue');
         $unassigned = $request->query->getBoolean('unassigned');
-        $query = $repo->findWithFiltersQuery($status, $date, $overdue, $unassigned, $request->query->getBoolean('pastPending'));
+        $query = $repo->findWithFiltersQuery($status, $date, $overdue, $unassigned, $request->query->getBoolean('pastPending'), $request->query->getBoolean('inactiveOwner'));
         $requests = $paginator->paginate($query, $request->query->getInt('page', 1), 10);
 
         return $this->render('cleaning_request/index.html.twig', [

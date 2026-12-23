@@ -69,6 +69,41 @@ class CleaningRequestRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /** Statuts d'une mission encore « vivante » (ni terminée, ni annulée, ni en attente de la validation de fin). */
+    public const ACTIVE_STATUSES = [CleaningRequest::STATUS_PENDING, CleaningRequest::STATUS_VALIDATED, CleaningRequest::STATUS_PENDING_MODIFICATION];
+
+    /** Session 3, point 10 : missions à venir encore actives sur les logements d'un propriétaire. */
+    public function countUpcomingForOwner(\App\Entity\User $owner, \DateTime $today): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->join('r.property', 'p')
+            ->where('p.owner = :owner')
+            ->andWhere('r.scheduledDate >= :today')
+            ->andWhere('r.status IN (:active)')
+            ->setParameter('owner', $owner)
+            ->setParameter('today', $today)
+            ->setParameter('active', self::ACTIVE_STATUSES)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Session 3, point 10 : missions à venir encore actives dont le propriétaire est désactivé. */
+    public function countUpcomingForInactiveOwners(\DateTime $today): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->join('r.property', 'p')
+            ->join('p.owner', 'o')
+            ->where('o.active = false')
+            ->andWhere('r.scheduledDate >= :today')
+            ->andWhere('r.status IN (:active)')
+            ->setParameter('today', $today)
+            ->setParameter('active', self::ACTIVE_STATUSES)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** Session 3, point 4 : demandes jamais validées dont la date est passée. */
     public function countPastPending(\DateTime $today): int
     {
@@ -128,10 +163,18 @@ class CleaningRequestRepository extends ServiceEntityRepository
     return $qb->getQuery()->getResult();
 }
 
-public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false, bool $pastPending = false): \Doctrine\ORM\Query
+public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false, bool $pastPending = false, bool $inactiveOwner = false): \Doctrine\ORM\Query
 {
     $qb = $this->createQueryBuilder('r')
         ->orderBy('r.scheduledDate', 'ASC');
+
+    // Session 3, point 10 : missions à venir d'un propriétaire désactivé.
+    if ($inactiveOwner) {
+        $qb->join('r.property', 'ip')->join('ip.owner', 'io')
+            ->andWhere('io.active = false')
+            ->andWhere('r.scheduledDate >= :ioDay')->setParameter('ioDay', new \DateTime('today'))
+            ->andWhere('r.status IN (:ioActive)')->setParameter('ioActive', self::ACTIVE_STATUSES);
+    }
 
     // Session 3, point 4 : demandes en attente dont la date est passée.
     if ($pastPending) {

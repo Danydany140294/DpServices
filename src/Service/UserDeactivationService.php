@@ -52,16 +52,30 @@ final class UserDeactivationService
         $name = trim($user->getFirstname().' '.$user->getLastname());
         $this->activityLog->log('Utilisateur désactivé', sprintf('%s — %d mission(s) désassignée(s)', $name, count($upcoming)), 'Utilisateur n° '.$user->getId(), [['field' => 'Actif', 'old' => 'oui', 'new' => 'non']]);
 
+        // Session 3, point 10 (décision) : propriétaire désactivé : ses missions à venir ne
+        // sont PAS annulées ; l'admin est prévenu et les retrouve dans « À traiter ».
+        $ownerMissions = in_array('ROLE_OWNER', $user->getRoles(), true) ? $this->missions->countUpcomingForOwner($user, new \DateTime('today')) : 0;
+
         foreach ($this->users->findByRole('ROLE_ADMIN') as $admin) {
             if ($admin->getId() === $user->getId() || !$admin->isActive()) {
                 continue;
             }
-            $this->notifications->notify(
-                $admin,
-                Notification::TYPE_USER_DEACTIVATED,
-                sprintf('%s a été désactivé(e) : %d mission(s) à venir à réassigner.', $name, count($upcoming)),
-                '/admin/requests'
-            );
+            if (count($upcoming) > 0 || 0 === $ownerMissions) {
+                $this->notifications->notify(
+                    $admin,
+                    Notification::TYPE_USER_DEACTIVATED,
+                    sprintf('%s a été désactivé(e) : %d mission(s) à venir à réassigner.', $name, count($upcoming)),
+                    '/admin/requests'
+                );
+            }
+            if ($ownerMissions > 0) {
+                $this->notifications->notify(
+                    $admin,
+                    Notification::TYPE_USER_DEACTIVATED,
+                    sprintf('Propriétaire %s désactivé(e) : %d mission(s) à venir sur ses logements, rien n\'est annulé. À vérifier.', $name, $ownerMissions),
+                    '/admin/requests?inactiveOwner=1'
+                );
+            }
         }
 
         return count($upcoming);

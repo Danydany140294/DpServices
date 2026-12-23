@@ -281,6 +281,7 @@ class AdminController extends AbstractController
             'finsAValider' => array_values(array_filter($requests, fn ($r) => CleaningRequest::STATUS_AWAITING_VALIDATION === $r->getStatus())),
             'missionsOubliees' => $requestRepo->countOverdue($today),
             'demandesPassees' => $requestRepo->countPastPending($today),
+            'missionsProprietaireInactif' => $requestRepo->countUpcomingForInactiveOwners($today),
             'missionsSansAgent' => $requestRepo->countUpcomingWithoutAgent($today),
             'tachesEnEchec' => $taskMonitor->countFailing(),
             'problemesOuverts' => $incidentRepo->countUnresolved(),
