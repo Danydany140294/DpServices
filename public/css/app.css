@@ -4013,3 +4013,8 @@ textarea{
 .report-months__count { color: var(--text-dim); flex: 1; }
 .owner-reports-link { margin: 0 0 1rem; }
 @media (max-width: 768px) { .report__title { text-align: left; } .report { padding: 0.75rem; } }
+
+/* Session 4, point A2 : relances des devis. */
+.quote-reminders__title { font-size: 1.05rem; color: var(--text); margin: 0 0 0.5rem; }
+.quote-reminders__list { margin: 0 0 0.75rem; padding-left: 1.2rem; color: var(--text); line-height: 1.7; }
+.quote-reminders__stopped { color: var(--text-dim); margin: 0; }

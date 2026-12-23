@@ -50,7 +50,7 @@ class ProspectionSend
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $phoneHash = null;
 
-    /** manual, group, auto (commande planifiée) */
+    /** manual, group, auto (commande planifiée), relance (relance de devis, session 4) */
     #[ORM\Column(length: 10)]
     private string $origin;
 

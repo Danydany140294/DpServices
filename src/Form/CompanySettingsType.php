@@ -28,7 +28,14 @@ class CompanySettingsType extends AbstractType
             ->add('monthlyReportAutoSend', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
                 'label' => 'Envoyer automatiquement le rapport du mois précédent à chaque propriétaire, le 1er du mois',
                 'required' => false,
-            ]);
+            ])
+            // Session 4, point A2 : désactivé par défaut.
+            ->add('quoteReminderEnabled', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
+                'label' => 'Relancer automatiquement par e-mail les devis envoyés sans réponse (professionnels uniquement)',
+                'required' => false,
+            ])
+            ->add('quoteReminderFirstDays', IntegerType::class, ['label' => 'Première relance, jours après l\'envoi du devis'])
+            ->add('quoteReminderSecondDays', IntegerType::class, ['label' => 'Seconde et dernière relance, jours après l\'envoi du devis']);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

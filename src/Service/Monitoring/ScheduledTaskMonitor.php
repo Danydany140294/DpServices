@@ -36,6 +36,8 @@ final class ScheduledTaskMonitor
         'app:monthly-follow-up' => ['Relance mensuelle des prospects', null, 1],
         // Session 4, point A1 : le 1er du mois ; ne fait rien tant que l'option est décochée.
         'app:owner-reports:send-monthly' => ['Rapports mensuels des propriétaires', 44640, 1],
+        // Session 4, point A2 : chaque matin ; ne fait rien tant que l'option est décochée.
+        'app:quote-reminders:send' => ['Relances des devis', 1440, 2],
         'app:demo:reset' => ['Remise à zéro de la démo', 360, 1],
     ];
 

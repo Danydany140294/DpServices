@@ -40,6 +40,69 @@ class Devis
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $sentAt = null;
 
+    /** Session 4, point A2 : relances automatiques (2 au plus). */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $reminderCount = 0;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $firstReminderAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $secondReminderAt = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $reminderStoppedAt = null;
+
+    #[ORM\Column(length: 160, nullable: true)]
+    private ?string $reminderStopReason = null;
+
+    public function getReminderCount(): int
+    {
+        return $this->reminderCount;
+    }
+
+    public function getFirstReminderAt(): ?\DateTimeImmutable
+    {
+        return $this->firstReminderAt;
+    }
+
+    public function getSecondReminderAt(): ?\DateTimeImmutable
+    {
+        return $this->secondReminderAt;
+    }
+
+    public function markReminderSent(\DateTimeImmutable $at): static
+    {
+        if (0 === $this->reminderCount) {
+            $this->firstReminderAt = $at;
+        } else {
+            $this->secondReminderAt = $at;
+        }
+        ++$this->reminderCount;
+
+        return $this;
+    }
+
+    public function getReminderStoppedAt(): ?\DateTimeImmutable
+    {
+        return $this->reminderStoppedAt;
+    }
+
+    public function getReminderStopReason(): ?string
+    {
+        return $this->reminderStopReason;
+    }
+
+    public function stopReminders(string $reason, ?\DateTimeImmutable $at = null): static
+    {
+        if (null === $this->reminderStoppedAt) {
+            $this->reminderStoppedAt = $at ?? new \DateTimeImmutable();
+            $this->reminderStopReason = mb_substr($reason, 0, 160);
+        }
+
+        return $this;
+    }
+
     public function getSentAt(): ?\DateTimeImmutable
     {
         return $this->sentAt;

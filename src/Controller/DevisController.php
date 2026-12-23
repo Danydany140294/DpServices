@@ -152,11 +152,29 @@ class DevisController extends AbstractController
     }
 
     #[Route('/apercu/{id}', name: 'devis_apercu')]
-    public function apercu(Devis $devis): Response
+    public function apercu(Devis $devis, \App\Service\Prospection\QuoteReminderService $reminders, \App\Service\Company\CompanySettingsProvider $company): Response
     {
         return $this->render('devis/apercu.html.twig', [
             'devis' => $devis,
+            // Session 4, point A2 : dates des relances.
+            'reminderDates' => $reminders->plannedDates($devis),
+            'remindersEnabled' => $company->get()->isQuoteReminderEnabled(),
         ]);
+    }
+
+    /** Session 4, point A2 : « Arrêter les relances ». */
+    #[Route('/relances/{id}/arreter', name: 'devis_relances_arreter', methods: ['POST'])]
+    public function arreterRelances(Devis $devis, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessCsrf('relances'.$devis->getId(), $request);
+        if (null === $devis->getReminderStoppedAt()) {
+            $devis->stopReminders('Arrêtées à la main');
+            $em->flush();
+            $this->journal->log('Relances du devis arrêtées', 'Devis N°'.$devis->getId(), 'Devis n° '.$devis->getId());
+        }
+        $this->addFlash('success', 'Relances automatiques arrêtées pour ce devis.');
+
+        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
     }
 
     #[Route('/accepter/{id}', name: 'devis_accepter', methods: ['POST'])]

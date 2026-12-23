@@ -80,6 +80,19 @@ class CompanySettings
     #[ORM\Column(options: ['default' => false])]
     private bool $monthlyReportAutoSend = false;
 
+    /** Session 4, point A2 : relances automatiques des devis. Désactivées par défaut. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $quoteReminderEnabled = false;
+
+    #[ORM\Column(options: ['default' => 7])]
+    #[Assert\Range(min: 1, max: 90)]
+    private int $quoteReminderFirstDays = 7;
+
+    #[ORM\Column(options: ['default' => 14])]
+    #[Assert\Range(min: 2, max: 120)]
+    #[Assert\Expression('value > this.getQuoteReminderFirstDays()', message: 'La seconde relance doit venir après la première.')]
+    private int $quoteReminderSecondDays = 14;
+
     public function getId(): int
     {
         return $this->id;
@@ -217,6 +230,42 @@ class CompanySettings
         return $this;
     }
 
+    public function isQuoteReminderEnabled(): bool
+    {
+        return $this->quoteReminderEnabled;
+    }
+
+    public function setQuoteReminderEnabled(bool $v): static
+    {
+        $this->quoteReminderEnabled = $v;
+
+        return $this;
+    }
+
+    public function getQuoteReminderFirstDays(): int
+    {
+        return $this->quoteReminderFirstDays;
+    }
+
+    public function setQuoteReminderFirstDays(?int $v): static
+    {
+        $this->quoteReminderFirstDays = (int) $v;
+
+        return $this;
+    }
+
+    public function getQuoteReminderSecondDays(): int
+    {
+        return $this->quoteReminderSecondDays;
+    }
+
+    public function setQuoteReminderSecondDays(?int $v): static
+    {
+        $this->quoteReminderSecondDays = (int) $v;
+
+        return $this;
+    }
+
     /** @return array<string, string|int|null> pour comparer avant et après (journal). */
     public function toArray(): array
     {
@@ -225,6 +274,8 @@ class CompanySettings
             'siret' => $this->siret, 'tagline' => $this->tagline, 'vatMention' => $this->vatMention,
             'quoteValidityDays' => $this->quoteValidityDays, 'emailSignature' => $this->emailSignature,
             'monthlyReportAutoSend' => $this->monthlyReportAutoSend ? 'oui' : 'non',
+            'quoteReminderEnabled' => $this->quoteReminderEnabled ? 'oui' : 'non',
+            'quoteReminderFirstDays' => $this->quoteReminderFirstDays, 'quoteReminderSecondDays' => $this->quoteReminderSecondDays,
         ];
     }
 

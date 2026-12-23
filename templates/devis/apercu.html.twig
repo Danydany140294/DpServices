@@ -71,6 +71,28 @@
     </div>
 </div>
 
+    {# Session 4, point A2 : relances automatiques #}
+    {% if devis.status == 'envoye' and devis.sentAt %}
+        <div class="card-lg quote-reminders" data-quote-reminders>
+            <h3 class="quote-reminders__title"><i class="fa-solid fa-bell"></i> Relances automatiques</h3>
+            {% if not remindersEnabled %}<p class="help-text">Désactivées dans Paramètres : dates données à titre indicatif.</p>{% endif %}
+            <ul class="quote-reminders__list">
+                <li>Devis envoyé le {{ devis.sentAt|date('d/m/Y') }}</li>
+                <li>1<sup>re</sup> relance : {% if devis.firstReminderAt %}envoyée le {{ devis.firstReminderAt|date('d/m/Y') }}{% else %}prévue le {{ reminderDates[0]|date('d/m/Y') }}{% endif %}</li>
+                <li>2<sup>e</sup> et dernière relance : {% if devis.secondReminderAt %}envoyée le {{ devis.secondReminderAt|date('d/m/Y') }}{% else %}prévue le {{ reminderDates[1]|date('d/m/Y') }}{% endif %}</li>
+            </ul>
+            {% if devis.reminderStoppedAt %}
+                <p class="quote-reminders__stopped">Relances arrêtées le {{ devis.reminderStoppedAt|date('d/m/Y') }} : {{ devis.reminderStopReason }}</p>
+            {% elseif devis.reminderCount < 2 %}
+                <form method="post" action="{{ path('devis_relances_arreter', {id: devis.id}) }}" class="inline-form"
+                      data-confirm="Arrêter les relances automatiques de ce devis ?" data-confirm-title="Arrêter les relances" data-confirm-ok="Arrêter">
+                    <input type="hidden" name="_token" value="{{ csrf_token('relances' ~ devis.id) }}">
+                    <button type="submit" class="btn-action btn-action--neutral"><i class="fa-solid fa-bell-slash"></i> Arrêter les relances</button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+
     {# Lignes #}
     <div class="devis-table-wrapper">
         <table class="devis-table">

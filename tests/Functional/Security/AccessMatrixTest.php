@@ -148,6 +148,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'devis_envoyer' => ['POST', $a],
             'devis_accepter' => ['POST', $a],
             'devis_refuser' => ['POST', $a],
+            'devis_relances_arreter' => ['POST', $a], // session 4, point A2
         ];
     }
 
@@ -271,7 +272,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],
             'app_lead_activity_delete' => ['id' => $ids['lead'], 'activityId' => $ids['activity']],
             'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],
-            'devis_apercu', 'devis_pdf', 'devis_envoyer', 'devis_accepter', 'devis_refuser' => ['id' => $ids['devis']],
+            'devis_apercu', 'devis_pdf', 'devis_envoyer', 'devis_accepter', 'devis_refuser', 'devis_relances_arreter' => ['id' => $ids['devis']],
             'app_notification_read' => ['id' => $notificationId ?: 1],
             'app_admin_report_pdf', 'app_admin_report_send' => ['id' => $ids['user'], 'month' => (new \DateTimeImmutable('first day of last month'))->format('Y-m')],
             'app_owner_report_pdf' => ['month' => (new \DateTimeImmutable('first day of last month'))->format('Y-m')],
