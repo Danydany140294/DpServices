@@ -38,6 +38,10 @@
             <button type="submit">Se connecter</button>
         </form>
         <p class="login-forgot"><a href="{{ path('app_forgot_password') }}">Mot de passe oublié ?</a></p>
+        {# Session 4, point B11 : seulement une adresse http(s) complète, jamais sur la démo elle-même. #}
+        {% if not demo_mode and demo_url and demo_url matches '{^https?://[a-z0-9.-]+(:[0-9]+)?(/[^\\s"<>]*)?$}i' %}
+            <p class="login-demo"><a href="{{ demo_url }}" data-demo-link>Voir la démonstration</a></p>
+        {% endif %}
     </div>
 
 

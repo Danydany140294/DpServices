@@ -2034,6 +2034,9 @@ form .invalid-feedback { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem;
 }
 
 .login-box button:hover { filter: brightness(1.08); }
+.login-box .login-forgot { margin-top: 1rem; text-align: center; font-size: 0.9rem; }
+/* Session 4, point B11 : lien vers la démo, même style discret que « Mot de passe oublié ». */
+.login-box .login-demo { margin-top: 0.5rem; text-align: center; font-size: 0.9rem; }
 .error { background: #fee2e2; color: #dc2626; padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem; }
 
 

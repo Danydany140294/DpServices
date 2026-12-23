@@ -7,6 +7,8 @@ twig:
         demo_mode: '%env(bool:DEMO_MODE)%'
         # Session 4, point B8 : domaine des identifiants de démo affiché sur la page de connexion.
         demo_email_domain: '%env(default:app.demo_email_domain_default:DEMO_EMAIL_DOMAIN)%'
+        # Session 4, point B11 : adresse de la démo, lien sur la page de connexion du vrai site (vide = pas de lien).
+        demo_url: '%env(default::DEMO_URL)%'
         # D21 : bandeau discret pour l'admin quand rien ne part réellement.
         external_simulation: '%env(bool:EXTERNAL_SIMULATION)%'
 
