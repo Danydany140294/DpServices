@@ -1,7 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Valider demande — DP Services{% endblock %}
-{% block page_title %}Valider la demande{% endblock %}
+{# Session 3, point 25 : un seul écran, titre et bouton selon le cas (valider une demande / modifier une mission validée). #}
+{% set heading = isValidation ? 'Valider la demande' : 'Modifier la mission' %}
+
+{% block title %}{{ heading }} — DP Services{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
 
 {% block body %}
 
@@ -9,10 +12,16 @@
 
     <div class="form-card">
         <div class="form-card__head">
-            <div class="form-card__icon"><i class="fa-solid fa-clipboard-check"></i></div>
+            <div class="form-card__icon"><i class="fa-solid {{ isValidation ? 'fa-clipboard-check' : 'fa-pen' }}"></i></div>
             <div>
-                <h2>Valider la demande</h2>
-                <p>Assignez une femme de ménage pour confirmer cette demande</p>
+                <h2>{{ heading }}</h2>
+                <p>
+                    {% if isValidation %}
+                        Vérifiez la demande et assignez un agent pour la confirmer.
+                    {% else %}
+                        Mission « {{ cleaningRequest.status|mission_status }} ». Les personnes concernées seront prévenues des changements.
+                    {% endif %}
+                </p>
             </div>
         </div>
 
@@ -33,10 +42,20 @@
 
         {{ form_start(form, {'attr': {'class': 'form-card__body'}}) }}
             {{ form_row(form.assignedCleaner) }}
+            {{ form_row(form.property) }}
+            {{ form_row(form.service) }}
+            {{ form_row(form.scheduledDate) }}
+            {{ form_row(form.scheduledTime) }}
+            {{ form_row(form.comment) }}
+            {{ form_rest(form) }}
 
             <div class="form-card__actions">
                 <button type="submit" class="btn btn--success btn--lg">
-                    <i class="fa-solid fa-check"></i> Valider et assigner
+                    {% if isValidation %}
+                        <i class="fa-solid fa-check"></i> Valider et assigner
+                    {% else %}
+                        <i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications
+                    {% endif %}
                 </button>
                 <a href="{{ path('app_requests', back_params) }}" class="text-secondary text-secondary--spaced">Annuler</a>
             </div>
