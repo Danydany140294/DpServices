@@ -11,7 +11,7 @@
 <body class="login-page">
     <div class="login-box">
         <h1>DP Services</h1>
-        {% if demo_mode %}<div class="success">Démonstration : connectez-vous avec admin@demo.test, proprietaire@demo.test ou agent@demo.test (mot de passe communiqué sur la page de présentation). Données inventées.</div>{% endif %}
+        {% if demo_mode %}<div class="success" data-demo-accounts>Démonstration : connectez-vous avec admin@{{ demo_email_domain }}, proprietaire1@{{ demo_email_domain }} ou menage1@{{ demo_email_domain }} (mot de passe communiqué sur la page de présentation). Données inventées.</div>{% endif %}
 
         {% for message in app.flashes('success') %}
             <div class="success">{{ message }}</div>

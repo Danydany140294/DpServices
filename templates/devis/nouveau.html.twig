@@ -42,12 +42,8 @@
         <div class="form-section">
             <h2 class="form-section__title">Prestations</h2>
 
-            {% set categories = {
-                'menage_standard': 'Ménage Standard',
-                'option': 'Options Recommandées',
-                'specifique': 'Prestations Spécifiques',
-                'conciergerie': 'Options Conciergerie'
-            } %}
+            {# Session 4, point B8 : catégories de la grille à jour, plus « Autres » pour toute catégorie inconnue. #}
+            {% set categories = tarifCategories %}
 
             {% for catKey, catLabel in categories %}
             <div class="tarif-category">

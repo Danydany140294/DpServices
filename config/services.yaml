@@ -1,6 +1,8 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
 parameters:
+    # Session 4, point B8 : domaine des identifiants de démo si DEMO_EMAIL_DOMAIN est vide.
+    app.demo_email_domain_default: 'demo.test'
     # Point E24 : dossier des photos de logement (servi par Nginx, PHP interdit).
     app.property_photos_dir: '%kernel.project_dir%/public/uploads/properties'
     # Partie 2 f : photos des signalements, hors de public/ (servies après contrôle d'accès).

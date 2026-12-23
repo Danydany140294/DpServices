@@ -29,6 +29,7 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 |---|---|---|
 | `DEMO_MODE` | `0` / `1` | `1` = installation de démonstration : bandeau, statistiques fictives autorisées, `app:demo:reset` autorisé, **tous** les services externes simulés même si de vraies clés sont présentes (décisions 1 et 2), webhook Google désactivé. **Jamais `1` sur le vrai site.** |
 | `DEMO_PASSWORD` | 8 caractères ou plus | Mot de passe commun des comptes inventés recréés par `app:demo:reset`. Démo uniquement. |
+| `DEMO_EMAIL_DOMAIN` | nom de domaine | Session 4 : domaine des identifiants de démo `admin@`, `proprietaire1@` à `proprietaire3@`, `menage1@` et `menage2@` (mêmes noms que l'ancienne démo). Vide = `demo.test`. Démo uniquement ; aucun e-mail ne part en démo. |
 | `EXTERNAL_SIMULATION` | `0` / `1` | `1` = aucun SMS, e-mail, appel Google, Mistral ou Nominatim réel, hors démo (recette). **Vaut `1` par défaut** (`.env`) : le vrai site doit mettre **explicitement** `0` dans `.env.prod.local`, sinon rien ne part (et un bandeau « Mode simulation » s'affiche pour l'admin). `deploy.sh` prévient si la ligne manque. |
 | `HTTP_PORT` | ex. `8080` / `8081` | Port local (127.0.0.1) de Nginx, différent pour chaque installation sur le même serveur. |
 | `CRONTAB` | `crontab` / `crontab.demo` | Tâches planifiées du conteneur `cron` (`docker/prod/`). |

@@ -22,9 +22,11 @@ RUN npm run build
 # --- 3. Image finale PHP-FPM ---
 FROM php:8.4-fpm-alpine AS app
 # tzdata : sans lui, TZ=Europe/Paris est ignoré et crond tourne en UTC (vu au point D23).
-RUN apk add --no-cache icu-libs libzip libpq fcgi tzdata \
- && apk add --no-cache --virtual .build icu-dev libzip-dev postgresql-dev oniguruma-dev $PHPIZE_DEPS \
- && docker-php-ext-install pdo_pgsql intl zip opcache \
+# Session 4, point B8 : extension gd (exigée par phpoffice/phpspreadsheet, ajoutée à la main sur l'ancien serveur).
+RUN apk add --no-cache icu-libs libzip libpq fcgi tzdata libpng libjpeg-turbo freetype \
+ && apk add --no-cache --virtual .build icu-dev libzip-dev postgresql-dev oniguruma-dev libpng-dev libjpeg-turbo-dev freetype-dev $PHPIZE_DEPS \
+ && docker-php-ext-configure gd --with-freetype --with-jpeg \
+ && docker-php-ext-install pdo_pgsql intl zip opcache gd \
  && pecl install redis && docker-php-ext-enable redis \
  && apk del .build
 

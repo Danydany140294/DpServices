@@ -24,7 +24,7 @@ final class DemoModeTest extends AppWebTestCase
     {
         $c = static::getContainer();
 
-        return new CommandTester(new DemoResetCommand(new AppMode($demo, $demo), $c->get(Connection::class), $c->get(DemoDataSeeder::class), $password, 'test'));
+        return new CommandTester(new DemoResetCommand(new AppMode($demo, $demo), $c->get(Connection::class), $c->get(DemoDataSeeder::class), $password, 'test', ''));
     }
 
     public function testResetRefusesWithoutDemoModeAndTouchesNothing(): void

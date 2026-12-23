@@ -31,6 +31,9 @@ final class DemoResetCommand extends Command
         private readonly string $demoPassword,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
+        // Session 4, point B8 : domaine des identifiants de démo (vide = demo.test).
+        #[Autowire('%env(default::DEMO_EMAIL_DOMAIN)%')]
+        private readonly ?string $emailDomain = null,
     ) {
         parent::__construct();
     }
@@ -56,6 +59,14 @@ final class DemoResetCommand extends Command
             return Command::FAILURE;
         }
 
+        $domain = strtolower(trim((string) $this->emailDomain));
+        $domain = '' === $domain ? DemoDataSeeder::DEFAULT_DOMAIN : $domain;
+        if (!DemoDataSeeder::isValidDomain($domain)) {
+            $io->error('Refusé : DEMO_EMAIL_DOMAIN doit être un nom de domaine (ex. demo.test).');
+
+            return Command::FAILURE;
+        }
+
         $tables = $this->connection->fetchFirstColumn(
             "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'doctrine_migration_versions'"
         );
@@ -65,7 +76,7 @@ final class DemoResetCommand extends Command
                 $quoted = array_map(fn (string $t) => $this->connection->quoteSingleIdentifier($t), $tables);
                 $this->connection->executeStatement('TRUNCATE '.implode(', ', $quoted).' RESTART IDENTITY CASCADE');
             }
-            $counts = $this->seeder->seed($this->demoPassword);
+            $counts = $this->seeder->seed($this->demoPassword, $domain);
             $this->connection->commit();
         } catch (\Throwable $e) {
             $this->connection->rollBack();

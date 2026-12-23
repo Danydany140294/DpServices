@@ -8,7 +8,6 @@ use App\Entity\Lead;
 use App\Entity\LeadCategory;
 use App\Entity\Notification;
 use App\Entity\Property;
-use App\Entity\TarifPrestation;
 use App\Entity\User;
 use App\Service\GoogleSyncService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,9 +20,20 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  */
 final class DemoDataSeeder
 {
-    public const ADMIN_EMAIL = 'admin@demo.test';
-    public const OWNER_EMAIL = 'proprietaire@demo.test';
-    public const CLEANER_EMAIL = 'agent@demo.test';
+    /**
+     * Session 4, point B8 : mêmes identifiants que l'ancienne démo (admin,
+     * proprietaire1 à 3, menage1 et 2), sur un domaine réglable (DEMO_EMAIL_DOMAIN).
+     * Par défaut, domaine réservé aux tests (.test), jamais une vraie adresse.
+     */
+    public const DEFAULT_DOMAIN = 'demo.test';
+    public const ADMIN_EMAIL = 'admin@'.self::DEFAULT_DOMAIN;
+    public const OWNER_EMAIL = 'proprietaire1@'.self::DEFAULT_DOMAIN;
+    public const CLEANER_EMAIL = 'menage1@'.self::DEFAULT_DOMAIN;
+
+    public static function isValidDomain(string $domain): bool
+    {
+        return 1 === preg_match('/^(?=.{3,100}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/', $domain);
+    }
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -34,8 +44,9 @@ final class DemoDataSeeder
     /**
      * @return array<string, int> nombre d'éléments créés par type
      */
-    public function seed(string $password): array
+    public function seed(string $password, string $domain = self::DEFAULT_DOMAIN): array
     {
+        $at = '@'.$domain;
         // Les tables viennent d'être vidées (identifiants réutilisés) : on oublie les objets en mémoire.
         $this->em->clear();
 
@@ -46,15 +57,7 @@ final class DemoDataSeeder
             $categories[] = $c;
         }
 
-        foreach ([
-            ['Ménage Standard ≤45m²', 'menage_standard', 35, 0, 45],
-            ['Ménage Standard 45-65m²', 'menage_standard', 45, 45, 65],
-            ['Ménage Standard 65-90m²', 'menage_standard', 55, 65, 90],
-            ['Option Linge', 'option', 9, null, null],
-            ['Ménage approfondi', 'specifique', 180, null, null],
-        ] as [$nom, $cat, $prix, $min, $max]) {
-            $t = (new TarifPrestation())->setNom($nom)->setCategorie($cat)->setPrix($prix)->setUnite('par prestation')
-                ->setSurfaceMin($min)->setSurfaceMax($max)->setSurDevis(false);
+        foreach (\App\Service\Tarif\TarifCatalog::entities() as $t) {
             $this->em->persist($t);
         }
 
@@ -65,15 +68,15 @@ final class DemoDataSeeder
             $services[] = $s;
         }
 
-        $admin = $this->user(self::ADMIN_EMAIL, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');
+        $admin = $this->user('admin'.$at, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');
         $owners = [
-            $this->user(self::OWNER_EMAIL, 'Camille', 'Exemple', 'ROLE_OWNER', null, $password, '0639980101'),
-            $this->user('proprietaire2@demo.test', 'Hugo', 'Fictif', 'ROLE_OWNER', null, $password, '0639980102'),
+            $this->user('proprietaire1'.$at, 'Camille', 'Exemple', 'ROLE_OWNER', null, $password, '0639980101'),
+            $this->user('proprietaire2'.$at, 'Hugo', 'Fictif', 'ROLE_OWNER', null, $password, '0639980102'),
+            $this->user('proprietaire3'.$at, 'Nora', 'Inventée', 'ROLE_OWNER', null, $password, '0639980106'),
         ];
         $cleaners = [
-            $this->user(self::CLEANER_EMAIL, 'Léa', 'Test', 'ROLE_CLEANER', 'montpellier', $password, '0639980103'),
-            $this->user('agent2@demo.test', 'Yanis', 'Essai', 'ROLE_CLEANER', 'nimes', $password, '0639980104'),
-            $this->user('agent3@demo.test', 'Inès', 'Modèle', 'ROLE_CLEANER', 'montpellier', $password, '0639980105'),
+            $this->user('menage1'.$at, 'Léa', 'Test', 'ROLE_CLEANER', 'montpellier', $password, '0639980103'),
+            $this->user('menage2'.$at, 'Yanis', 'Essai', 'ROLE_CLEANER', 'nimes', $password, '0639980104'),
         ];
 
         $properties = [];
@@ -82,7 +85,8 @@ final class DemoDataSeeder
             ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0],
             ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0],
             ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1],
-            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 1],
+            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 2],
+            ['Maison Garrigue', 'Nîmes', 'nimes', '#0b8043', 2],
         ] as $i => [$name, $city, $sector, $color, $ownerIndex]) {
             $p = new Property();
             $p->setName($name)->setCity($city)->setSector($sector)->setColor($color)
@@ -96,7 +100,7 @@ final class DemoDataSeeder
         for ($day = -20; $day <= 20; $day += 2) {
             foreach ([0, 1] as $slot) {
                 $property = $properties[($day + 20 + $slot) % count($properties)];
-                $cleaner = 'nimes' === $property->getSector() ? $cleaners[1] : $cleaners[$slot % 2 ? 2 : 0];
+                $cleaner = 'nimes' === $property->getSector() ? $cleaners[1] : $cleaners[0];
                 $status = match (true) {
                     $day < -2 => CleaningRequest::STATUS_COMPLETED,
                     $day < 0 => CleaningRequest::STATUS_AWAITING_VALIDATION,
@@ -135,7 +139,7 @@ final class DemoDataSeeder
 
         $this->em->flush();
 
-        return ['utilisateurs' => 6, 'logements' => count($properties), 'missions' => $missions, 'prospects' => $leads];
+        return ['utilisateurs' => 1 + count($owners) + count($cleaners), 'logements' => count($properties), 'missions' => $missions, 'prospects' => $leads];
     }
 
     private function user(string $email, string $first, string $last, string $role, ?string $sector, string $password, string $phone): User

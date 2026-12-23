@@ -5,6 +5,8 @@ twig:
     globals:
         # Décision 1 : bandeau sur l'installation de démonstration.
         demo_mode: '%env(bool:DEMO_MODE)%'
+        # Session 4, point B8 : domaine des identifiants de démo affiché sur la page de connexion.
+        demo_email_domain: '%env(default:app.demo_email_domain_default:DEMO_EMAIL_DOMAIN)%'
         # D21 : bandeau discret pour l'admin quand rien ne part réellement.
         external_simulation: '%env(bool:EXTERNAL_SIMULATION)%'
 

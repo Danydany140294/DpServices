@@ -106,6 +106,7 @@ class DevisController extends AbstractController
         return $this->render('devis/nouveau.html.twig', [
             'lead' => $lead,
             'tarifs' => $tarifs,
+            'tarifCategories' => self::tarifCategories($tarifs),
             'aiSuggestions' => $aiSuggestions,
             'aiSummary' => $aiSummary,
         ]);
@@ -251,6 +252,25 @@ class DevisController extends AbstractController
     }
 
     /** Session 3, point 31 : statut du devis (et du prospect) avant / après dans l'historique. */
+    /**
+     * Session 4, point B8 : catégories connues dans l'ordre de la grille, puis toute
+     * catégorie inconnue (sinon ses tarifs n'apparaissaient pas dans le formulaire).
+     *
+     * @param iterable<\App\Entity\TarifPrestation> $tarifs
+     *
+     * @return array<string, string>
+     */
+    public static function tarifCategories(iterable $tarifs): array
+    {
+        $categories = \App\Service\Tarif\TarifCatalog::CATEGORIES;
+        foreach ($tarifs as $t) {
+            $key = (string) $t->getCategorie();
+            $categories[$key] ??= ucfirst(str_replace('_', ' ', $key));
+        }
+
+        return $categories;
+    }
+
     private function logDevis(string $action, Devis $devis, ?string $oldStatus, ?string $oldLeadStatus): void
     {
         $changes = [['field' => 'Statut du devis', 'old' => StatusVocabulary::devis($oldStatus), 'new' => StatusVocabulary::devis($devis->getStatus())]];
