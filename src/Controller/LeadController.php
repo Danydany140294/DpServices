@@ -251,18 +251,26 @@ class LeadController extends AbstractController
     }
 
     #[Route('/{id}/ai-suggest', name: 'app_lead_ai_suggest', methods: ['POST'])]
-    public function aiSuggest(Lead $lead, Request $request, MistralService $mistral): Response
+    public function aiSuggest(Lead $lead, Request $request, MistralService $mistral, EntityManagerInterface $em): Response
     {
         $this->denyUnlessCsrf('lead_ai_suggest'.$lead->getId(), $request);
         $category = $lead->getCategory()?->getName() ?? 'conciergerie';
         $city = $lead->getCity() ?? 'votre ville';
 
-        $prompt = "Pour une entreprise de type '$category' à $city, quelles prestations de ménage Airbnb recommandes-tu parmi cette liste exacte : 'Ménage Standard ≤45m²', 'Option Linge', 'Entretien canapé/Matelas/Tapis', 'Ménage approfondi', 'Check-in / Check-out', 'Stock consommables', 'Main d'œuvre ménage'. Réponds UNIQUEMENT avec un JSON de ce format, sans aucun texte avant ou après : {\"suggestions\": [\"nom exact 1\", \"nom exact 2\"], \"explication\": \"2 phrases max\"}";
+        // Session 4, revue finale : la liste vient des tarifs en base (avant : noms d'une
+        // ancienne grille écrits en dur, que plus aucun tarif ne portait).
+        $names = [];
+        foreach ($em->getRepository(\App\Entity\TarifPrestation::class)->findBy(['sur_devis' => false], ['id' => 'ASC']) as $tarif) {
+            $names[] = (string) $tarif->getNom();
+        }
+        $list = implode(', ', array_map(fn (string $n) => "'".str_replace("'", '’', $n)."'", $names));
+        $prompt = "Pour une entreprise de type '$category' à $city, quelles prestations de ménage Airbnb recommandes-tu parmi cette liste exacte : $list. Réponds UNIQUEMENT avec un JSON de ce format, sans aucun texte avant ou après : {\"suggestions\": [\"nom exact 1\", \"nom exact 2\"], \"explication\": \"2 phrases max\"}";
 
         $raw = $mistral->generate($prompt);
         $data = MistralService::failed($raw) ? null : json_decode($raw, true);
         $suggestions = is_array($data) && is_array($data['suggestions'] ?? null)
-            ? array_values(array_filter($data['suggestions'], 'is_string'))
+            // Seuls les noms d'un vrai tarif sont gardés (réponse de l'IA = donnée extérieure).
+            ? array_values(array_intersect(array_filter($data['suggestions'], 'is_string'), $names))
             : null;
         if (null === $suggestions) {
             // Panne, quota, délai dépassé ou réponse illisible : rien n'est pré-coché, on le dit.
