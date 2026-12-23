@@ -194,6 +194,10 @@ class CleaningRequestController extends AbstractController
             if (MissionWorkflow::VALIDATE === $action) {
                 $this->workflow->validate($cleaningRequest, $this->appUser(), $before);
                 $this->addFlash('success', 'Demande validée.');
+                // Session 3, point 8 : permis, mais signalé jusqu'à ce qu'un agent soit assigné.
+                if (null === $cleaningRequest->getAssignedCleaner()) {
+                    $this->addFlash('warning', 'Demande validée sans agent : elle reste dans « À traiter » du tableau de bord tant qu\'aucun agent n\'est assigné.');
+                }
             } else {
                 $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
                 $this->addFlash('success', 'Mission modifiée. Les personnes concernées sont prévenues.');
