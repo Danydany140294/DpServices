@@ -1,0 +1,72 @@
+{# Session 4, point A1 : contenu du rapport, partagé par l'aperçu et le PDF. Aucun montant, code d'accès, problème signalé ni nom de famille d'agent. #}
+<div class="report" data-report>
+    <div class="report__head">
+        <div>
+            <div class="report__company">{{ company.name }}</div>
+            {% if company.address %}<div>{{ company.address }}</div>{% endif %}
+            {% if company.phone %}<div>{{ company.phone }}</div>{% endif %}
+            {% if company.email %}<div>{{ company.email }}</div>{% endif %}
+        </div>
+        <div class="report__title">
+            <h2>Rapport de {{ report.label }}</h2>
+            <div>{{ report.owner.firstname }} {{ report.owner.lastname }}</div>
+        </div>
+    </div>
+
+    <h3>Logements</h3>
+    {% if report.properties is empty %}
+        <p>Aucun logement.</p>
+    {% else %}
+        <ul class="report__properties">
+            {% for p in report.properties %}<li>{{ p.name }}{% if p.city %} — {{ p.city }}{% endif %}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if report.empty %}
+        <p class="report__empty">Aucun ménage terminé ni annulé en {{ report.label }}.</p>
+    {% else %}
+        <h3>Ménages terminés</h3>
+        {% if report.done is empty %}
+            <p>Aucun ménage terminé ce mois-ci.</p>
+        {% else %}
+            <table class="report__table">
+                <thead><tr><th>Date</th><th>Logement</th><th>Prestation</th><th>Agent</th><th>Heures</th><th>Durée</th></tr></thead>
+                <tbody>
+                {% for r in report.done %}
+                    <tr>
+                        <td>{{ r.date }}</td>
+                        <td>{{ r.property }}</td>
+                        <td>{{ r.service ?? '—' }}</td>
+                        <td>{{ r.agent ?? '—' }}</td>
+                        <td>{{ r.hours ?? 'non relevées' }}</td>
+                        <td>{{ r.duration }}{% if not r.real %} *{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        <h3>Ménages annulés</h3>
+        {% if report.cancelled is empty %}
+            <p>Aucun ménage annulé.</p>
+        {% else %}
+            <table class="report__table">
+                <thead><tr><th>Date prévue</th><th>Logement</th><th>Prestation</th></tr></thead>
+                <tbody>
+                {% for r in report.cancelled %}
+                    <tr><td>{{ r.date }} {{ r.time }}</td><td>{{ r.property }}</td><td>{{ r.service ?? '—' }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endif %}
+
+    <h3>Total</h3>
+    <table class="report__totals">
+        <tr><th>Ménages terminés</th><td data-report-total-done>{{ report.totalDone }}</td></tr>
+        <tr><th>Ménages annulés</th><td data-report-total-cancelled>{{ report.totalCancelled }}</td></tr>
+        <tr><th>Durée totale</th><td>{{ report.totalLabel }}</td></tr>
+    </table>
+    {% if report.hasPlannedDurations %}<p class="report__note">* Heures non relevées : durée prévue de la prestation.</p>{% endif %}
+    <p class="report__note">Ce document récapitule les interventions du mois. Ce n'est pas une facture.</p>
+</div>

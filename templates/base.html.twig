@@ -95,6 +95,7 @@
             <a href="{{ path('app_requests') }}" {% if app.request.attributes.get('_route') starts with 'app_request' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Demandes</a>
             <a href="{{ path('app_calendar') }}" {% if app.request.attributes.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
             <a href="{{ path('app_logs') }}" {% if app.request.attributes.get('_route') == 'app_logs' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
+            <a href="{{ path('app_admin_reports') }}" {% if app.request.attributes.get('_route') == 'app_admin_reports' %}class="active"{% endif %}><i class="fa-solid fa-file-lines"></i> Rapports</a>
             <a href="{{ path('app_incidents') }}" {% if app.request.attributes.get('_route') == 'app_incidents' %}class="active"{% endif %}><i class="fa-solid fa-triangle-exclamation"></i> Problèmes</a>
             <a href="{{ path('app_company_settings') }}" {% if app.request.attributes.get('_route') == 'app_company_settings' %}class="active"{% endif %}><i class="fa-solid fa-building"></i> Paramètres</a>
             <a href="{{ path('app_acquisition') }}" {% if app.request.attributes.get('_route') starts with 'app_acquisition' or app.request.attributes.get('_route') starts with 'app_lead' %}class="active"{% endif %}><i class="fa-solid fa-bullseye"></i> Acquisition</a>
@@ -319,6 +320,9 @@
             </a>
             <a href="{{ path('app_logs') }}" class="{{ app.request.attributes.get('_route') == 'app_logs' ? 'active' : '' }}">
                 <i class="fa-solid fa-clock-rotate-left"></i> Historique
+            </a>
+            <a href="{{ path('app_admin_reports') }}" class="{{ app.request.attributes.get('_route') == 'app_admin_reports' ? 'active' : '' }}">
+                <i class="fa-solid fa-file-lines"></i> Rapports
             </a>
             <a href="{{ path('app_services') }}" class="{{ app.request.attributes.get('_route') starts with 'app_service' ? 'active' : '' }}">
                 <i class="fa-solid fa-broom"></i> Prestations

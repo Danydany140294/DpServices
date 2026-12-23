@@ -51,6 +51,8 @@
     {% endif %}
 
     <div id="logements" class="mb-xl">
+        {# Session 4, point A1 #}
+        <p class="owner-reports-link"><a href="{{ path('app_owner_reports') }}" class="dash-link"><i class="fa-solid fa-file-lines"></i> Mes rapports mensuels</a></p>
         <h2 class="section-title">🏠 Mes logements ({{ properties|length }})</h2>
 
         {% if properties is empty %}

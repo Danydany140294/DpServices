@@ -71,6 +71,12 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_incident' => ['GET', [self::CLEANER]],
             'app_cleaner_mission' => ['GET', [self::CLEANER]], // session 3, point 27 ; autre agent → 403 (AgentMissionSheetTest)
             'app_admin_search' => ['GET', [self::ADMIN]], // session 3, point 20
+            // Session 4, point A1 : rapports mensuels (le propriétaire n'a que les siens : pas d'identifiant dans l'adresse).
+            'app_admin_reports' => ['GET', [self::ADMIN]],
+            'app_admin_report_pdf' => ['GET', [self::ADMIN]],
+            'app_admin_report_send' => ['POST', [self::ADMIN]],
+            'app_owner_reports' => ['GET', [self::OWNER]],
+            'app_owner_report_pdf' => ['GET', [self::OWNER]],
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
@@ -267,6 +273,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],
             'devis_apercu', 'devis_pdf', 'devis_envoyer', 'devis_accepter', 'devis_refuser' => ['id' => $ids['devis']],
             'app_notification_read' => ['id' => $notificationId ?: 1],
+            'app_admin_report_pdf', 'app_admin_report_send' => ['id' => $ids['user'], 'month' => (new \DateTimeImmutable('first day of last month'))->format('Y-m')],
+            'app_owner_report_pdf' => ['month' => (new \DateTimeImmutable('first day of last month'))->format('Y-m')],
             default => [],
         };
 

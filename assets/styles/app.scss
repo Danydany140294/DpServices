@@ -3407,3 +3407,26 @@ textarea{
 
 /* Session 3, point 35 : colonne Kanban vide. */
 .kanban-empty { color: var(--text-dim); font-size: 13px; text-align: center; padding: 12px 8px; margin: 0; }
+
+/* Session 4, point A1 : rapports mensuels. */
+.report-card { padding: 1.25rem; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
+.report { background: #fff; color: #1e293b; border-radius: 10px; padding: 1.25rem; overflow-x: auto; }
+.report h2, .report h3 { color: #14474A; }
+.report h3 { margin: 1rem 0 0.5rem; font-size: 1.05rem; }
+.report__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-bottom: 2px solid #14474A; padding-bottom: 0.75rem; }
+.report__company { font-weight: 700; color: #14474A; }
+.report__title { text-align: right; }
+.report__table, .report__totals { width: 100%; border-collapse: collapse; font-size: 14px; }
+.report__table th, .report__table td, .report__totals th, .report__totals td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; color: #1e293b; }
+.report__table th, .report__totals th { background: #e2e8f0; }
+.report__totals { max-width: 360px; }
+.report__note { color: #475569; font-size: 13px; }
+.report__empty { font-weight: 700; }
+.report-intro { padding: 0 1.25rem; }
+.report-months { list-style: none; margin: 0; padding: 0 1.25rem 1rem; }
+.report-months__item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.report-months__label { font-weight: 600; color: var(--text); min-width: 150px; }
+.report-months__count { color: var(--text-dim); flex: 1; }
+.owner-reports-link { margin: 0 0 1rem; }
+@media (max-width: 768px) { .report__title { text-align: left; } .report { padding: 0.75rem; } }

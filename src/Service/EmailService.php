@@ -148,4 +148,22 @@ class EmailService
 
         $this->send($email);
     }
+
+    /** Session 4, point A1 : rapport mensuel d'un propriétaire, en pièce jointe. */
+    public function sendOwnerMonthlyReport(string $to, string $firstname, string $monthLabel, string $pdfContent, string $filename): void
+    {
+        $company = $this->company->get();
+        $email = (new Email())
+            ->to($to)
+            ->subject(sprintf('Votre rapport de %s — %s', $monthLabel, self::oneLine($company->getName())))
+            ->text("Bonjour $firstname,\n\nVous trouverez ci-joint le récapitulatif des ménages de $monthLabel.\nCe document n'est pas une facture.\n\nCordialement,\n".$company->getEmailSignature())
+            ->html(
+                '<p>Bonjour '.self::e($firstname).',</p>'.
+                '<p>Vous trouverez ci-joint le récapitulatif des ménages de '.self::e($monthLabel).'.<br>Ce document n’est pas une facture.</p>'.
+                '<p>Cordialement,<br>'.self::e($company->getEmailSignature()).'</p>'
+            )
+            ->attach($pdfContent, $filename, 'application/pdf');
+
+        $this->send($email);
+    }
 }

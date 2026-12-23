@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rapports mensuels — DP Services{% endblock %}
+{% block page_title %}Rapports mensuels{% endblock %}
+
+{% block body %}
+    <div class="card users-card">
+        <div class="users-card__head"><h2>Choisir un propriétaire et un mois</h2></div>
+        <form method="get" action="{{ path('app_admin_reports') }}" class="filter-bar log-filters">
+            <label>Propriétaire
+                <select name="owner" required>
+                    <option value="">Choisir…</option>
+                    {% for o in owners %}<option value="{{ o.id }}" {{ selectedOwner and selectedOwner.id == o.id ? 'selected' }}>{{ o.firstname }} {{ o.lastname }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>Mois
+                <input type="month" name="month" value="{{ month }}" max="{{ maxMonth }}" required>
+            </label>
+            <div class="log-filters__buttons">
+                <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-eye"></i> Aperçu</button>
+            </div>
+        </form>
+        {% if owners is empty %}<p class="empty-state">Aucun propriétaire.</p>{% endif %}
+    </div>
+
+    {% if report %}
+        <div class="card report-card">
+            <div class="report-actions">
+                <a href="{{ path('app_admin_report_pdf', {id: report.owner.id, month: report.period}) }}" class="btn btn--secondary btn--md"><i class="fa-solid fa-file-pdf"></i> Télécharger le PDF</a>
+                <form method="post" action="{{ path('app_admin_report_send', {id: report.owner.id, month: report.period}) }}" class="inline-form"
+                      data-confirm="Envoyer le rapport de {{ report.label }} à {{ report.owner.firstname }} {{ report.owner.lastname }} ({{ report.owner.email }}) ?"
+                      data-confirm-title="Envoyer le rapport" data-confirm-ok="Envoyer">
+                    <input type="hidden" name="_token" value="{{ csrf_token('report_send' ~ report.owner.id ~ report.period) }}">
+                    <button type="submit" class="btn btn--primary btn--md"><i class="fa-solid fa-paper-plane"></i> Envoyer par e-mail</button>
+                </form>
+            </div>
+            {% include 'report/_owner_monthly.html.twig' %}
+        </div>
+    {% endif %}
+{% endblock %}

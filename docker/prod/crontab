@@ -5,6 +5,8 @@
 30   3    *    *    *     . /run/cron.env && php /var/www/html/bin/console app:google-watch --no-interaction
 0    18   *    *    *     . /run/cron.env && php /var/www/html/bin/console app:notify-pending-missions --no-interaction
 15   4    *    *    0     . /run/cron.env && php /var/www/html/bin/console app:sync-log-purge --no-interaction
+# Session 4, point A1 : rapports mensuels, le 1er à 7 h ; sans effet tant que l'option des Paramètres est décochée.
+0    7    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:owner-reports:send-monthly --no-interaction
 # Prospection : désactivée par défaut. À décommenter seulement si voulu ;
 # les plafonds et règles de la décision 5 s'appliquent aussi ici.
 # 0  9    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:monthly-follow-up --no-interaction

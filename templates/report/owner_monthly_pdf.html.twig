@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Rapport de {{ report.label }}</title>
+    <style>
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 11px; color: #1e293b; }
+        .report__head { width: 100%; overflow: hidden; border-bottom: 2px solid #14474A; padding-bottom: 8px; margin-bottom: 12px; }
+        .report__head > div { display: inline-block; vertical-align: top; width: 49%; }
+        .report__title { text-align: right; }
+        .report__company { font-weight: bold; font-size: 14px; color: #14474A; }
+        h2 { margin: 0 0 4px; color: #14474A; font-size: 16px; }
+        h3 { color: #14474A; font-size: 13px; margin: 14px 0 6px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+        th { background: #e2e8f0; }
+        .report__totals { width: 50%; }
+        .report__note { color: #475569; font-size: 10px; }
+        .report__empty { font-weight: bold; }
+    </style>
+</head>
+<body>
+    {% include 'report/_owner_monthly.html.twig' %}
+</body>
+</html>

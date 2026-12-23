@@ -23,7 +23,12 @@ class CompanySettingsType extends AbstractType
             ->add('tagline', TextType::class, ['label' => 'Accroche (en-tête du devis)', 'required' => false])
             ->add('vatMention', TextType::class, ['label' => 'Mention TVA du devis', 'required' => false])
             ->add('quoteValidityDays', IntegerType::class, ['label' => 'Validité des devis (jours)'])
-            ->add('emailSignature', TextType::class, ['label' => 'Signature des e-mails']);
+            ->add('emailSignature', TextType::class, ['label' => 'Signature des e-mails'])
+            // Session 4, point A1 : désactivé par défaut.
+            ->add('monthlyReportAutoSend', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
+                'label' => 'Envoyer automatiquement le rapport du mois précédent à chaque propriétaire, le 1er du mois',
+                'required' => false,
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

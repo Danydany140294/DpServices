@@ -28,7 +28,12 @@
                 {{ form_row(form.quoteValidityDays) }}
             </div>
             {{ form_row(form.emailSignature) }}
-            <div class="form-card__actions">
+            {# Session 4 : automatisations, toutes désactivées par défaut. #}
+            <fieldset class="form-section">
+                <legend>Automatisations</legend>
+                <p class="help-text">Désactivées par défaut. Rien ne part tant que la case n'est pas cochée ; un même rapport ne part jamais deux fois tout seul.</p>
+                {{ form_row(form.monthlyReportAutoSend) }}
+            </fieldset>            <div class="form-card__actions">
                 <button type="submit" class="btn btn--success btn--lg"><i class="fa-solid fa-check"></i> Enregistrer</button>
             </div>
             {% if settings.updatedAt %}<p class="text-secondary">Dernière modification : {{ settings.updatedAt|date('d/m/Y H:i') }} (détail dans l'historique).</p>{% endif %}

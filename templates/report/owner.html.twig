@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% set hide_default_bottom_nav = true %}
+
+{% block title %}Mes rapports — DP Services{% endblock %}
+{% block page_title %}Mes rapports mensuels{% endblock %}
+
+{% block body %}
+    <div class="card users-card">
+        <div class="users-card__head"><h2>Rapports des 12 derniers mois</h2></div>
+        <p class="help-text report-intro">Un récapitulatif par mois : ménages terminés et annulés, durée totale. Ce n'est pas une facture.</p>
+        <ul class="report-months">
+            {% for m in months %}
+                <li class="report-months__item">
+                    <span class="report-months__label">{{ m.label|capitalize }}{% if m.current %} (en cours){% endif %}</span>
+                    {% if m.done + m.cancelled > 0 %}
+                        <span class="report-months__count">{{ m.done }} terminé{{ m.done > 1 ? 's' }}{% if m.cancelled %}, {{ m.cancelled }} annulé{{ m.cancelled > 1 ? 's' }}{% endif %}</span>
+                        <a href="{{ path('app_owner_report_pdf', {month: m.period}) }}" class="btn btn--secondary btn--sm"><i class="fa-solid fa-file-pdf"></i> PDF</a>
+                    {% else %}
+                        <span class="report-months__count">Aucun ménage ce mois-ci</span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% include 'owner/_bottom_nav.html.twig' %}
+{% endblock %}

@@ -34,6 +34,8 @@ final class ScheduledTaskMonitor
         'app:notify-pending-missions' => ['Relance des missions en attente', 1440, 1],
         'app:sync-log-purge' => ['Purge des journaux', 10080, 1],
         'app:monthly-follow-up' => ['Relance mensuelle des prospects', null, 1],
+        // Session 4, point A1 : le 1er du mois ; ne fait rien tant que l'option est décochée.
+        'app:owner-reports:send-monthly' => ['Rapports mensuels des propriétaires', 44640, 1],
         'app:demo:reset' => ['Remise à zéro de la démo', 360, 1],
     ];
 

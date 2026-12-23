@@ -76,6 +76,10 @@ class CompanySettings
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
+    /** Session 4, point A1 : envoi automatique des rapports mensuels le 1er du mois. Désactivé par défaut. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $monthlyReportAutoSend = false;
+
     public function getId(): int
     {
         return $this->id;
@@ -201,6 +205,18 @@ class CompanySettings
         return $this;
     }
 
+    public function isMonthlyReportAutoSend(): bool
+    {
+        return $this->monthlyReportAutoSend;
+    }
+
+    public function setMonthlyReportAutoSend(bool $v): static
+    {
+        $this->monthlyReportAutoSend = $v;
+
+        return $this;
+    }
+
     /** @return array<string, string|int|null> pour comparer avant et après (journal). */
     public function toArray(): array
     {
@@ -208,6 +224,7 @@ class CompanySettings
             'name' => $this->name, 'phone' => $this->phone, 'email' => $this->email, 'address' => $this->address,
             'siret' => $this->siret, 'tagline' => $this->tagline, 'vatMention' => $this->vatMention,
             'quoteValidityDays' => $this->quoteValidityDays, 'emailSignature' => $this->emailSignature,
+            'monthlyReportAutoSend' => $this->monthlyReportAutoSend ? 'oui' : 'non',
         ];
     }
 

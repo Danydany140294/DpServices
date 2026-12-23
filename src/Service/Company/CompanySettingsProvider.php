@@ -13,6 +13,7 @@ class CompanySettingsProvider
         'name' => 'Nom', 'phone' => 'Téléphone', 'email' => 'E-mail', 'address' => 'Adresse',
         'siret' => 'SIRET', 'tagline' => 'Accroche', 'vatMention' => 'Mention TVA',
         'quoteValidityDays' => 'Validité des devis (jours)', 'emailSignature' => 'Signature des e-mails',
+        'monthlyReportAutoSend' => 'Envoi automatique des rapports mensuels',
     ];
 
     private ?CompanySettings $cached = null;
