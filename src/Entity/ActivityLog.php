@@ -73,6 +73,22 @@ class ActivityLog
         return $this->createdAt;
     }
 
+    /** Session 3, point 29 : numéro de la mission concernée, lu dans l'objet « Mission n° 12 (…) ». */
+    public function getMissionId(): ?int
+    {
+        return 1 === preg_match('/^Mission n° (\d+)/u', (string) $this->subject, $m) ? (int) $m[1] : null;
+    }
+
+    /** Session 3, point 29 : libellé lisible ; un SMS non parti faute de numéro est dit clairement. */
+    public function getDisplayAction(): string
+    {
+        if ('Échec d\'envoi SMS' === $this->action && str_contains((string) $this->description, 'numéro')) {
+            return 'SMS non envoyé : pas de numéro';
+        }
+
+        return (string) $this->action;
+    }
+
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;

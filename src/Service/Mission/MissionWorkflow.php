@@ -168,7 +168,7 @@ final class MissionWorkflow
     {
         $this->google->syncMissionToGoogle($m);
         $this->notifications->notifyAdmins(Notification::TYPE_REQUEST_CREATED, sprintf('Nouvelle demande de %s : %s.', $this->name($owner), $this->when($m)), '/admin/requests', $owner);
-        $this->journal->log('Demande créée (propriétaire)', $this->when($m));
+        $this->journal->log('Demande créée (propriétaire)', $this->when($m), $this->subject($m));
     }
 
     /** Création par l'administrateur (statut « en attente »). */
@@ -182,7 +182,7 @@ final class MissionWorkflow
         if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notify($agent, Notification::TYPE_MISSION_ASSIGNED, 'Mission proposée (pas encore validée) : '.$this->when($m), '/cleaner');
         }
-        $this->journal->log('Demande créée', $this->when($m));
+        $this->journal->log('Demande créée', $this->when($m), $this->subject($m));
     }
 
     /** @param array{date: ?string, time: ?string, cleaner: ?User, status: ?string} $before */
@@ -317,7 +317,7 @@ final class MissionWorkflow
             '/admin/requests?status='.self::A,
             $agent,
         );
-        $this->journal->log('Mission terminée par l\'agent (à valider)', $this->when($m));
+        $this->journal->log('Mission terminée par l\'agent (à valider)', $this->when($m), $this->subject($m));
     }
 
     /** Valider la fin (depuis « fin à valider ») ou marquer terminée (depuis « validée »). */
@@ -335,7 +335,7 @@ final class MissionWorkflow
         if ($owner && $this->shouldNotify($owner, $admin)) {
             $this->notifications->notifyMissionCompleted($owner, $m);
         }
-        $this->journal->log('Mission terminée (validée)', $this->when($m));
+        $this->journal->log('Mission terminée (validée)', $this->when($m), $this->subject($m));
     }
 
     public function rejectCompletion(CleaningRequest $m, User $admin, string $reason): void
@@ -348,7 +348,7 @@ final class MissionWorkflow
         if (($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
             $this->notifications->notify($agent, Notification::TYPE_MISSION_REJECTED, sprintf('Mission %s à reprendre%s', $this->when($m), '' !== $reason ? ' : '.$reason : '.'), '/cleaner');
         }
-        $this->journal->log('Fin de mission refusée', $this->when($m).('' !== $reason ? ' — '.$reason : ''));
+        $this->journal->log('Fin de mission refusée', $this->when($m).('' !== $reason ? ' — '.$reason : ''), $this->subject($m));
     }
 
     /** Partie 2 e : l'agent commence la mission (heure du serveur). */
@@ -360,7 +360,7 @@ final class MissionWorkflow
             $m->setOpenedAt(new \DateTime());
         }
         $this->em->flush();
-        $this->journal->log('Mission commencée par l\'agent', $this->when($m).' — début '.$m->getStartedAt()?->format('H:i'));
+        $this->journal->log('Mission commencée par l\'agent', $this->when($m).' — début '.$m->getStartedAt()?->format('H:i'), $this->subject($m));
     }
 
     /**

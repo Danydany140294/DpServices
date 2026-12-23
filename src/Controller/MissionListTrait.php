@@ -81,6 +81,10 @@ trait MissionListTrait
         $page = $request->query->getInt('page', 0);
         $highlight = $request->hasSession() ? $request->getSession()->remove(self::HIGHLIGHT_KEY) : null;
         $highlight = is_int($highlight) ? $highlight : null;
+        // Session 3, point 29 : ?focus=ID (lien depuis l'historique) met une mission en évidence, à la bonne page.
+        if (null === $highlight && $request->query->getInt('focus') > 0) {
+            $highlight = $request->query->getInt('focus');
+        }
 
         if (null !== $highlight && $page < 1) {
             $pos = $lists->positionOf($highlight, $tab, $filters, $owner);

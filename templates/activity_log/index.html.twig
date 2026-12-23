@@ -8,12 +8,40 @@
     <div class="card users-card">
         <div class="users-card__head">
             <h2>Historique</h2>
-            <span class="users-count">{{ logs|length }}</span>
+            <span class="users-count">{{ logs.getTotalItemCount }}</span>
         </div>
 
+        {# Session 3, point 29 : filtres simples (jour, type, personne). #}
+        <form method="get" class="filter-bar log-filters" action="{{ path('app_logs') }}">
+            <label>Jour
+                <input type="date" name="date" value="{{ filters.date }}">
+            </label>
+            <label>Type
+                <select name="action">
+                    <option value="">Tous</option>
+                    {% for a in actions %}
+                        <option value="{{ a }}" {{ a == filters.action ? 'selected' }}>{{ a == "Échec d'envoi SMS" ? 'Échec d’envoi SMS (dont « pas de numéro »)' : a }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Personne
+                <select name="author">
+                    <option value="">Toutes</option>
+                    {% for u in authors %}
+                        <option value="{{ u.id }}" {{ u.id == filters.author ? 'selected' }}>{{ u.firstname }} {{ u.lastname }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="log-filters__buttons">
+                <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+                {% if filters.date or filters.action or filters.author %}
+                    <a href="{{ path('app_logs') }}" class="btn btn--secondary btn--sm">Réinitialiser</a>
+                {% endif %}
+            </div>
+        </form>
         {% if logs is empty %}
             <div class="table-wrapper__empty">
-                Aucune action enregistrée.
+                {% if filters.date or filters.action or filters.author %}Aucune action ne correspond à ces filtres.{% else %}Aucune action enregistrée.{% endif %}
             </div>
         {% else %}
             <table class="data-table users-table">
@@ -34,10 +62,12 @@
                         </td>
                         <td data-label="Action">
                             <span class="badge-action">
-                                {{ log.action }}
+                                {{ log.displayAction }}
                             </span>
                         </td>
-                        <td data-label="Objet" class="data-table__text">{{ log.subject ?? '—' }}</td>
+                        <td data-label="Objet" class="data-table__text">
+                            {% if log.missionId %}<a href="{{ path('app_requests', {focus: log.missionId}) }}" class="dash-link" title="Voir la mission">{{ log.subject }}</a>{% else %}{{ log.subject ?? '—' }}{% endif %}
+                        </td>
                         <td data-label="Détail" class="data-table__text">
                             {{ log.description ?? (log.changes is empty ? '—' : '') }}
                             {% if log.changes is not empty %}
@@ -55,6 +85,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            <div class="pagination-wrapper">{{ knp_pagination_render(logs) }}</div>
         {% endif %}
     </div>
 

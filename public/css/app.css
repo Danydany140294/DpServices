@@ -3982,3 +3982,8 @@ textarea{
     #calendar .fc-button { min-height: 44px; min-width: 44px; padding: 0.5rem 0.75rem !important; font-size: 0.95rem !important; } /* l ancienne règle téléphone utilise !important */
     #calendar .fc-toolbar { gap: 8px; flex-wrap: wrap; }
 }
+
+/* Session 3, point 29 : filtres de l historique. */
+.log-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 0 1.25rem 1rem; }
+.log-filters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; color: var(--text); font-weight: 600; font-size: 14px; }
+.log-filters__buttons { display: flex; gap: 8px; }
