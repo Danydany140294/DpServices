@@ -99,7 +99,8 @@ final class ActivityHistoryTest extends AppWebTestCase
 
         // last() vide le gestionnaire : on recharge avant l’action suivante.
         $workflow->cancel($this->em->find(CleaningRequest::class, $m->getId()), $this->em->find(\App\Entity\User::class, $admin->getId()));
-        self::assertSame([['field' => 'Statut', 'old' => 'VALIDATED', 'new' => 'CANCELLED']], $this->last('Demande annulée')->getChanges());
+        // Session 3, point 18 : statuts en français dans l'historique.
+        self::assertSame([['field' => 'Statut', 'old' => 'Validée', 'new' => 'Annulée']], $this->last('Demande annulée')->getChanges());
     }
 
     private function last(string $action): ActivityLog

@@ -23,7 +23,7 @@ class CleaningRequest
 
     /** Libellés affichés : seul endroit où un statut est traduit (Twig : |mission_status). */
     public const STATUS_LABELS = [
-        self::STATUS_PENDING => 'En attente de validation',
+        self::STATUS_PENDING => 'Demande à valider',
         self::STATUS_VALIDATED => 'Validée',
         self::STATUS_AWAITING_VALIDATION => 'Fin à valider',
         self::STATUS_COMPLETED => 'Terminée',

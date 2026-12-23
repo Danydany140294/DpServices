@@ -34,7 +34,7 @@ final class MissionCompletionWorkflowTest extends AppWebTestCase
         self::assertCount(0, $this->notificationsFor($owner, Notification::TYPE_MISSION_COMPLETED), 'Le propriétaire n\'est prévenu qu\'après validation');
 
         $this->client->request('GET', '/cleaner');
-        self::assertSelectorTextContains('body', 'En attente de validation');
+        self::assertSelectorTextContains('body', 'Fin à valider');
     }
 
     public function testAdminValidationCompletesAndNotifiesOwner(): void

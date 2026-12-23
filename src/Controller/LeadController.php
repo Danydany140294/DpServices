@@ -342,7 +342,7 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
     if ($newStatus) {
         $lead->setStatus($newStatus);
         $em->flush();
-        $logger->log('Statut changé via Kanban', $lead->getCompanyName() . ' → ' . $newStatus);
+        $logger->log('Statut changé via Kanban', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($newStatus));
     }
 
     return $this->json(['success' => true]);
@@ -398,7 +398,7 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
         }
         $lead->setStatus($status);
         $em->flush();
-        $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . $status);
+        $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($status));
         $this->addFlash('success', 'Statut mis à jour.');
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }

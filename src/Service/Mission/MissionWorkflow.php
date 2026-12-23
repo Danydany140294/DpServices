@@ -210,8 +210,8 @@ final class MissionWorkflow
         }
         $this->notifyOwner($m, $admin, Notification::TYPE_MISSION_VALIDATED, 'Votre demande est validée : '.$this->when($m).($m->getAssignedCleaner() ? '' : ' (agent bientôt assigné)'));
         $this->journal->log('Demande validée', $this->when($m), $this->subject($m), ActivityLogService::diff(
-            ['statut' => $before['status'], 'agent' => $before['cleaner'] ? $this->name($before['cleaner']) : null],
-            ['statut' => self::V, 'agent' => $m->getAssignedCleaner() ? $this->name($m->getAssignedCleaner()) : null],
+            ['statut' => CleaningRequest::statusLabel($before['status']), 'agent' => $before['cleaner'] ? $this->name($before['cleaner']) : null],
+            ['statut' => CleaningRequest::statusLabel(self::V), 'agent' => $m->getAssignedCleaner() ? $this->name($m->getAssignedCleaner()) : null],
             ['statut' => 'Statut', 'agent' => 'Agent'],
         ));
     }
@@ -301,7 +301,7 @@ final class MissionWorkflow
         } else {
             $this->notifyOwner($m, $actor, Notification::TYPE_MISSION_CANCELLED, 'Votre ménage est annulé : '.$this->when($m));
         }
-        $this->journal->log($byOwner ? 'Demande annulée (propriétaire)' : 'Demande annulée', $this->when($m), $this->subject($m), [['field' => 'Statut', 'old' => $wasValidated ? self::V : 'PENDING', 'new' => self::X]]);
+        $this->journal->log($byOwner ? 'Demande annulée (propriétaire)' : 'Demande annulée', $this->when($m), $this->subject($m), [['field' => 'Statut', 'old' => CleaningRequest::statusLabel($wasValidated ? self::V : self::P), 'new' => CleaningRequest::statusLabel(self::X)]]);
     }
 
     public function agentComplete(CleaningRequest $m, User $agent): void

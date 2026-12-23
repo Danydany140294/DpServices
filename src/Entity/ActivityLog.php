@@ -57,7 +57,8 @@ class ActivityLog
 
     public function getDescription(): ?string
     {
-        return $this->description;
+        // Session 3, point 18 : anciennes lignes « PENDING → CANCELLED » traduites à l'affichage.
+        return \App\Service\StatusVocabulary::translate($this->description);
     }
 
     public function setDescription(?string $description): static
@@ -108,7 +109,15 @@ class ActivityLog
     {
         // Session 3, point 3 : masque aussi, à la lecture, les lignes écrites avant
         // que les consignes ne soient protégées (elles pouvaient contenir un code).
-        return \App\Service\ActivityLogService::sanitize($this->changes ?? []);
+        $changes = \App\Service\ActivityLogService::sanitize($this->changes ?? []);
+        foreach ($changes as $i => $c) {
+            if (preg_match('/statut|status/i', (string) $c['field'])) {
+                $changes[$i]['old'] = \App\Service\StatusVocabulary::value($c['old']);
+                $changes[$i]['new'] = \App\Service\StatusVocabulary::value($c['new']);
+            }
+        }
+
+        return $changes;
     }
 
     /** @param list<array{field: string, old: ?string, new: ?string}> $changes */

@@ -171,7 +171,7 @@ final class MissionJourneyTest extends AppWebTestCase
 
         // Propriétaire : voit sa demande, peut la modifier et l'annuler.
         self::assertSame(['cancel', 'edit'], $this->ownerActions($m));
-        self::assertStringContainsString('En attente de validation', $this->page('/owner/requests')->text());
+        self::assertStringContainsString('Demande à valider', $this->page('/owner/requests')->text());
         // Un autre propriétaire ne voit rien et ne peut rien.
         $this->as($this->otherOwner);
         self::assertStringNotContainsString('Gîte Parcours', $this->page('/owner/requests')->text());
