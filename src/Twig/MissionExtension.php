@@ -3,6 +3,7 @@
 namespace App\Twig;
 
 use App\Entity\CleaningRequest;
+use App\Service\Color\ReadableTextColor;
 use App\Service\Mission\MissionWorkflow;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -26,6 +27,7 @@ final class MissionExtension extends AbstractExtension
     {
         return [
             new TwigFilter('mission_status', CleaningRequest::statusLabel(...)),
+            new TwigFilter('text_on', ReadableTextColor::on(...)),
             new TwigFilter('date_fr', $this->dateFr(...)),
         ];
     }

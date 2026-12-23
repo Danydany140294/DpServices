@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CleaningRequestRepository;
+use App\Service\Color\ReadableTextColor;
 use App\Entity\CleaningRequest;
 use App\Security\MissionVoter;
 use App\Repository\UserRepository;
@@ -108,7 +109,7 @@ class CalendarController extends AbstractController
 
                         'backgroundColor' => $this->googleColorToHex($gEvent->getColorId()),
                         'borderColor' => $this->googleColorToHex($gEvent->getColorId()),
-                        'textColor' => '#ffffff',
+                        'textColor' => ReadableTextColor::on($this->googleColorToHex($gEvent->getColorId())),
 
                         'classNames' => ['fc-mission-event', 'fc-status-pending'],
                         'extendedProps' => [
@@ -163,7 +164,7 @@ class CalendarController extends AbstractController
 
                 'backgroundColor' => $color,
                 'borderColor' => $color,
-                'textColor' => '#ffffff',
+                'textColor' => ReadableTextColor::on($color),
 
                 'classNames' => [
                     'fc-mission-event',

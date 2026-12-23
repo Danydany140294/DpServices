@@ -57,7 +57,7 @@
 
 .kpi-card__label {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #475569;
     text-transform: uppercase;
     margin-bottom: 0.5rem;
     line-height: 1.3;
@@ -85,7 +85,7 @@
 /* ── Bandeau CA potentiel ── */
 
 .revenue-banner {
-    background: #059669;
+    background: #047857;
     color: white;
     border-radius: 10px;
     padding: 1.35rem 1.5rem;
