@@ -16,6 +16,7 @@ export APP_TAG="$TAG" APP_ENV_FILE="$ENVFILE"
 COMPOSE="docker compose -f compose.prod.yaml --env-file $ENVFILE -p $PROJECT"
 
 [ -z "$(git status --porcelain)" ] || { echo "Refusé : le dépôt contient des modifications locales."; exit 1; }
+sh bin/ops/check-env.sh "$ENVFILE"
 
 # D21 : sans ligne EXTERNAL_SIMULATION, la valeur par défaut (1) s'applique : rien ne part.
 if ! grep -Eq '^EXTERNAL_SIMULATION=' "$ENVFILE"; then

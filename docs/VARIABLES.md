@@ -15,7 +15,7 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 | `APP_ENV` | oui | `prod` en production (forcé par `compose.prod.yaml`) | `prod` | `prod` |
 | `APP_SECRET` | oui | Clé de signature (CSRF, liens de désinscription, « se souvenir de moi »). 32 caractères aléatoires ou plus, **différente** entre réel et démo. La changer invalide les liens de désinscription déjà envoyés. | secret | secret |
 | `DEFAULT_URI` | oui | Adresse publique, utilisée pour les liens dans les e-mails/SMS envoyés par les commandes | `https://dpservicessud.fr` | `https://demo.dpservicessud.fr` |
-| `TRUSTED_PROXIES` | selon serveur | IP du proxy HTTPS placé devant l'application, séparées par des virgules (`REMOTE_ADDR` = le proxy direct). Vide = pas de proxy. Mal réglée : l'application se croit en HTTP (pas de HSTS, cookie non « secure ») et la limitation des tentatives de connexion vise l'IP du proxy. | à fournir | à fournir |
+| `TRUSTED_PROXIES` | `private_ranges` en production | IP du proxy HTTPS placé devant l'application, séparées par des virgules, ou `private_ranges` (toutes les adresses privées : PHP voit toujours la passerelle du réseau Docker). Vide = pas de proxy. Session 4 (`TrustedProxyTest`) : avec `private_ranges`, HTTPS, l'IP du visiteur et la connexion (protection CSRF par l'en-tête Origin) fonctionnent derrière un proxy en conteneur ; vide, la connexion est **refusée** derrière un proxy HTTPS. Mal réglée : l'application se croit en HTTP (pas de HSTS, cookie non « secure ») et la limitation des tentatives de connexion vise l'IP du proxy. | à fournir | à fournir |
 | `DATABASE_URL` | oui | Connexion PostgreSQL, ex. `postgresql://USER:MDP@postgres:5432/BASE?serverVersion=16&charset=utf8`. En démo, le nom de base **doit contenir `demo`** (garde-fou de `app:demo:reset`). | base réelle | ex. `dp_demo` |
 | `ACCESS_CODES_KEY` | oui pour les codes d'accès | Clé de chiffrement des codes d'accès des logements (partie 2 c). 32 octets en base64 : `openssl rand -base64 32`. **Différente** entre réel et démo. Vide : les codes ne peuvent pas être enregistrés (message clair dans le formulaire). **À sauvegarder hors du serveur** (gestionnaire de mots de passe) : sans elle, les codes déjà enregistrés sont illisibles, la sauvegarde de la base ne suffit pas. Ne jamais la changer sans avoir d'abord recopié les codes. | secret | secret |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | oui (Docker) | Création du conteneur PostgreSQL ; doivent correspondre à `DATABASE_URL` | secret | secret |
@@ -31,7 +31,8 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 | `DEMO_PASSWORD` | 8 caractères ou plus | Mot de passe commun des comptes inventés recréés par `app:demo:reset`. Démo uniquement. |
 | `DEMO_EMAIL_DOMAIN` | nom de domaine | Session 4 : domaine des identifiants de démo `admin@`, `proprietaire1@` à `proprietaire3@`, `menage1@` et `menage2@` (mêmes noms que l'ancienne démo). Vide = `demo.test`. Démo uniquement ; aucun e-mail ne part en démo. |
 | `EXTERNAL_SIMULATION` | `0` / `1` | `1` = aucun SMS, e-mail, appel Google, Mistral ou Nominatim réel, hors démo (recette). **Vaut `1` par défaut** (`.env`) : le vrai site doit mettre **explicitement** `0` dans `.env.prod.local`, sinon rien ne part (et un bandeau « Mode simulation » s'affiche pour l'admin). `deploy.sh` prévient si la ligne manque. |
-| `HTTP_PORT` | ex. `8080` / `8081` | Port local (127.0.0.1) de Nginx, différent pour chaque installation sur le même serveur. |
+| `HTTP_BIND` | adresse IPv4, défaut `127.0.0.1` | Session 4 : adresse où Nginx est publié. `127.0.0.1` si le proxy HTTPS tourne sur l'hôte ; adresse du pont Docker (souvent `172.17.0.1`) s'il tourne lui-même dans un conteneur et passe par `host.docker.internal`. `0.0.0.0`, `::` ou vide sont **refusés** par `bin/ops/check-env.sh` (lancé par `deploy.sh` et `rollback.sh`). |
+| `HTTP_PORT` | ex. `8080` / `8081` | Port de Nginx sur `HTTP_BIND`, différent pour chaque installation sur le même serveur (1024 à 65535). |
 | `CRONTAB` | `crontab` / `crontab.demo` | Tâches planifiées du conteneur `cron` (`docker/prod/`). |
 | `APP_TAG`, `APP_ENV_FILE` | — | Fixées par `bin/ops/deploy.sh` (version déployée, fichier d'environnement). |
 
@@ -79,6 +80,7 @@ GOOGLE_WEBHOOK_CHANNEL_TOKEN=<32+ caractères aléatoires>
 DEMO_MODE=0
 EXTERNAL_SIMULATION=0
 PROSPECTION_SIMULATION=1
+HTTP_BIND=127.0.0.1
 HTTP_PORT=8080
 CRONTAB=crontab
 ```

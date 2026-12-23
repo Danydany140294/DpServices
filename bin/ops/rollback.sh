@@ -14,6 +14,7 @@ TAG="${3:-$(cat "./backups/$PROJECT/previous-tag" 2>/dev/null || true)}"
 [ -n "$TAG" ] || { echo "Aucune version précédente connue : indiquez le tag."; exit 1; }
 docker image inspect "dpservices:$TAG" > /dev/null || { echo "Image dpservices:$TAG introuvable."; exit 1; }
 
+sh bin/ops/check-env.sh "$ENVFILE"
 export APP_TAG="$TAG" APP_ENV_FILE="$ENVFILE"
 docker compose -f compose.prod.yaml --env-file "$ENVFILE" -p "$PROJECT" up -d --remove-orphans
 echo "Version $TAG remise en service."

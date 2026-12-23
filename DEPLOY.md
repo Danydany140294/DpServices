@@ -47,12 +47,14 @@ Ce document ne suppose rien qui n'ait été fourni. À compléter avant la mise 
    - Si des vraies données existent déjà quelque part, les reprendre à part. Ne jamais recopier la base de démo.
 3. Dans `.env.prod.local`, mettre explicitement `EXTERNAL_SIMULATION=0` et `DEMO_MODE=0`. Par défaut, la simulation est active et rien ne part.
 4. Lancer le contrôle de sauvegarde, section 6 bis : `bin/ops/check-restore.sh`.
-5. Une fois connecté en admin, créer la prestation **« Ménage Standard  T1/T2 »** (avec **deux espaces** avant T1/T2, nom exact attendu par `GoogleSyncService::DEFAULT_SERVICE_NAME`).
-   - Sans elle, la synchronisation Google échoue toutes les 15 minutes sur une base neuve (vu au point D23).
+5. Une fois connecté en admin, créer au moins une prestation, puis la choisir dans **Paramètres → Prestation par défaut des missions Google** (session 4, point B5).
+   - Sans elle, la synchronisation ne s'arrête plus : les nouveaux événements Google restent « non rattachés » avec un message qui renvoie vers Paramètres, et un avertissement s'affiche sur le tableau de bord.
+   - Installer aussi la grille tarifaire (sinon aucun devis possible) : `docker compose … exec php php bin/console app:tarifs:install`. Ne fait rien si des tarifs existent.
 6. `TRUSTED_PROXIES=private_ranges`, réglage vérifié au point D23.
    - Le proxy de l'hôte parle à Nginx, qui parle à PHP par le réseau Docker interne. PHP voit donc une adresse privée.
-   - Avec ce réglage, HSTS et le cookie « secure » s'activent derrière le proxy HTTPS. Nginx n'écoute que sur 127.0.0.1, donc personne d'autre ne peut se faire passer pour le proxy.
-7. Tant que `GOOGLE_WEBHOOK_URL` n'est pas rempli, `app:google-watch` (chaque nuit) s'arrête en erreur. Remplir l'adresse, ou commenter la ligne dans `docker/prod/crontab`.
+   - Avec ce réglage, HSTS et le cookie « secure » s'activent derrière le proxy HTTPS. **Sans lui, la connexion est refusée** (jeton CSRF invalide : la page se croit en http).
+   - Nginx écoute sur `HTTP_BIND` : 127.0.0.1, ou l'adresse du pont Docker si le proxy HTTPS est lui-même un conteneur. Jamais 0.0.0.0 (refusé par `bin/ops/check-env.sh`). Sur le pont Docker, seuls l'hôte et ses conteneurs peuvent joindre Nginx.
+7. Tant que `GOOGLE_WEBHOOK_URL` n'est pas rempli, `app:google-watch` est marquée « non configurée » (pas une erreur, pas d'alerte : session 4, point B6).
 
 ## 1. Prérequis sur le serveur
 

@@ -2,7 +2,8 @@
 #   réel :  docker compose -f compose.prod.yaml --env-file .env.prod.local -p dpservices up -d
 #   démo :  docker compose -f compose.prod.yaml --env-file .env.demo.local -p dpdemo up -d
 # Aucun port de base de données ni de Redis n'est publié ; seul Nginx écoute,
-# sur 127.0.0.1 (le proxy HTTPS de l'hôte relaie vers lui). Voir DEPLOY.md.
+# sur HTTP_BIND (127.0.0.1 par défaut ; adresse du pont Docker si le proxy HTTPS
+# est lui-même dans un conteneur). Jamais 0.0.0.0. Voir DEPLOY.md.
 
 x-app: &app
   image: ${APP_IMAGE:-dpservices}:${APP_TAG:?Indiquer APP_TAG (commit déployé)}
@@ -46,7 +47,9 @@ services:
     image: ${APP_IMAGE:-dpservices}-web:${APP_TAG}
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+      # Session 4, point B9 : adresse et port réglables (HTTP_BIND, HTTP_PORT), 127.0.0.1 par défaut.
+      # bin/ops/check-env.sh refuse 0.0.0.0 : passer par deploy.sh ou rollback.sh, qui le lancent.
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:80"
     volumes:
       - uploads:/var/www/html/public/uploads:ro
     depends_on: [php]
