@@ -20,7 +20,7 @@ final class BrevoSmsSender implements SmsSenderInterface
     ) {
     }
 
-    public function send(string $phone, string $message): void
+    public function send(string $phone, string $message, bool $marketing = false): void
     {
         if ('' === $this->brevoApiKey) {
             throw new \RuntimeException('BREVO_API_KEY absente : SMS non envoyé.');
@@ -37,6 +37,8 @@ final class BrevoSmsSender implements SmsSenderInterface
                 'sender' => $this->senderName,
                 'recipient' => $phone,
                 'content' => $message,
+                // Session 4, point A4 : « marketing » pour la prospection (STOP, horaires), « transactional » pour les missions.
+                'type' => $marketing ? 'marketing' : 'transactional',
             ],
         ]);
 

@@ -14,10 +14,19 @@ use App\Tests\Support\AppWebTestCase;
 /** Point E26 : une panne externe ne plante pas, n'est pas « envoyée », et se voit. */
 final class ExternalFailureVisibleTest extends AppWebTestCase
 {
+    use \Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+    /** Session 4, point A4 : les SMS de prospection ne partent que de 8 h à 22 h hors dimanche et jours fériés : heure fixée (mardi 10 h) pour que le test ne dépende pas de l'heure réelle. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::mockTime('2026-12-22 10:00:00 Europe/Paris');
+    }
+
     private function failingSms(): void
     {
         static::getContainer()->set(SmsSenderInterface::class, new class implements SmsSenderInterface {
-            public function send(string $phone, string $message): void
+            public function send(string $phone, string $message, bool $marketing = false): void
             {
                 throw new \RuntimeException('Échec de l\'envoi du SMS (HTTP 429).');
             }

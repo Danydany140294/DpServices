@@ -47,6 +47,7 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 | Variable | Rôle |
 |---|---|
 | `BREVO_API_KEY`, `SMS_SENDER_NAME` | Envoi de SMS (Brevo) ; nom d'expéditeur affiché (11 caractères max). |
+| `BREVO_SMS_WEBHOOK_SECRET` | Session 4 : jeton du webhook SMS de Brevo (réponses STOP, désinscriptions → liste d'opposition). Vide = webhook désactivé (404) ; 24 caractères au moins (ex. `openssl rand -hex 32`). Brevo doit l'envoyer dans l'en-tête `X-Webhook-Token` (champ `headers` à la création du webhook). Toujours désactivé en démonstration. |
 | `MISTRAL_API_KEY` | Génération de textes (résumés, propositions de messages). |
 | `MISTRAL_MAX_CALLS_PER_DAY` | Plafond d'appels réels à Mistral par jour (heure de Paris). 50 par défaut, 0 = aucun. |
 | `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, `GOOGLE_CALENDAR_ID` | Accès à l'agenda Google synchronisé. Le jeton se génère avec `app:google-auth`. `GOOGLE_CALENDAR_REDIRECT_URI` doit être déclarée dans la console Google. |

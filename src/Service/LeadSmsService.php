@@ -24,6 +24,7 @@ class LeadSmsService
             throw new \RuntimeException('Ce prospect n\'a pas de numéro de téléphone.');
         }
 
-        $this->smsSender->send(PhoneNumberNormalizer::normalize($lead->getPhone()), $message);
+        // Prospection : SMS « marketing » (session 4, point A4).
+        $this->smsSender->send(PhoneNumberNormalizer::normalize($lead->getPhone()), $message, true);
     }
 }

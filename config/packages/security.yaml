@@ -42,6 +42,8 @@ security:
         - { path: ^/mot-de-passe/, roles: PUBLIC_ACCESS }
         # Webhook Google (décision 6) : public, protégé par jeton et identifiant de canal.
         - { path: ^/webhook/google-calendar$, roles: PUBLIC_ACCESS }
+        # Session 4, point A4 : webhook SMS Brevo (STOP), protégé par jeton.
+        - { path: ^/webhook/brevo/sms$, roles: PUBLIC_ACCESS }
         # Désinscription de la prospection (décision 5) : public, protégé par signature.
         - { path: ^/stop/, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }

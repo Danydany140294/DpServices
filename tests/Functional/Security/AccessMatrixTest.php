@@ -40,6 +40,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_login' => ['GET', self::ALL],
             'app_home' => ['GET', self::ALL],
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
+            'app_brevo_sms_webhook' => ['POST', self::ALL], // session 4, point A4 : protégé par jeton (404 si non configuré), voir SmsStopTest
             'app_logout' => ['POST', self::ALL], // sans jeton : refusé, voir LogoutTest
             'app_activation' => ['GET', self::ALL], // jeton inconnu → 404, voir AccountActivationTest
             // Partie 2 b : connecté → renvoyé vers son tableau de bord ; jeton inconnu → 404 (PasswordResetTest).

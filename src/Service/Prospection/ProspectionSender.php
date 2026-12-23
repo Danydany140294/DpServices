@@ -43,6 +43,7 @@ class ProspectionSender
         private readonly int $maxSmsPerDay,
         #[Autowire('%env(bool:PROSPECTION_SIMULATION)%')]
         private readonly bool $simulation,
+        private readonly \App\Service\Sms\MarketingSmsHours $smsHours,
     ) {
     }
 
@@ -99,7 +100,8 @@ class ProspectionSender
             return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
         }
 
-        $fullMessage = trim($message).' DP Services. STOP : '.$this->unsubscribeUrl($send);
+        // Session 4, point A4 : mention STOP attendue par Brevo ([STOP_CODE] remplacé par le numéro court) + lien de désinscription conservé.
+        $fullMessage = trim($message).' DP Services. STOP au [STOP_CODE] ou : '.$this->unsubscribeUrl($send);
 
         if ($this->isSimulation()) {
             return $this->finish($send, ProspectionSend::STATUS_SIMULATED, 'Mode simulation : rien n\'est parti');
@@ -136,6 +138,9 @@ class ProspectionSender
         }
         if (ProspectionSend::CHANNEL_SMS === $channel && !$lead->getPhone()) {
             return 'Aucun numéro de téléphone';
+        }
+        if (ProspectionSend::CHANNEL_SMS === $channel && null !== ($hours = $this->smsHours->blockReason())) {
+            return $hours;
         }
         if (null !== $body && '' === trim($body)) {
             return 'Message vide';

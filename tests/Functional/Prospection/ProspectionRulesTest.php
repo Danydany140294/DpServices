@@ -18,6 +18,15 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class ProspectionRulesTest extends AppWebTestCase
 {
+    use \Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+    /** Session 4, point A4 : les SMS de prospection ne partent que de 8 h à 22 h hors dimanche et jours fériés : heure fixée (mardi 10 h) pour que le test ne dépende pas de l'heure réelle. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::mockTime('2026-12-22 10:00:00 Europe/Paris');
+    }
+
     private function sender(): ProspectionSender
     {
         return static::getContainer()->get(ProspectionSender::class);
@@ -25,7 +34,7 @@ final class ProspectionRulesTest extends AppWebTestCase
 
     private function sends(string $status): array
     {
-        return $this->em->getRepository(ProspectionSend::class)->findBy(['status' => $status]);
+        return $this->em->getRepository(ProspectionSend::class)->findBy(['status' => $status], ['id' => 'ASC']); // ordre fixé (session 4)
     }
 
     public function testIndividualOrUnknownTypeIsBlocked(): void
@@ -58,7 +67,8 @@ final class ProspectionRulesTest extends AppWebTestCase
     {
         $send = $this->sender()->sendSms($this->createLead(), 'Bonjour, ménage pro ?');
         self::assertSame(ProspectionSend::STATUS_SENT, $send->getStatus());
-        self::assertStringContainsString('STOP : http://localhost/stop/'.$send->getId().'/', $this->sms()->getSent()[0]['message']);
+        // Session 4, point A4 : mention STOP de Brevo puis lien de désinscription.
+        self::assertStringContainsString('STOP au [STOP_CODE] ou : http://localhost/stop/'.$send->getId().'/', $this->sms()->getSent()[0]['message']);
     }
 
     public function testDailyCapsAreEnforced(): void
@@ -181,6 +191,7 @@ final class ProspectionRulesTest extends AppWebTestCase
             new \App\Service\AppMode(false, false),
             new \Psr\Log\NullLogger(),
             10, 15, true,
+            static::getContainer()->get(\App\Service\Sms\MarketingSmsHours::class),
         );
         self::assertSame(ProspectionSend::STATUS_SIMULATED, $sender->sendEmail($this->createLead(), 'Objet', 'Message')->getStatus());
         self::assertEmailCount(0);
