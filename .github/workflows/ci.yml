@@ -62,6 +62,9 @@ jobs:
           php bin/console lint:twig templates --env=test
           php bin/console lint:yaml config translations --parse-tags --env=test
 
+      - name: Style du code (PHP-CS-Fixer, sans modifier)
+        run: vendor/bin/php-cs-fixer check --diff --show-progress=none
+
       - name: Analyse statique (PHPStan, progressive)
         run: php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
 
