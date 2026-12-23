@@ -166,6 +166,13 @@ final class AccessMatrixTest extends AppWebTestCase
         self::assertSame([], array_values(array_diff($declared, $actual)), 'Routes de la matrice qui n\'existent plus');
     }
 
+    protected function tearDown(): void
+    {
+        // Photo de problème créée pour la ligne app_incident_photo : jamais laissée sur le disque.
+        @unlink((string) static::getContainer()->getParameter('app.incident_photos_dir').'/matrice.png');
+        parent::tearDown();
+    }
+
     #[DataProvider('routes')]
     public function testRouteAccess(string $route): void
     {
@@ -182,16 +189,6 @@ final class AccessMatrixTest extends AppWebTestCase
         $service = $this->createService();
         $activity = (new LeadActivity())->setType('CALL')->setActivityDate(new \DateTimeImmutable())->setLead($lead);
         $this->em->persist($activity);
-        // Partie 2 f : mission validée de l'agent (signalement) et problème avec photo.
-        $validated = $this->createMission($property, $cleaner, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
-        $photoDir = (string) static::getContainer()->getParameter('app.incident_photos_dir');
-        if (!is_dir($photoDir)) {
-            mkdir($photoDir, 0777, true);
-        }
-        $img = imagecreatetruecolor(2, 2);
-        imagepng($img, $photoDir.'/matrice.png');
-        $incident = (new \App\Entity\Incident())->setMission($validated)->setReporter($cleaner)->setDescription('test')->setPhoto('matrice.png');
-        $this->em->persist($incident);
         // Partie 2 f : mission validée de l'agent (signalement) et problème avec photo.
         $validated = $this->createMission($property, $cleaner, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
         $photoDir = (string) static::getContainer()->getParameter('app.incident_photos_dir');
