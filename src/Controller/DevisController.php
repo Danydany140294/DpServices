@@ -209,7 +209,7 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
 
         return $this->render('devis/liste.html.twig', [
             'lead' => $lead,
-            'devis' => $devisRepo->findBy(['lead' => $lead], ['createdAt' => 'DESC']),
+            'devis' => $devisRepo->findBy(['lead' => $lead], ['createdAt' => 'DESC', 'id' => 'DESC']),
         ]);
     }
 }

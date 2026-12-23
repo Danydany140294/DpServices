@@ -173,7 +173,7 @@
                     </a>
                 </div>
 
-                {% set activities = lead.leadActivities|sort((a, b) => b.activityDate <=> a.activityDate) %}
+                {% set activities = lead.leadActivities|sort((a, b) => b.activityDate <=> a.activityDate ?: b.id <=> a.id) %}
 
                 {% if activities|length == 0 %}
                     <p class="empty-state">Aucune action enregistrée.</p>

@@ -22,7 +22,8 @@ class CleaningServiceController extends AbstractController
     public function index(CleaningServiceRepository $repo): Response
     {
         return $this->render('cleaning_service/index.html.twig', [
-            'services' => $repo->findAll(),
+            // Session 3, point 12 : ordre alphabétique.
+            'services' => $repo->findBy([], ['name' => 'ASC', 'id' => 'ASC']),
         ]);
     }
 

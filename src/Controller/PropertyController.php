@@ -38,7 +38,8 @@ class PropertyController extends AbstractController
     public function index(PropertyRepository $propertyRepository): Response
     {
         return $this->render('property/index.html.twig', [
-            'properties' => $propertyRepository->findAll(),
+            // Session 3, point 12 : ordre alphabétique.
+            'properties' => $propertyRepository->findBy([], ['name' => 'ASC', 'id' => 'ASC']),
         ]);
     }
 

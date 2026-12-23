@@ -23,6 +23,7 @@ class IncidentRepository extends ServiceEntityRepository
             ->join('m.property', 'p')
             ->addOrderBy("CASE WHEN i.status = 'resolved' THEN 1 ELSE 0 END", 'ASC')
             ->addOrderBy('i.createdAt', 'DESC')
+            ->addOrderBy('i.id', 'DESC')
             ->setMaxResults(200);
         if (null !== $status && isset(Incident::STATUSES[$status])) {
             $qb->andWhere('i.status = :s')->setParameter('s', $status);

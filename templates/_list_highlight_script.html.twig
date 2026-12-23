@@ -1,0 +1,7 @@
+{# Session 3, point 12 : amène à l'écran la ligne qu'on vient de créer ou de modifier. #}
+<script>
+    (function () {
+        var row = document.querySelector('.is-highlighted');
+        if (row && row.scrollIntoView) { row.scrollIntoView({block: 'center'}); }
+    })();
+</script>

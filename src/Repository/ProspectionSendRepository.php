@@ -38,6 +38,6 @@ class ProspectionSendRepository extends ServiceEntityRepository
      */
     public function findRecent(int $limit = 100): array
     {
-        return $this->findBy([], ['createdAt' => 'DESC'], $limit);
+        return $this->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], $limit);
     }
 }

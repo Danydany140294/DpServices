@@ -38,6 +38,7 @@ class NotificationRepository extends ServiceEntityRepository
             ->andWhere('n.isRead = false')
             ->setParameter('user', $user)
             ->orderBy('n.createdAt', 'DESC')
+            ->addOrderBy('n.id', 'DESC')
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -54,6 +55,7 @@ class NotificationRepository extends ServiceEntityRepository
             ->where('n.recipient = :user')
             ->setParameter('user', $user)
             ->orderBy('n.createdAt', 'DESC')
+            ->addOrderBy('n.id', 'DESC')
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

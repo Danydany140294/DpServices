@@ -21,6 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class OwnerRequestController extends AbstractController
 {
     use AppUserTrait;
+    use MissionListTrait;
+
     public function __construct(
         private MissionWorkflow $workflow,
     ) {
@@ -51,6 +53,7 @@ class OwnerRequestController extends AbstractController
             $this->workflow->ownerCreated($cleaningRequest, $this->appUser());
 
             $this->addFlash('success', 'Votre demande a été envoyée.');
+            $this->rememberHighlight($request, $cleaningRequest->getId());
             return $this->redirectToRoute('app_owner_requests');
         }
 
@@ -83,6 +86,7 @@ class OwnerRequestController extends AbstractController
 
             $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
             $this->addFlash('success', 'Votre demande a été mise à jour.');
+            $this->rememberHighlight($request, $cleaningRequest->getId());
             return $this->redirectToRoute('app_owner_requests');
         }
 

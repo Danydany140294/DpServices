@@ -15,7 +15,7 @@ class ActivityLogController extends AbstractController
     #[Route('', name: 'app_logs')]
     public function index(ActivityLogRepository $repo): Response
     {
-        $logs = $repo->findBy([], ['createdAt' => 'DESC'], 100);
+        $logs = $repo->findBy([], ['createdAt' => 'DESC', 'id' => 'DESC'], 100);
 
         return $this->render('activity_log/index.html.twig', [
             'logs' => $logs,

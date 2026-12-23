@@ -21,6 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 class CleaningRequestController extends AbstractController
 {
+    use MissionListTrait;
     use AppUserTrait;
     use CsrfGuardTrait;
 
@@ -31,17 +32,22 @@ class CleaningRequestController extends AbstractController
     ) {}
 
     #[Route('', name: 'app_requests')]
-    public function index(CleaningRequestRepository $repo, Request $request, \Knp\Component\Pager\PaginatorInterface $paginator): Response
+    public function index(\App\Repository\MissionListQuery $lists, Request $request, \Knp\Component\Pager\PaginatorInterface $paginator): Response
     {
         $status = $request->query->get('status');
         $date = $request->query->get('date');
         $overdue = $request->query->getBoolean('overdue');
-        $unassigned = $request->query->getBoolean('unassigned');
-        $query = $repo->findWithFiltersQuery($status, $date, $overdue, $unassigned, $request->query->getBoolean('pastPending'), $request->query->getBoolean('inactiveOwner'));
-        $requests = $paginator->paginate($query, $request->query->getInt('page', 1), 10);
+        // Session 3, point 12 : tri en base (aujourd'hui, à venir, passées), onglets, mise en évidence.
+        $filters = [
+            'status' => is_string($status) ? $status : null,
+            'date' => is_string($date) ? $date : null,
+            'overdue' => $overdue,
+            'unassigned' => $request->query->getBoolean('unassigned'),
+            'pastPending' => $request->query->getBoolean('pastPending'),
+            'inactiveOwner' => $request->query->getBoolean('inactiveOwner'),
+        ];
 
-        return $this->render('cleaning_request/index.html.twig', [
-            'requests' => $requests,
+        return $this->render('cleaning_request/index.html.twig', $this->missionList($request, $lists, $paginator, $filters) + [
             'currentStatus' => $status,
             'currentDate' => $date,
             'overdue' => $overdue,
@@ -162,6 +168,7 @@ class CleaningRequestController extends AbstractController
             $this->workflow->adminCreated($cleaningRequest, $this->appUser());
 
             $this->addFlash('success', 'Demande créée. Validez-la pour prévenir l\'agent et le propriétaire.');
+            $this->rememberHighlight($request, $cleaningRequest->getId());
             if ($warning = $overlaps->warningFor($cleaningRequest)) {
                 $this->addFlash('warning', $warning);
             }
@@ -206,6 +213,7 @@ class CleaningRequestController extends AbstractController
             if ($warning = $overlaps->warningFor($cleaningRequest)) {
                 $this->addFlash('warning', $warning);
             }
+            $this->rememberHighlight($request, $cleaningRequest->getId());
 
             return $this->redirectToRoute('app_requests');
         }

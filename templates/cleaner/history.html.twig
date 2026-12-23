@@ -15,7 +15,7 @@
         </div>
     {% else %}
         {% for mission in missions %}
-            <div class="mission-card mission-card--done">
+            <div class="mission-card mission-card--done" data-mission-id="{{ mission.id }}">
                 <div class="mission-date">{{ mission.scheduledDate|date('d/m/Y') }}</div>
                 <div class="mission-property">
                     <span class="property-dot" style="background:{{ mission.property.color }};"></span>

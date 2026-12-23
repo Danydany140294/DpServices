@@ -138,74 +138,13 @@ class CleaningRequestRepository extends ServiceEntityRepository
             ->andWhere('r.status = :completed')
             ->setParameter('user', $user)
             ->setParameter('completed', 'COMPLETED')
+            // Session 3, point 12 : la plus récente d'abord, ordre stable.
             ->orderBy('r.scheduledDate', 'DESC')
+            ->addOrderBy('r.scheduledTime', 'DESC')
+            ->addOrderBy('r.id', 'DESC')
             ->getQuery()
             ->getResult();
     }
 
-    public function findWithFilters(?string $status, ?string $date): array
-{
-    $qb = $this->createQueryBuilder('r')
-        ->orderBy('r.scheduledDate', 'ASC');
-
-    if ($status) {
-        $qb->andWhere('r.status = :status')
-           ->setParameter('status', $status);
-    }
-
-    // Date au format AAAA-MM-JJ seulement (une valeur invalide faisait une erreur 500).
-    $day = $date ? \DateTime::createFromFormat('!Y-m-d', $date) : false;
-    if ($day) {
-        $qb->andWhere('r.scheduledDate = :date')
-           ->setParameter('date', $day);
-    }
-
-    return $qb->getQuery()->getResult();
-}
-
-public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false, bool $pastPending = false, bool $inactiveOwner = false): \Doctrine\ORM\Query
-{
-    $qb = $this->createQueryBuilder('r')
-        ->orderBy('r.scheduledDate', 'ASC');
-
-    // Session 3, point 10 : missions à venir d'un propriétaire désactivé.
-    if ($inactiveOwner) {
-        $qb->join('r.property', 'ip')->join('ip.owner', 'io')
-            ->andWhere('io.active = false')
-            ->andWhere('r.scheduledDate >= :ioDay')->setParameter('ioDay', new \DateTime('today'))
-            ->andWhere('r.status IN (:ioActive)')->setParameter('ioActive', self::ACTIVE_STATUSES);
-    }
-
-    // Session 3, point 4 : demandes en attente dont la date est passée.
-    if ($pastPending) {
-        $status = CleaningRequest::STATUS_PENDING;
-        $qb->andWhere('r.scheduledDate < :pastDay')->setParameter('pastDay', new \DateTime('today'));
-    }
-
-    // Missions validées à venir sans agent.
-    if ($unassigned) {
-        $status = CleaningRequest::STATUS_VALIDATED;
-        $qb->andWhere('r.assignedCleaner IS NULL')->andWhere('r.scheduledDate >= :fromDay')->setParameter('fromDay', new \DateTime('today'));
-    }
-
-    // Missions oubliées : validées, jour passé, jamais terminées.
-    if ($overdue) {
-        $status = CleaningRequest::STATUS_VALIDATED;
-        $qb->andWhere('r.scheduledDate < :today')->setParameter('today', new \DateTime('today'));
-    }
-
-    if ($status) {
-        $qb->andWhere('r.status = :status')
-           ->setParameter('status', $status);
-    }
-
-    // Date au format AAAA-MM-JJ seulement (une valeur invalide faisait une erreur 500).
-    $day = $date ? \DateTime::createFromFormat('!Y-m-d', $date) : false;
-    if ($day) {
-        $qb->andWhere('r.scheduledDate = :date')
-           ->setParameter('date', $day);
-    }
-
-    return $qb->getQuery();
-}
+    // Session 3, point 12 : findWithFilters() et findWithFiltersQuery() remplacés par MissionListQuery.
 }

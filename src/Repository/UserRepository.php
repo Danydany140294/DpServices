@@ -72,7 +72,8 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
    public function findByRole(string $role): array
 {
     $conn = $this->getEntityManager()->getConnection();
-    $sql = 'SELECT id FROM "user" WHERE roles::text LIKE :role ORDER BY lastname ASC';
+    // Session 3, point 12 : ordre alphabétique (nom, prénom), stable.
+    $sql = 'SELECT id FROM "user" WHERE roles::text LIKE :role ORDER BY lower(lastname) ASC, lower(firstname) ASC, id ASC';
     $ids = $conn->executeQuery($sql, ['role' => '%' . $role . '%'])->fetchAllAssociative();
 
     $result = [];

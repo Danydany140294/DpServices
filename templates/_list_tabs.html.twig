@@ -1,0 +1,9 @@
+{# Session 3, point 12 : onglets d'une liste de demandes, avec leur nombre. Les filtres sont gardés, la page repart à 1. #}
+<nav class="list-tabs" aria-label="Onglets de la liste">
+    {% for key, label in tabs %}
+        <a href="{{ path(route, params|merge({tab: key, page: null})) }}" class="list-tabs__tab{{ key == current ? ' list-tabs__tab--active' : '' }}"{% if key == current %} aria-current="page"{% endif %}>
+            <span class="list-tabs__label">{{ label }}</span>
+            <span class="list-tabs__count">{{ counts[key] ?? 0 }}</span>
+        </a>
+    {% endfor %}
+</nav>

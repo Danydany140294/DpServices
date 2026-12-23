@@ -3336,3 +3336,12 @@ textarea{
 /* Session 3, point 9 : message remplaçant « Annuler » à moins de 24 h. */
 .owner-cancel-late { margin: 8px 0 0; font-size: 0.85rem; color: var(--text); }
 .owner-cancel-late a { color: var(--gold, #d4af37); font-weight: 600; overflow-wrap: anywhere; }
+
+/* Session 3, point 12 : onglets des listes de demandes et ligne mise en évidence. */
+.list-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 1rem; }
+.list-tabs__tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: var(--text); text-decoration: none; font-size: 0.85rem; font-weight: 600; background: var(--card-alt, rgba(255,255,255,0.05)); }
+.list-tabs__tab:hover { border-color: var(--gold, #d4af37); }
+.list-tabs__tab--active { background: var(--gold, #d4af37); border-color: var(--gold, #d4af37); color: #1f2937; }
+.list-tabs__count { min-width: 1.6em; padding: 0 6px; border-radius: 999px; text-align: center; font-size: 0.75rem; background: rgba(0, 0, 0, 0.25); color: inherit; }
+.list-tabs__tab--active .list-tabs__count { background: rgba(255, 255, 255, 0.55); color: #1f2937; }
+.is-highlighted, tr.is-highlighted > td { outline: 2px solid var(--gold, #d4af37); outline-offset: -2px; background: rgba(212, 175, 55, 0.14) !important; }

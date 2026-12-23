@@ -15,8 +15,10 @@
     {% if app.request.query.getBoolean('pastPending') %}
         <div class="alert alert--warning">Demandes jamais validées dont la date est passée : validez-les, déplacez-les ou annulez-les. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
     {% endif %}
+    {% include '_list_tabs.html.twig' with {tabs: tabs, counts: counts, current: tab, route: 'app_requests', params: listParams} only %}
     <div class="filters">
         <form method="get" class="filters__form">
+            <input type="hidden" name="tab" value="{{ tab }}">
             <select name="status">
                 <option value="">Tous les statuts</option>
                 {% for code, label in mission_status_labels() %}
@@ -57,7 +59,7 @@
             </thead>
             <tbody>
                 {% for req in requests %}
-                <tr>
+                <tr data-mission-id="{{ req.id }}" id="mission-{{ req.id }}"{% if req.id == highlight %} class="is-highlighted"{% endif %}>
                     <td data-label="Logement">
                         <div class="user-cell">
                             <span class="property-dot property-dot--square" style="background:{{ req.property.color }};"></span>
@@ -122,5 +124,6 @@
     <div class="u-mt-1">
         {{ knp_pagination_render(requests) }}
     </div>
+    {% include '_list_highlight_script.html.twig' %}
 
 {% endblock %}
