@@ -94,7 +94,7 @@
                                 </form>
                             {% endif %}
                             {% if mission_can('reject_completion', req) %}
-                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" onsubmit="var r = prompt('Motif (transmis à l\'agent) :'); if (r === null) return false; this.reason.value = r; return true;">
+                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" data-confirm="Renvoyer la mission {{ req.property.name }} à l'agent ? Elle repasse en « Validée » et l'agent est prévenu." data-confirm-title="Renvoyer à l'agent" data-confirm-ok="Renvoyer" data-confirm-reason="Motif (transmis à l'agent, facultatif)">
                                     <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
                                     <input type="hidden" name="reason" value="">
                                     <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-rotate-left"></i> Renvoyer à l'agent</button>

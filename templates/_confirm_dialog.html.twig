@@ -14,7 +14,7 @@
     Sans JavaScript, le formulaire part directement : le serveur reste le seul juge.
 #}
 <dialog id="site-confirm" class="site-dialog" aria-labelledby="site-confirm-title">
-    <form method="dialog" class="site-dialog__box">
+    <div class="site-dialog__box">
         <h2 id="site-confirm-title" class="site-dialog__title">Confirmer</h2>
         <p id="site-confirm-text" class="site-dialog__text"></p>
         <div id="site-confirm-reason-row" class="site-dialog__reason" hidden>
@@ -23,10 +23,10 @@
             <p id="site-confirm-reason-error" class="site-dialog__error" hidden>Indiquez un motif.</p>
         </div>
         <div class="site-dialog__actions">
-            <button type="submit" value="cancel" class="btn btn--secondary">Retour</button>
-            <button type="submit" value="ok" id="site-confirm-ok" class="btn btn--primary">Confirmer</button>
+            <button type="button" id="site-confirm-back" class="btn btn--secondary">Retour</button>
+            <button type="button" id="site-confirm-ok" class="btn btn--primary">Confirmer</button>
         </div>
-    </form>
+    </div>
 </dialog>
 <script>
     (function () {
@@ -55,23 +55,25 @@
             reasonError.hidden = true;
             reason.value = '';
             reasonLabel.textContent = form.dataset.confirmReason || 'Motif';
-            dialog.returnValue = '';
             dialog.showModal();
             (asksReason ? reason : ok).focus();
         }, true);
 
-        ok.addEventListener('click', function (event) {
-            if (pending && pending.form.hasAttribute('data-confirm-reason-required') && reason.value.trim() === '') {
-                event.preventDefault();
+        // Retour, Échap : on ferme sans rien envoyer.
+        document.getElementById('site-confirm-back').addEventListener('click', function () { pending = null; dialog.close(); });
+        dialog.addEventListener('cancel', function () { pending = null; });
+
+        // Confirmer : on envoie directement (sans dépendre de l'événement « close »).
+        ok.addEventListener('click', function () {
+            var job = pending;
+            if (!job) { dialog.close(); return; }
+            if (job.form.hasAttribute('data-confirm-reason-required') && reason.value.trim() === '') {
                 reasonError.hidden = false;
                 reason.focus();
+                return;
             }
-        });
-
-        dialog.addEventListener('close', function () {
-            var job = pending;
             pending = null;
-            if (!job || dialog.returnValue !== 'ok') { return; }
+            dialog.close();
             if (job.form.hasAttribute('data-confirm-reason') && job.form.elements.reason) {
                 job.form.elements.reason.value = reason.value.trim();
             }
