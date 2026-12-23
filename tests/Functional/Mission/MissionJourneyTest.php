@@ -207,7 +207,7 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertSame(302, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->statusOf($m), 'Refusé avant le jour prévu');
         // Le jour prévu arrive (on avance la date de la mission plutôt que l'horloge).
-        $this->em->getConnection()->executeStatement('UPDATE cleaning_request SET scheduled_date = ? WHERE id = ?', [(new DateTime('today'))->format('Y-m-d'), $m->getId()]);
+        $this->em->getConnection()->executeStatement('UPDATE cleaning_request SET scheduled_date = ? WHERE id = ?', [(new \DateTime('today'))->format('Y-m-d'), $m->getId()]);
         $this->em->clear();
 
         // Agent termine.
