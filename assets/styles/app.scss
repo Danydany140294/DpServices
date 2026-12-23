@@ -3338,3 +3338,9 @@ textarea{
 .log-changes__new { font-weight: 600; }
 /* Historique et problèmes en cartes sur téléphone : le texte long revient à la ligne. */
 @media (max-width: 768px) { .users-table td[data-label="Détail"], .users-table td[data-label="Problème"], .users-table td[data-label="Mission"], .users-table td[data-label="Objet"] { white-space: normal; overflow-wrap: anywhere; } }
+
+/* Session 3, point 1 : adresse et lien Itinéraire sur chaque mission de l'agent. */
+.mission-row__address { margin-top: 0.3rem; font-size: 0.82rem; color: var(--text-secondary, #cbd5e1); overflow-wrap: anywhere; }
+.mission-row__address i { color: var(--gold, #d4af37); }
+.mission-row__address--missing { color: #fcd34d; }
+.mission-row__itinerary { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.4rem; font-weight: 600; color: var(--gold, #d4af37); white-space: nowrap; }

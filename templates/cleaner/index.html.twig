@@ -82,6 +82,7 @@
                     <div class="mission-row__main">
                         <div class="mission-row__property">{{ mission.property.name }}</div>
                         <div class="mission-row__service">{{ mission.service.name }}</div>
+                        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
                         <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>
                     </div>
                     <div class="mission-row__side">
@@ -116,6 +117,7 @@
                         {% if mission.comment %}
                             <div class="mission-row__comment">💬 {{ mission.comment }}</div>
                         {% endif %}
+                        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
                         {% include 'property/_access.html.twig' with {property: mission.property} only %}
                         {% if mission.status in ['VALIDATED', 'AWAITING_VALIDATION', 'COMPLETED'] %}
                             <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>

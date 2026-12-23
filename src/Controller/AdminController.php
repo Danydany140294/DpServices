@@ -283,6 +283,7 @@ class AdminController extends AbstractController
             'missionsSansAgent' => $requestRepo->countUpcomingWithoutAgent($today),
             'tachesEnEchec' => $taskMonitor->countFailing(),
             'problemesOuverts' => $incidentRepo->countUnresolved(),
+            'logementsSansAdresse' => $propertyRepo->countWithoutAddress(),
 
             // -- Mini calendrier hebdomadaire --
             'jours' => $jours,

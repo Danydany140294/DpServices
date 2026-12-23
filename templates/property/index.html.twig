@@ -42,6 +42,9 @@
                             <span class="color-swatch" style="background:{{ property.color }};"></span>
                             {{ property.name }}
                         </div>
+                        {% if not property.address %}
+                            <span class="status-badge status-badge--sm status-badge--warning"><i class="fa-solid fa-location-dot"></i> Adresse manquante</span>
+                        {% endif %}
                     </td>
                     <td data-label="Ville">{{ property.city }}</td>
                     <td data-label="Propriétaire">{{ property.owner.firstname }} {{ property.owner.lastname }}</td>

@@ -29,6 +29,14 @@ class PropertyType extends AbstractType
                 'label' => 'Ville',
                 'constraints' => [new NotBlank()],
             ])
+            // Session 3, point 1 : adresse complète, montrée à l'agent avec le lien Itinéraire.
+            ->add('address', TextType::class, [
+                'label' => 'Adresse',
+                'required' => false,
+                'help' => 'Numéro, rue, code postal et ville : l\'agent la voit avec le lien Itinéraire.',
+                'attr' => ['maxlength' => 255, 'autocomplete' => 'off', 'placeholder' => '12 rue des Lilas, 34000 Montpellier'],
+                'constraints' => [new Length(max: 255)],
+            ])
             ->add('color', ChoiceType::class, [
                 'label' => 'Couleur',
                 'expanded' => true,

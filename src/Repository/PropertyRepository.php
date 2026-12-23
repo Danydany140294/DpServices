@@ -16,6 +16,15 @@ class PropertyRepository extends ServiceEntityRepository
         parent::__construct($registry, Property::class);
     }
 
+    /** Session 3, point 1 : logements dont l'agent ne verrait pas l'adresse. */
+    public function countWithoutAddress(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where("p.address IS NULL OR TRIM(p.address) = ''")
+            ->getQuery()->getSingleScalarResult();
+    }
+
     //    /**
     //     * @return Property[] Returns an array of Property objects
     //     */

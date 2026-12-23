@@ -1,0 +1,11 @@
+{# Session 3, point 1 : adresse du logement et lien Itinéraire, sur chaque mission de l'agent. #}
+{% if property.address %}
+    <div class="mission-row__address">
+        <i class="fa-solid fa-location-dot"></i> {{ property.address }}
+        <a href="https://www.google.com/maps/search/?api=1&query={{ property.address|url_encode }}" target="_blank" rel="noopener" class="mission-row__itinerary">
+            <i class="fa-solid fa-location-arrow"></i> Itinéraire
+        </a>
+    </div>
+{% else %}
+    <div class="mission-row__address mission-row__address--missing"><i class="fa-solid fa-location-dot"></i> Adresse non renseignée : demandez-la à l'administrateur</div>
+{% endif %}
