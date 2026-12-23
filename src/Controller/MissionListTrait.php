@@ -52,7 +52,7 @@ trait MissionListTrait
             'sortFieldParameterName' => '_no_sort',
             'sortDirectionParameterName' => '_no_direction',
         ]);
-        $params = array_filter(array_intersect_key($request->query->all(), array_flip(MissionListQuery::KEPT_PARAMS)), fn ($v) => null !== $v && '' !== $v);
+        $params = array_filter(array_intersect_key($request->query->all(), array_flip(MissionListQuery::KEPT_PARAMS)), fn ($v) => '' !== $v);
         $params['tab'] = $tab;
 
         return [
