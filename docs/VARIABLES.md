@@ -48,6 +48,7 @@ Obligatoire = l'application ne démarre pas ou une fonction est inutilisable san
 |---|---|
 | `BREVO_API_KEY`, `SMS_SENDER_NAME` | Envoi de SMS (Brevo) ; nom d'expéditeur affiché (11 caractères max). |
 | `MISTRAL_API_KEY` | Génération de textes (résumés, propositions de messages). |
+| `MISTRAL_MAX_CALLS_PER_DAY` | Plafond d'appels réels à Mistral par jour (heure de Paris). 50 par défaut, 0 = aucun. |
 | `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET`, `GOOGLE_CALENDAR_REDIRECT_URI`, `GOOGLE_CALENDAR_REFRESH_TOKEN`, `GOOGLE_CALENDAR_ID` | Accès à l'agenda Google synchronisé. Le jeton se génère avec `app:google-auth`. `GOOGLE_CALENDAR_REDIRECT_URI` doit être déclarée dans la console Google. |
 | `GOOGLE_WEBHOOK_URL` | Adresse **https** publique du webhook, ex. `https://dpservicessud.fr/webhook/google-calendar` (décision 6). Vide = pas de webhook, seul le cron des 15 minutes synchronise. |
 | `GOOGLE_WEBHOOK_CHANNEL_TOKEN` | Jeton partagé avec Google (32 caractères aléatoires ou plus), vérifié à chaque notification. |

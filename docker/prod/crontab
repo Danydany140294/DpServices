@@ -8,3 +8,5 @@
 # Prospection : désactivée par défaut. À décommenter seulement si voulu ;
 # les plafonds et règles de la décision 5 s'appliquent aussi ici.
 # 0  9    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:monthly-follow-up --no-interaction
+# Photos de problèmes orphelines (session 3, point 32) : à lancer à la main d'abord, sans --force (simulation).
+# 30 4    *    *    0     . /run/cron.env && php /var/www/html/bin/console app:incident-photos:purge-orphans --force --no-interaction

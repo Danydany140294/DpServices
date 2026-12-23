@@ -23,7 +23,11 @@ Ce document ne suppose rien qui n'ait été fourni. À compléter avant la mise 
 - DNS de `dpservicessud.fr` et `demo.dpservicessud.fr` ;
 - emplacement des sauvegardes hors serveur (autre machine, stockage objet) et leur durée de conservation ;
 - fournisseur d'e-mails retenu (`MAILER_DSN`) et domaine expéditeur vérifié (SPF, DKIM) ;
-- emplacement actuel de la base réelle si elle existe déjà ailleurs (migration des données).
+- emplacement actuel de la base réelle si elle existe déjà ailleurs (migration des données) ;
+- versions de Docker et de Docker Compose installées sur le serveur ;
+- place disque disponible pour les photos de problèmes (`var/uploads/incidents`, à inclure dans les sauvegardes) ;
+- plafond quotidien d'appels Mistral voulu pour le site réel (`MISTRAL_MAX_CALLS_PER_DAY`, 50 par défaut) ;
+- clé `ACCESS_CODES_KEY` du site réel : à générer sur le serveur et à sauvegarder hors serveur (section 6 ter).
 
 ## 0. AVANT toute saisie d'un vrai client (obligatoire)
 
@@ -113,7 +117,10 @@ Le conteneur `cron` exécute `docker/prod/crontab` (réel) ou `docker/prod/cront
 | `app:notify-pending-missions` | chaque soir | réel |
 | `app:sync-log-purge` | chaque semaine | réel |
 | `app:monthly-follow-up` | **désactivée** (à décommenter si voulu) | réel |
+| `app:incident-photos:purge-orphans` | **à la main** (ligne commentée dans la crontab) | réel |
 | `app:demo:reset` | toutes les 6 h | démo |
+
+Photos de problèmes orphelines (session 3, point 32) : `php bin/console app:incident-photos:purge-orphans` affiche seulement ce qui serait supprimé. Ajouter `--force` pour supprimer. Seuls les fichiers de plus de 24 h (`--min-age-hours`), au format des noms créés par le site et liés à aucun problème sont concernés.
 
 ## 5. Sauvegardes
 
@@ -202,6 +209,8 @@ Branche `nouveautes-backend` (partie 2), **6 de plus**, soit 11 en tout par rapp
 - `Version20261222234107` (historique : objet, avant / après).
 
 Avant la première mise en ligne de la partie 2 : régler `ACCESS_CODES_KEY` (section 6 ter).
+
+Session 3 (même branche) : **aucune nouvelle migration**, toujours 11 par rapport à `main`. Nouvelle variable : `MISTRAL_MAX_CALLS_PER_DAY` (plafond d'appels réels à Mistral par jour, heure de Paris ; 50 si absente ; 0 = aucun appel), décrite dans `docs/VARIABLES.md`.
 
 Le compte-rendu de la session 1 en annonçait 5 alors qu'il y en avait 4 à ce moment-là. La session 2 en ajoute une, d'où 5. Liste à jour : `git diff main --name-only -- migrations`.
 
