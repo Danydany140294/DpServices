@@ -16,10 +16,20 @@ final class OutputEscapingTest extends AppWebTestCase
         $this->login($this->createUser('ROLE_ADMIN'));
         $crawler = $this->client->request('GET', '/admin/users');
         self::assertResponseIsSuccessful();
-        // Valeur de l'attribut telle que le navigateur la décode avant d'exécuter le JS.
-        $onsubmit = (string) $crawler->filter('form[action$="/delete"]')->first()->attr('onsubmit');
-        self::assertStringNotContainsString("O'Brien", $onsubmit);
-        self::assertStringContainsString('O\u0027Brien', $onsubmit);
+        // Session 3, point 35 : plus de JavaScript en ligne. Le nom est un simple
+        // texte dans data-confirm, affiché par la fenêtre du site avec textContent.
+        $form = $crawler->filter('form[action$="/delete"]')->first();
+        self::assertNull($form->attr('onsubmit'));
+        self::assertStringContainsString(self::PAYLOAD, (string) $form->attr('data-confirm'));
+        self::assertDialogShowsTextOnly();
+    }
+
+    private static function assertDialogShowsTextOnly(): void
+    {
+        $js = (string) file_get_contents(__DIR__.'/../../../templates/_confirm_dialog.html.twig');
+        self::assertStringContainsString('text.textContent = form.dataset.confirm', $js);
+        self::assertStringNotContainsString('innerHTML', $js);
+        self::assertStringNotContainsString('eval(', $js);
     }
 
     public function testLeadEmailIsJsEscapedInDevisPreview(): void
@@ -29,9 +39,10 @@ final class OutputEscapingTest extends AppWebTestCase
         $this->login($this->createUser('ROLE_ADMIN'));
         $crawler = $this->client->request('GET', '/acquisition/devis/apercu/'.$devis->getId());
         self::assertResponseIsSuccessful();
-        $onsubmit = (string) $crawler->filter('form[action*="/envoyer/"]')->attr('onsubmit');
-        self::assertStringNotContainsString("x');alert(1)", $onsubmit);
-        self::assertStringContainsString('x\u0027', $onsubmit);
+        $form = $crawler->filter('form[action*="/envoyer/"]');
+        self::assertNull($form->attr('onsubmit'));
+        self::assertStringContainsString("x');alert(1);//@example.test", (string) $form->attr('data-confirm'));
+        self::assertDialogShowsTextOnly();
     }
 
     public function testTransactionalEmailEscapesUserData(): void
