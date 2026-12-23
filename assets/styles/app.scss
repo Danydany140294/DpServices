@@ -1192,6 +1192,7 @@ a { color: inherit; }
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.2px;
+    white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 8px 20px -8px rgba(5, 150, 105, 0.55);
     transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
@@ -2352,28 +2353,8 @@ form .invalid-feedback { color: #dc2626; font-size: 0.8rem; margin-top: 0.25rem;
     color:#4F46E5;
 }
 
-.mission-row__complete-btn{
-    width:42px;
-    height:42px;
-    border:none;
-    border-radius:50%;
-    background:#4F46E5;
-    color:white;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    transition:.25s;
-    cursor:pointer;
-}
+/* Session 3, point 2 : ancien bouton rond 42 px retiré (il écrasait la pilule « Terminer »). */
 
-.mission-row__complete-btn:hover{
-    transform:scale(1.08);
-    background:#4338CA;
-}
-
-.mission-row__complete-btn i{
-    font-size:22px;
-}
 
 .next-mission-card__cta i{
     margin-right:8px;
@@ -3170,21 +3151,8 @@ textarea{
 .mission-badge--upcoming  { background: var(--gold-soft); color: var(--gold); }
 .mission-badge--pending   { background: rgba(249, 115, 22, 0.18); color: #fb923c; }
 
-.mission-row__complete-btn {
-    display: grid;
-    place-items: center;
-    height: 30px;
-    width: 30px;
-    border: none;
-    border-radius: 50%;
-    background: #059669;
-    color: white;
-    cursor: pointer;
-    font-size: 12px;
-    transition: background 0.2s, transform 0.2s;
-}
+/* Session 3, point 2 : ancien bouton rond 30 px retiré (le texte « Terminer » débordait sur « Commencer »). */
 
-.mission-row__complete-btn:hover { background: #047857; transform: scale(1.06); }
 
 
 /* ==========================================================================
@@ -3344,3 +3312,12 @@ textarea{
 .mission-row__address i { color: var(--gold, #d4af37); }
 .mission-row__address--missing { color: #fcd34d; }
 .mission-row__itinerary { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.4rem; font-weight: 600; color: var(--gold, #d4af37); white-space: nowrap; }
+
+/* Session 3, point 2 : « Commencer » et « Terminer » côte à côte, retour à la ligne si la place manque. */
+.mission-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.mission-row__actions .inline-form { margin: 0; }
+@media (max-width: 768px) {
+    .mission-row { flex-wrap: wrap; }
+    .mission-row__side { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .mission-row__actions { flex: 1 1 auto; }
+}

@@ -146,6 +146,7 @@
                         {% if mission.startedAt %}
                             <span class="mission-real-times">Commencée à {{ mission.startedAt|date('H:i') }}</span>
                         {% endif %}
+                        <div class="mission-row__actions">
                         {% if mission_can('agent_start', mission) %}
                             <form method="post" action="{{ path('app_cleaner_start', {id: mission.id}) }}" class="inline-form">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cleaner_start' ~ mission.id) }}">
@@ -164,6 +165,7 @@
                                 </button>
                             </form>
                         {% endif %}
+                        </div>
                     </div>
                 </div>
             {% endfor %}
