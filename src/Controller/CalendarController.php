@@ -22,12 +22,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class CalendarController extends AbstractController
 {
+    /** Secteurs des logements (mêmes valeurs que le formulaire de logement). */
+    private const SECTORS = ['montpellier' => 'Montpellier', 'nimes' => 'Nîmes'];
+
     use AppUserTrait;
     use CsrfGuardTrait;
 
     #[Route('/calendar', name: 'app_calendar')]
     #[IsGranted('ROLE_USER')]
-    public function index(UserRepository $userRepository): Response
+    public function index(UserRepository $userRepository, \App\Repository\PropertyRepository $propertyRepository): Response
     {
         // Les listes nominatives (filtres) ne sont envoyées qu'à l'admin :
         // un propriétaire ne doit jamais voir les noms des autres clients ni des agents.
@@ -44,6 +47,10 @@ class CalendarController extends AbstractController
         return $this->render('calendar/index.html.twig', [
             'cleaners' => $cleaners,
             'owners' => $owners,
+            // Session 3, point 34 : filtres logement, statut, secteur (admin seulement).
+            'filterProperties' => $isAdmin ? $propertyRepository->findBy([], ['name' => 'ASC']) : [],
+            'filterStatuses' => $isAdmin ? array_diff_key(CleaningRequest::STATUS_LABELS, [CleaningRequest::STATUS_CANCELLED => true]) : [],
+            'filterSectors' => $isAdmin ? self::SECTORS : [],
         ]);
     }
 
@@ -59,6 +66,12 @@ class CalendarController extends AbstractController
         // Les filtres par agent / propriétaire sont réservés à l'admin.
         $cleanerId = $isAdmin ? $request->query->get('cleaner') : null;
         $ownerId = $isAdmin ? $request->query->get('owner') : null;
+        // Session 3, point 34 : logement, statut, secteur (admin seulement ; ignorés pour les autres rôles).
+        $propertyId = $isAdmin ? $request->query->getInt('property') : 0;
+        $statusFilter = $isAdmin ? $request->query->getString('status') : '';
+        $sectorFilter = $isAdmin ? $request->query->getString('sector') : '';
+        // Ces filtres portent sur les missions : les événements Google bruts et les relances de prospects sont alors masqués.
+        $missionOnly = $propertyId > 0 || '' !== $statusFilter || '' !== $sectorFilter;
 
         $events = [];
 
@@ -71,7 +84,7 @@ class CalendarController extends AbstractController
          * propriétaires ni aux agents : l'ancien filtrage par prénom dans le
          * titre faisait voir à une cliente les rendez-vous d'une homonyme.
          * ───────────────────────────── */
-        if ($isAdmin) {
+        if ($isAdmin && !$missionOnly) {
             try {
                 // Tout googleEventId déjà rattaché à une mission locale ne doit
                 // JAMAIS être réaffiché comme événement Google "brut".
@@ -154,6 +167,15 @@ class CalendarController extends AbstractController
             if ($ownerId && $req->getProperty()->getOwner()->getId() != $ownerId) {
                 continue;
             }
+            if ($propertyId > 0 && $req->getProperty()->getId() !== $propertyId) {
+                continue;
+            }
+            if ('' !== $statusFilter && $req->getStatus() !== $statusFilter) {
+                continue;
+            }
+            if ('' !== $sectorFilter && $req->getProperty()->getSector() !== $sectorFilter) {
+                continue;
+            }
 
             $color = $req->getProperty()->getColor();
 
@@ -185,7 +207,7 @@ class CalendarController extends AbstractController
         /* ─────────────────────────────
          * LEADS (ADMIN ONLY)
          * ───────────────────────────── */
-        if ($this->isGranted('ROLE_ADMIN')) {
+        if ($this->isGranted('ROLE_ADMIN') && !$missionOnly) {
             $leadsToFollow = $leadRepo->findBy(['status' => 'TO_FOLLOW_UP']);
 
             foreach ($leadsToFollow as $lead) {

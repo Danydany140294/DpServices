@@ -103,15 +103,19 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 window.applyFilters = function() {
-    const cleaner = document.getElementById('filter-cleaner')?.value || '';
-    const owner = document.getElementById('filter-owner')?.value || '';
+    const params = new URLSearchParams();
+    params.set('cleaner', document.getElementById('filter-cleaner')?.value || '');
+    params.set('owner', document.getElementById('filter-owner')?.value || '');
+    // Session 3, point 34 : logement, statut, secteur.
+    document.querySelectorAll('[data-cal-filter]').forEach(function (s) { if (s.value) { params.set(s.dataset.calFilter, s.value); } });
     calendar.removeAllEventSources();
-    calendar.addEventSource('/api/calendar/events?cleaner=' + cleaner + '&owner=' + owner);
+    calendar.addEventSource('/api/calendar/events?' + params.toString());
 };
 
 window.resetFilters = function() {
     document.getElementById('filter-cleaner').value = '';
     document.getElementById('filter-owner').value = '';
+    document.querySelectorAll('[data-cal-filter]').forEach(function (s) { s.value = ''; });
     calendar.removeAllEventSources();
     calendar.addEventSource('/api/calendar/events');
 };

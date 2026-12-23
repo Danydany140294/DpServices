@@ -37,6 +37,25 @@
                 <option value="">Tous</option>
             </select>
         </label>
+        {# Session 3, point 34 #}
+        <label>Logement :
+            <select id="filter-property" data-cal-filter="property">
+                <option value="">Tous</option>
+                {% for p in filterProperties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Statut :
+            <select id="filter-status" data-cal-filter="status">
+                <option value="">Tous</option>
+                {% for code, label in filterStatuses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Secteur :
+            <select id="filter-sector" data-cal-filter="sector">
+                <option value="">Tous</option>
+                {% for code, label in filterSectors %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+            </select>
+        </label>
         <button onclick="applyFilters()">Filtrer</button>
         <button onclick="resetFilters()" class="filters__reset">Réinitialiser</button>
     </div>
