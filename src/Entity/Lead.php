@@ -32,37 +32,37 @@ class Lead
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     private ?string $companyName = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-        #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 255)]
     private ?string $contactName = null;
 
     #[ORM\Column(length: 20, nullable: true)]
-        #[Assert\Length(max: 20)]
+    #[Assert\Length(max: 20)]
     private ?string $phone = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-        #[Assert\Email]
+    #[Assert\Email]
     #[Assert\Length(max: 255)]
     private ?string $email = null;
 
     #[ORM\Column(length: 100)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 100)]
     private ?string $city = null;
 
     #[ORM\Column(length: 50, nullable: true)]
-        #[Assert\Length(max: 50)]
+    #[Assert\Length(max: 50)]
     private ?string $source = null;
 
     #[ORM\Column]
     private ?int $score = null;
 
     #[ORM\Column(length: 20)]
-        #[Assert\Choice(choices: self::STATUSES)]
+    #[Assert\Choice(choices: self::STATUSES)]
     private ?string $status = null;
 
     #[ORM\Column(length: 20, options: ['default' => 'unknown'])]
@@ -77,16 +77,16 @@ class Lead
     private ?string $notes = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-        #[Assert\Url(protocols: ['http', 'https'], requireTld: true)]
+    #[Assert\Url(protocols: ['http', 'https'], requireTld: true)]
     #[Assert\Length(max: 255)]
     private ?string $website = null;
 
     #[ORM\Column(nullable: true)]
-        #[Assert\Range(min: 0, max: 5)]
+    #[Assert\Range(min: 0, max: 5)]
     private ?float $googleRating = null;
 
     #[ORM\Column(nullable: true)]
-        #[Assert\PositiveOrZero]
+    #[Assert\PositiveOrZero]
     private ?int $googleReviews = null;
 
     #[ORM\Column]
@@ -114,14 +114,14 @@ class Lead
     private Collection $devis;
 
     public function __construct()
-{
-    $this->createdAt = new \DateTimeImmutable();
-    $this->score = 0;
-    $this->status = 'NEW';
-    $this->hasAirbnb = false;
-    $this->leadActivities = new ArrayCollection();
-    $this->devis = new ArrayCollection();
-}
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->score = 0;
+        $this->status = 'NEW';
+        $this->hasAirbnb = false;
+        $this->leadActivities = new ArrayCollection();
+        $this->devis = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {

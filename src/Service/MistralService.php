@@ -19,7 +19,7 @@ class MistralService
         private readonly string $mistralApiKey,
         private readonly AppMode $appMode,
         private readonly LoggerInterface $logger,
-        private readonly ?\App\Service\Ai\MistralDailyQuota $quota = null,
+        private readonly ?Ai\MistralDailyQuota $quota = null,
     ) {
     }
 
@@ -39,7 +39,7 @@ class MistralService
             return self::SIMULATED_RESPONSE;
         }
 
-        if ($this->mistralApiKey === '') {
+        if ('' === $this->mistralApiKey) {
             return self::ERROR_RESPONSE;
         }
 

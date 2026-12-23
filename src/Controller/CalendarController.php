@@ -2,16 +2,16 @@
 
 namespace App\Controller;
 
-use App\Repository\CleaningRequestRepository;
-use App\Service\Color\ReadableTextColor;
 use App\Entity\CleaningRequest;
-use App\Security\MissionVoter;
-use App\Repository\UserRepository;
+use App\Repository\CleaningRequestRepository;
 use App\Repository\LeadRepository;
-use App\Service\Mission\OverlapDetector;
+use App\Repository\UserRepository;
+use App\Security\MissionVoter;
+use App\Service\Color\ReadableTextColor;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\GoogleSyncService;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\Mission\OverlapDetector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,11 +22,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class CalendarController extends AbstractController
 {
-    /** Secteurs des logements (mêmes valeurs que le formulaire de logement). */
-    private const SECTORS = ['montpellier' => 'Montpellier', 'nimes' => 'Nîmes'];
-
     use AppUserTrait;
     use CsrfGuardTrait;
+    /** Secteurs des logements (mêmes valeurs que le formulaire de logement). */
+    private const SECTORS = ['montpellier' => 'Montpellier', 'nimes' => 'Nîmes'];
 
     #[Route('/calendar', name: 'app_calendar')]
     #[IsGranted('ROLE_USER')]
@@ -39,10 +38,10 @@ class CalendarController extends AbstractController
         $owners = $isAdmin ? $userRepository->findByRole('ROLE_OWNER') : [];
 
         if ($this->isGranted('ROLE_CLEANER') && !$isAdmin) {
-    return $this->render('calendar/cleaner.html.twig', [
-        'today' => new \DateTime('today'),
-    ]);
-}
+            return $this->render('calendar/cleaner.html.twig', [
+                'today' => new \DateTime('today'),
+            ]);
+        }
 
         return $this->render('calendar/index.html.twig', [
             'cleaners' => $cleaners,
@@ -60,7 +59,7 @@ class CalendarController extends AbstractController
         CleaningRequestRepository $repo,
         LeadRepository $leadRepo,
         CalendarGatewayInterface $googleCalendarService,
-        Request $request
+        Request $request,
     ): JsonResponse {
         $isAdmin = $this->isGranted('ROLE_ADMIN');
         // Les filtres par agent / propriétaire sont réservés à l'admin.
@@ -90,7 +89,7 @@ class CalendarController extends AbstractController
                 // JAMAIS être réaffiché comme événement Google "brut".
                 $knownGoogleEventIds = array_flip(array_filter(
                     array_map(
-                        fn($r) => $r->getGoogleEventId(),
+                        fn ($r) => $r->getGoogleEventId(),
                         $requests
                     )
                 ));
@@ -100,7 +99,7 @@ class CalendarController extends AbstractController
                 $googleEvents = $googleCalendarService->listEvents($timeMin, $timeMax);
 
                 foreach ($googleEvents as $gEvent) {
-                    if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled' || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
+                    if (isset($knownGoogleEventIds[$gEvent->getId()]) || 'cancelled' === $gEvent->getStatus() || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
                         continue;
                     }
 
@@ -115,7 +114,7 @@ class CalendarController extends AbstractController
                     $endDateTime = $end ? ($end->getDateTime() ?? $end->getDate()) : null;
 
                     $events[] = [
-                        'id' => 'gcal_' . $gEvent->getId(),
+                        'id' => 'gcal_'.$gEvent->getId(),
                         'title' => $gEvent->getSummary() ?: '(Sans titre)',
                         'start' => $startDateTime,
                         'end' => $endDateTime,
@@ -140,22 +139,20 @@ class CalendarController extends AbstractController
          * SYMFONY CLEANING REQUESTS
          * ───────────────────────────── */
         foreach ($requests as $req) {
+            // Les missions annulées ne doivent plus apparaître dans le calendrier.
+            if ($req->isCancelled()) {
+                continue;
+            }
 
-           
-    // Les missions annulées ne doivent plus apparaître dans le calendrier.
-    if ($req->isCancelled()) {
-        continue;
-    }
-
-    if ($this->isGranted('ROLE_OWNER') && !$this->isGranted('ROLE_ADMIN')) {
-        if ($req->getProperty()->getOwner()->getId() !== $this->getUser()->getId()) {
-            continue;
-        }
-    }
+            if ($this->isGranted('ROLE_OWNER') && !$this->isGranted('ROLE_ADMIN')) {
+                if ($req->getProperty()->getOwner()->getId() !== $this->getUser()->getId()) {
+                    continue;
+                }
+            }
 
             if ($this->isGranted('ROLE_CLEANER') && !$this->isGranted('ROLE_ADMIN')) {
-                if (!$req->getAssignedCleaner() ||
-                    $req->getAssignedCleaner()->getId() !== $this->getUser()->getId()) {
+                if (!$req->getAssignedCleaner()
+                    || $req->getAssignedCleaner()->getId() !== $this->getUser()->getId()) {
                     continue;
                 }
             }
@@ -180,9 +177,9 @@ class CalendarController extends AbstractController
             $color = $req->getProperty()->getColor();
 
             $events[] = [
-                'id' => 'cr_' . $req->getId(),
+                'id' => 'cr_'.$req->getId(),
                 'title' => $req->getProperty()->getName(),
-                'start' => $req->getScheduledDate()->format('Y-m-d') . 'T' . $req->getScheduledTime()->format('H:i:s'),
+                'start' => $req->getScheduledDate()->format('Y-m-d').'T'.$req->getScheduledTime()->format('H:i:s'),
 
                 'backgroundColor' => $color,
                 'borderColor' => $color,
@@ -190,7 +187,7 @@ class CalendarController extends AbstractController
 
                 'classNames' => [
                     'fc-mission-event',
-                    'fc-status-' . strtolower($req->getStatus())
+                    'fc-status-'.strtolower($req->getStatus()),
                 ],
 
                 'extendedProps' => [
@@ -198,7 +195,7 @@ class CalendarController extends AbstractController
                     'statusLabel' => $req->getStatusLabel(),
                     'service' => $req->getService()->getName(),
                     'cleaner' => $req->getAssignedCleaner()
-                        ? $req->getAssignedCleaner()->getFirstname() . ' ' . $req->getAssignedCleaner()->getLastname()
+                        ? $req->getAssignedCleaner()->getFirstname().' '.$req->getAssignedCleaner()->getLastname()
                         : 'Non assigné',
                 ],
             ];
@@ -216,8 +213,8 @@ class CalendarController extends AbstractController
                 }
 
                 $events[] = [
-                    'id' => 'lead_' . $lead->getId(),
-                    'title' => '📞 Relancer : ' . $lead->getCompanyName(),
+                    'id' => 'lead_'.$lead->getId(),
+                    'title' => '📞 Relancer : '.$lead->getCompanyName(),
                     'start' => $lead->getNextFollowUp()->format('Y-m-d'),
 
                     'backgroundColor' => '#7c3aed',
@@ -235,46 +232,46 @@ class CalendarController extends AbstractController
     }
 
     #[Route('/api/calendar/events/{id}/move', name: 'app_calendar_move', methods: ['POST'])]
-#[IsGranted('ROLE_ADMIN')]
-public function moveEvent(
-    CleaningRequest $request,
-    Request $httpRequest,
-    EntityManagerInterface $em,
-    MissionWorkflow $workflow,
-    OverlapDetector $overlaps,
-): JsonResponse {
-    $this->denyUnlessCsrf('calendar_move', $httpRequest);
-    $data = json_decode($httpRequest->getContent(), true);
+    #[IsGranted('ROLE_ADMIN')]
+    public function moveEvent(
+        CleaningRequest $request,
+        Request $httpRequest,
+        EntityManagerInterface $em,
+        MissionWorkflow $workflow,
+        OverlapDetector $overlaps,
+    ): JsonResponse {
+        $this->denyUnlessCsrf('calendar_move', $httpRequest);
+        $data = json_decode($httpRequest->getContent(), true);
 
-    if (empty($data['start'])) {
-        return $this->json(['success' => false, 'error' => 'Date manquante'], 400);
+        if (empty($data['start'])) {
+            return $this->json(['success' => false, 'error' => 'Date manquante'], 400);
+        }
+
+        if (!$workflow->can(MissionWorkflow::RESCHEDULE, $request, $this->appUser())) {
+            return $this->json(['success' => false, 'error' => 'Une mission terminée, à valider ou annulée ne peut pas être déplacée.'], 422);
+        }
+
+        try {
+            // Le navigateur envoie une date ISO (UTC) : on la ramène à l'heure de Paris.
+            $newStart = (new \DateTimeImmutable((string) $data['start']))->setTimezone(new \DateTimeZone('Europe/Paris'));
+        } catch (\Exception) {
+            return $this->json(['success' => false, 'error' => 'Date invalide'], 400);
+        }
+
+        $before = $workflow->snapshot($request);
+        $request->setScheduledDate(new \DateTime($newStart->format('Y-m-d')));
+        $request->setScheduledTime(new \DateTime($newStart->format('H:i:s')));
+        // Agent et propriétaire prévenus (ancienne et nouvelle valeur), Google mis à jour.
+        $workflow->rescheduled($request, $this->appUser(), $before);
+        $synced = GoogleSyncService::SYNC_OK === $request->getSyncStatus();
+
+        $warnings = array_filter([
+            $overlaps->warningFor($request),
+            $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.',
+        ]);
+
+        return $this->json(['success' => true, 'warning' => [] === $warnings ? null : implode("\n\n", $warnings)]);
     }
-
-    if (!$workflow->can(MissionWorkflow::RESCHEDULE, $request, $this->appUser())) {
-        return $this->json(['success' => false, 'error' => 'Une mission terminée, à valider ou annulée ne peut pas être déplacée.'], 422);
-    }
-
-    try {
-        // Le navigateur envoie une date ISO (UTC) : on la ramène à l'heure de Paris.
-        $newStart = (new \DateTimeImmutable((string) $data['start']))->setTimezone(new \DateTimeZone('Europe/Paris'));
-    } catch (\Exception) {
-        return $this->json(['success' => false, 'error' => 'Date invalide'], 400);
-    }
-
-    $before = $workflow->snapshot($request);
-    $request->setScheduledDate(new \DateTime($newStart->format('Y-m-d')));
-    $request->setScheduledTime(new \DateTime($newStart->format('H:i:s')));
-    // Agent et propriétaire prévenus (ancienne et nouvelle valeur), Google mis à jour.
-    $workflow->rescheduled($request, $this->appUser(), $before);
-    $synced = GoogleSyncService::SYNC_OK === $request->getSyncStatus();
-
-    $warnings = array_filter([
-        $overlaps->warningFor($request),
-        $synced ? null : 'Déplacement enregistré, mais Google Agenda n\'a pas pu être mis à jour : nouvel essai automatique.',
-    ]);
-
-    return $this->json(['success' => true, 'warning' => [] === $warnings ? null : implode("\n\n", $warnings)]);
-}
 
     private function googleColorToHex(?string $colorId): string
     {

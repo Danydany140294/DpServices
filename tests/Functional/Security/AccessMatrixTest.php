@@ -4,7 +4,6 @@ namespace App\Tests\Functional\Security;
 
 use App\Entity\CleaningRequest;
 use App\Entity\LeadActivity;
-use App\Entity\User;
 use App\Tests\Support\AppWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Routing\RouterInterface;

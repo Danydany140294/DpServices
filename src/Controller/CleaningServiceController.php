@@ -38,6 +38,7 @@ class CleaningServiceController extends AbstractController
             $em->persist($service);
             $em->flush();
             $this->addFlash('success', 'Prestation créée.');
+
             return $this->redirectToRoute('app_services');
         }
 
@@ -61,6 +62,7 @@ class CleaningServiceController extends AbstractController
                 $journal->log('Prestation modifiée', (string) $service->getName(), 'Prestation n° '.$service->getId(), $changes);
             }
             $this->addFlash('success', 'Prestation modifiée.');
+
             return $this->redirectToRoute('app_services');
         }
 
@@ -86,6 +88,7 @@ class CleaningServiceController extends AbstractController
         $em->flush();
         $journal->log('Prestation supprimée', $name);
         $this->addFlash('success', 'Prestation supprimée.');
+
         return $this->redirectToRoute('app_services');
     }
 

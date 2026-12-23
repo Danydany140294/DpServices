@@ -7,9 +7,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
-use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -23,7 +23,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Email]
     #[Assert\Length(max: 180)]
     private ?string $email = null;
@@ -41,16 +41,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
 
     #[ORM\Column(length: 100)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 100)]
     private ?string $firstname = null;
 
     #[ORM\Column(length: 100)]
-        #[Assert\Length(max: 100)]
+    #[Assert\Length(max: 100)]
     private ?string $lastname = null;
 
     #[ORM\Column(length: 20, nullable: true)]
-        #[Assert\Length(max: 20)]
+    #[Assert\Length(max: 20)]
     private ?string $phone = null;
 
     #[ORM\Column]
@@ -69,7 +69,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private Collection $cleaningRequests;
 
     #[ORM\Column(length: 50, nullable: true)]
-        #[Assert\Length(max: 50)]
+    #[Assert\Length(max: 50)]
     private ?string $sector = null;
 
     /** Compte désactivé : connexion refusée et session coupée (décision 10). */
@@ -91,12 +91,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?\DateTimeImmutable $passwordResetExpiresAt = null;
 
     public function __construct()
-{
-    $this->createdAt = new \DateTimeImmutable();
-    $this->roles = [];
-    $this->properties = new ArrayCollection();
-    $this->cleaningRequests = new ArrayCollection();
-}
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->roles = [];
+        $this->properties = new ArrayCollection();
+        $this->cleaningRequests = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {

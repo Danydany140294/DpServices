@@ -60,27 +60,27 @@ class GooglePlacesService
             'pension',
         ],
         'ménage professionnel' => [
-    'nettoyage',
-    'entreprise nettoyage',
-    'société nettoyage',
-    'nettoyage bureaux',
-    'nettoyage locaux',
-    'nettoyage industriel',
-    'nettoyage vitres',
-    'nettoyage après travaux',
-    'nettoyage copropriété',
-    'facility services',
-],
-'ménage particulier' => [
-    'aide ménagère',
-    'aide domicile',
-    'services domicile',
-    'garde maison',
-    'employé maison',
-    'entretien maison',
-    'nettoyage maison',
-    'repassage',
-],
+            'nettoyage',
+            'entreprise nettoyage',
+            'société nettoyage',
+            'nettoyage bureaux',
+            'nettoyage locaux',
+            'nettoyage industriel',
+            'nettoyage vitres',
+            'nettoyage après travaux',
+            'nettoyage copropriété',
+            'facility services',
+        ],
+        'ménage particulier' => [
+            'aide ménagère',
+            'aide domicile',
+            'services domicile',
+            'garde maison',
+            'employé maison',
+            'entretien maison',
+            'nettoyage maison',
+            'repassage',
+        ],
         'services immobiliers' => [
             'diagnostiqueur immobilier',
             'état des lieux',
@@ -96,7 +96,8 @@ class GooglePlacesService
     public function __construct(
         private HttpClientInterface $client,
         private AppMode $appMode,
-    ) {}
+    ) {
+    }
 
     public function searchPlaces(string $query, string $city): array
     {
@@ -115,11 +116,11 @@ class GooglePlacesService
                     'User-Agent' => 'DPServices/1.0 contact@dpservices.fr',
                 ],
                 'query' => [
-                    'q' => $keyword . ' ' . $city . ' France',
+                    'q' => $keyword.' '.$city.' France',
                     'format' => 'json',
                     'limit' => 10,
                     'addressdetails' => 1,
-                ]
+                ],
             ]);
 
             $data = $response->toArray();
@@ -128,7 +129,9 @@ class GooglePlacesService
                 $name = $place['name'] ?? '';
                 $placeId = $place['place_id'] ?? '';
 
-                if (empty($name) || in_array($placeId, $seenIds)) continue;
+                if (empty($name) || in_array($placeId, $seenIds)) {
+                    continue;
+                }
 
                 $seenIds[] = $placeId;
                 $results[] = [

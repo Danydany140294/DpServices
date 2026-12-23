@@ -2,7 +2,6 @@
 
 namespace App\Tests\Functional\Security;
 
-use App\Entity\CleaningRequest;
 use App\Tests\Support\AppWebTestCase;
 use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventDateTime;

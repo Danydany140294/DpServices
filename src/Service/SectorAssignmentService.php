@@ -121,7 +121,7 @@ class SectorAssignmentService
             fn (User $user) => $this->normalize((string) $user->getSector()) === $targetNormalized
         ));
 
-        if (count($matches) === 0) {
+        if (0 === count($matches)) {
             $this->logger->warning('SectorAssignmentService: aucun salarié trouvé pour le secteur', [
                 'sector' => $sector,
             ]);
@@ -147,7 +147,7 @@ class SectorAssignmentService
     {
         $sector = $this->resolveSector($property);
 
-        if ($sector === null) {
+        if (null === $sector) {
             $this->logger->warning('SectorAssignmentService: secteur indéterminable pour le bien', [
                 'property_id' => $property->getId(),
                 'property_name' => $property->getName(),

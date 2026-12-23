@@ -34,28 +34,28 @@ class AdminController extends AbstractController
         $properties = $propertyRepo->findAll();
         $requests = $requestRepo->findAll();
 
-        $pending = array_filter($requests, fn($r) => $r->getStatus() === CleaningRequest::STATUS_PENDING);
-        $validated = array_filter($requests, fn($r) => $r->getStatus() === CleaningRequest::STATUS_VALIDATED);
-        $completed = array_filter($requests, fn($r) => $r->getStatus() === CleaningRequest::STATUS_COMPLETED);
-        $cancelled = array_filter($requests, fn($r) => $r->getStatus() === CleaningRequest::STATUS_CANCELLED);
+        $pending = array_filter($requests, fn ($r) => CleaningRequest::STATUS_PENDING === $r->getStatus());
+        $validated = array_filter($requests, fn ($r) => CleaningRequest::STATUS_VALIDATED === $r->getStatus());
+        $completed = array_filter($requests, fn ($r) => CleaningRequest::STATUS_COMPLETED === $r->getStatus());
+        $cancelled = array_filter($requests, fn ($r) => CleaningRequest::STATUS_CANCELLED === $r->getStatus());
 
         // -- Demandes à valider (dashboard) --
         // Les plus anciennes en premier (les plus urgentes à traiter),
         // limitées aux 5 premières pour ne pas surcharger le bloc.
         $pendingSorted = $pending;
-        usort($pendingSorted, fn($a, $b) => $a->getScheduledDate() <=> $b->getScheduledDate());
+        usort($pendingSorted, fn ($a, $b) => $a->getScheduledDate() <=> $b->getScheduledDate());
         $demandesAValider = array_slice($pendingSorted, 0, 5);
 
         // -- Missions assignées aujourd'hui (dashboard) --
         // scheduledDate == aujourd'hui, tous statuts sauf CANCELLED.
         $today = new \DateTime('today');
         $missionsAujourdhuiList = array_filter($requests, function ($r) use ($today) {
-            return $r->getScheduledDate() !== null
+            return null !== $r->getScheduledDate()
                 && $r->getScheduledDate()->format('Y-m-d') === $today->format('Y-m-d')
                 && !$r->isCancelled();
         });
         // Tri par heure de passage croissante.
-        usort($missionsAujourdhuiList, fn($a, $b) => $a->getScheduledTime() <=> $b->getScheduledTime());
+        usort($missionsAujourdhuiList, fn ($a, $b) => $a->getScheduledTime() <=> $b->getScheduledTime());
 
         // -- Historique récent (dashboard) --
         // Les 4 derniers événements (la requête du repo trie déjà par
@@ -92,7 +92,7 @@ class AdminController extends AbstractController
         // ════════════════════════════════════════════════════════════
 
         $isoDayOfWeek = (int) $today->format('N'); // 1 = lundi ... 7 = dimanche
-        $weekStart = (clone $today)->modify('-' . ($isoDayOfWeek - 1) . ' days');
+        $weekStart = (clone $today)->modify('-'.($isoDayOfWeek - 1).' days');
         $weekEnd = (clone $weekStart)->modify('+6 days');
         $weekEndExclusive = (clone $weekEnd)->modify('+1 day');
 
@@ -100,7 +100,7 @@ class AdminController extends AbstractController
 
         // -- Missions de la semaine en cours, tous statuts sauf CANCELLED --
         $missionsWeek = array_filter($requests, function ($r) use ($weekStart, $weekEndExclusive) {
-            if ($r->getScheduledDate() === null || $r->isCancelled()) {
+            if (null === $r->getScheduledDate() || $r->isCancelled()) {
                 return false;
             }
 
@@ -123,7 +123,7 @@ class AdminController extends AbstractController
         //    locale : identique à CalendarController::events(), pour ne
         //    jamais réafficher deux fois la même intervention. --
         $knownGoogleEventIds = array_flip(array_filter(
-            array_map(fn($r) => $r->getGoogleEventId(), $requests)
+            array_map(fn ($r) => $r->getGoogleEventId(), $requests)
         ));
 
         // -- Ajout des événements Google Calendar de la semaine --
@@ -132,14 +132,14 @@ class AdminController extends AbstractController
             foreach ($googleEvents as $gEvent) {
                 // Déjà représenté par une mission locale : on ignore.
                 // Événement supprimé dans Google (statut "cancelled") : on ignore aussi.
-                if (isset($knownGoogleEventIds[$gEvent->getId()]) || $gEvent->getStatus() === 'cancelled' || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
+                if (isset($knownGoogleEventIds[$gEvent->getId()]) || 'cancelled' === $gEvent->getStatus() || \App\Service\Google\GoogleEventTitle::isCancelled($gEvent->getSummary())) {
                     continue;
                 }
 
                 $start = $gEvent->getStart();
                 $startDateTime = $start->getDateTime() ?? $start->getDate();
 
-                if ($startDateTime === null) {
+                if (null === $startDateTime) {
                     continue;
                 }
 
@@ -174,7 +174,7 @@ class AdminController extends AbstractController
         // -- Tableau "jours" pour l'en-tête du mini calendrier --
         // (overflow = true si 4+ missions ce jour-là -> affiche une pastille)
         $jours = [];
-        for ($i = 0; $i < 7; $i++) {
+        for ($i = 0; $i < 7; ++$i) {
             $date = (clone $weekStart)->modify("+{$i} days");
             $jours[] = [
                 'code' => $dayLabels[$i],
@@ -193,7 +193,7 @@ class AdminController extends AbstractController
 
         foreach ($missionsByDay as $day => $missionsThatDay) {
             // Tri par heure croissante (ordre d'empilement / d'affichage).
-            usort($missionsThatDay, fn($a, $b) => $a['time'] <=> $b['time']);
+            usort($missionsThatDay, fn ($a, $b) => $a['time'] <=> $b['time']);
             $count = count($missionsThatDay);
 
             // -- 4 missions ou plus : pas de rendu dans la grille, tout part
@@ -212,7 +212,7 @@ class AdminController extends AbstractController
             }
 
             // -- 1 seule mission : comportement inchangé, positionnée selon l'heure --
-            if ($count === 1) {
+            if (1 === $count) {
                 $item = $missionsThatDay[0];
                 $time = $item['time'];
                 $hourDecimal = (int) $time->format('H') + ((int) $time->format('i') / 60);
@@ -236,7 +236,7 @@ class AdminController extends AbstractController
             //    quand elles ont exactement la même heure. --
             $count2 = count($missionsThatDay);
             $avgHourDecimal = array_sum(array_map(
-                fn($item) => (int) $item['time']->format('H') + ((int) $item['time']->format('i') / 60),
+                fn ($item) => (int) $item['time']->format('H') + ((int) $item['time']->format('i') / 60),
                 $missionsThatDay
             )) / $count2;
             $sharedTop = ($avgHourDecimal - $calendarStartHour) / ($calendarEndHour - $calendarStartHour) * 100;

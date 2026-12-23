@@ -9,8 +9,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 class PropertyVoter extends Voter
 {
-    const VIEW = 'view';
-    const EDIT = 'edit';
+    public const VIEW = 'view';
+    public const EDIT = 'edit';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
@@ -34,7 +34,7 @@ class PropertyVoter extends Voter
         /** @var Property $property */
         $property = $subject;
 
-        return match($attribute) {
+        return match ($attribute) {
             self::VIEW, self::EDIT => $property->getOwner() === $user,
             default => false,
         };

@@ -23,13 +23,13 @@ class CleaningRequestType extends AbstractType
             ->add('property', EntityType::class, [
                 'class' => Property::class,
                 'label' => 'Logement',
-                'choice_label' => fn(Property $p) => $p->getName() . ' — ' . $p->getCity(),
+                'choice_label' => fn (Property $p) => $p->getName().' — '.$p->getCity(),
                 'constraints' => [new NotBlank()],
             ])
             ->add('service', EntityType::class, [
                 'class' => CleaningService::class,
                 'label' => 'Prestation',
-                'choice_label' => fn(CleaningService $s) => $s->getName() . ' (' . $s->getDuration() . ' min)',
+                'choice_label' => fn (CleaningService $s) => $s->getName().' ('.$s->getDuration().' min)',
                 'constraints' => [new NotBlank()],
             ])
             ->add('scheduledDate', DateType::class, [
@@ -49,7 +49,7 @@ class CleaningRequestType extends AbstractType
             ->add('assignedCleaner', EntityType::class, [
                 'class' => User::class,
                 'label' => 'Femme de ménage',
-                'choice_label' => fn(User $u) => $u->getFirstname() . ' ' . $u->getLastname(),
+                'choice_label' => fn (User $u) => $u->getFirstname().' '.$u->getLastname(),
                 'choices' => $options['cleaners'],
                 'required' => false,
                 'placeholder' => 'Non assignée',

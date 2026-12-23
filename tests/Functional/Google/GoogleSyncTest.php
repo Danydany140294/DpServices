@@ -418,6 +418,7 @@ final class GoogleSyncTest extends AppWebTestCase
         $writes = array_filter($this->calendar()->getWrites(), fn ($w) => 'evt-gone' === $w[1] || 'create' === $w[0]);
         self::assertSame([], array_values($writes), 'Aucune création ni mise à jour vers Google');
     }
+
     private function startOf(CleaningRequest $m): string
     {
         return $m->getScheduledDate()->format('Y-m-d').'T'.$m->getScheduledTime()->format('H:i:s').'+02:00';

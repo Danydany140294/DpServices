@@ -12,10 +12,11 @@ class DevisPdfService
 {
     public function __construct(
         private Environment $twig,
-        private \App\Service\Company\CompanySettingsProvider $company,
+        private Company\CompanySettingsProvider $company,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
-    ) {}
+    ) {
+    }
 
     /**
      * Options Dompdf verrouillées : aucune ressource distante (un texte saisi

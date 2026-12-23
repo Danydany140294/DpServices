@@ -7,7 +7,6 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -34,7 +33,7 @@ class LeadExportController extends AbstractController
         $headers = ['Entreprise', 'Ville', 'Catégorie', 'Score', 'Statut', 'Téléphone', 'Email', 'Site web', 'Note Google', 'Avis Google', 'Créé le'];
         $sheet->fromArray($headers, null, 'A1');
 
-       $sheet->getStyle('A1:K1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:K1')->getFont()->setBold(true);
 
         $row = 2;
         foreach ($leads as $lead) {
@@ -50,8 +49,8 @@ class LeadExportController extends AbstractController
                 $lead->getGoogleRating() ?? '—',
                 $lead->getGoogleReviews() ?? '—',
                 $lead->getCreatedAt()->format('d/m/Y'),
-            ], null, 'A' . $row);
-            $row++;
+            ], null, 'A'.$row);
+            ++$row;
         }
 
         foreach (range('A', 'K') as $col) {
@@ -65,7 +64,7 @@ class LeadExportController extends AbstractController
         });
 
         $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        $response->headers->set('Content-Disposition', 'attachment; filename="prospects_' . date('Y-m-d') . '.xlsx"');
+        $response->headers->set('Content-Disposition', 'attachment; filename="prospects_'.date('Y-m-d').'.xlsx"');
 
         return $response;
     }

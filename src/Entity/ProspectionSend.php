@@ -65,16 +65,55 @@ class ProspectionSend
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getLead(): ?Lead { return $this->lead; }
-    public function getChannel(): string { return $this->channel; }
-    public function getStatus(): string { return $this->status; }
-    public function getReason(): ?string { return $this->reason; }
-    public function getSubject(): ?string { return $this->subject; }
-    public function getEmailHash(): ?string { return $this->emailHash; }
-    public function getPhoneHash(): ?string { return $this->phoneHash; }
-    public function getOrigin(): string { return $this->origin; }
-    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getLead(): ?Lead
+    {
+        return $this->lead;
+    }
+
+    public function getChannel(): string
+    {
+        return $this->channel;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function getReason(): ?string
+    {
+        return $this->reason;
+    }
+
+    public function getSubject(): ?string
+    {
+        return $this->subject;
+    }
+
+    public function getEmailHash(): ?string
+    {
+        return $this->emailHash;
+    }
+
+    public function getPhoneHash(): ?string
+    {
+        return $this->phoneHash;
+    }
+
+    public function getOrigin(): string
+    {
+        return $this->origin;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
 
     public function setOutcome(string $status, ?string $reason = null): static
     {

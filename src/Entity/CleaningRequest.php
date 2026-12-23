@@ -10,8 +10,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: CleaningRequestRepository::class)]
 class CleaningRequest
 {
-
-
     public const STATUS_PENDING = 'PENDING';
     public const STATUS_VALIDATED = 'VALIDATED';
     public const STATUS_COMPLETED = 'COMPLETED';
@@ -59,8 +57,6 @@ class CleaningRequest
         self::STATUS_AWAITING_VALIDATION,
     ];
 
-
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -73,11 +69,11 @@ class CleaningRequest
     private ?\DateTime $scheduledTime = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-        #[Assert\Length(max: 2000)]
+    #[Assert\Length(max: 2000)]
     private ?string $comment = null;
 
     #[ORM\Column(length: 40)]
-        #[Assert\Choice(choices: [self::STATUS_PENDING, self::STATUS_VALIDATED, self::STATUS_COMPLETED, self::STATUS_CANCELLED, self::STATUS_AWAITING_VALIDATION, self::STATUS_PENDING_MODIFICATION])]
+    #[Assert\Choice(choices: [self::STATUS_PENDING, self::STATUS_VALIDATED, self::STATUS_COMPLETED, self::STATUS_CANCELLED, self::STATUS_AWAITING_VALIDATION, self::STATUS_PENDING_MODIFICATION])]
     private ?string $status = null;
 
     #[ORM\ManyToOne(inversedBy: 'cleaningRequests')]
@@ -198,7 +194,7 @@ class CleaningRequest
 
     public function isCancelled(): bool
     {
-        return $this->status === self::STATUS_CANCELLED;
+        return self::STATUS_CANCELLED === $this->status;
     }
 
     public function getProperty(): ?Property
@@ -427,4 +423,3 @@ class CleaningRequest
         return $this;
     }
 }
-

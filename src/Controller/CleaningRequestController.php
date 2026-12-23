@@ -6,10 +6,9 @@ use App\Entity\CleaningRequest;
 use App\Form\CleaningRequestType;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\UserRepository;
-use App\Service\Mission\OverlapDetector;
 use App\Service\ActivityLogService;
-use App\Service\EmailService;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\Mission\OverlapDetector;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +28,8 @@ class CleaningRequestController extends AbstractController
         private ActivityLogService $logger,
         private \App\Service\GoogleSyncService $googleSyncService,
         private MissionWorkflow $workflow,
-    ) {}
+    ) {
+    }
 
     #[Route('', name: 'app_requests')]
     public function index(\App\Repository\MissionListQuery $lists, Request $request, \Knp\Component\Pager\PaginatorInterface $paginator, CleaningRequestRepository $repo): Response
@@ -70,10 +70,11 @@ class CleaningRequestController extends AbstractController
     public function acceptModification(
         CleaningRequest $cleaningRequest,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
     ): Response {
-        if (!$this->isCsrfTokenValid('accept' . $cleaningRequest->getId(), $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('accept'.$cleaningRequest->getId(), $request->request->get('_token'))) {
             $this->addFlash('error', 'Token de sécurité invalide.');
+
             return $this->redirectToRoute('app_requests_pending');
         }
         if (!$this->hasPendingModification($cleaningRequest)) {
@@ -84,13 +85,13 @@ class CleaningRequestController extends AbstractController
         $before = $this->workflow->snapshot($cleaningRequest);
         $wasPending = CleaningRequest::STATUS_PENDING === $cleaningRequest->getStatus();
 
-        if ($cleaningRequest->getPendingScheduledDate() !== null) {
+        if (null !== $cleaningRequest->getPendingScheduledDate()) {
             $cleaningRequest->setScheduledDate($cleaningRequest->getPendingScheduledDate());
         }
-        if ($cleaningRequest->getPendingScheduledTime() !== null) {
+        if (null !== $cleaningRequest->getPendingScheduledTime()) {
             $cleaningRequest->setScheduledTime($cleaningRequest->getPendingScheduledTime());
         }
-        if ($cleaningRequest->getPendingComment() !== null) {
+        if (null !== $cleaningRequest->getPendingComment()) {
             $cleaningRequest->setComment($cleaningRequest->getPendingComment());
         }
 
@@ -105,7 +106,7 @@ class CleaningRequestController extends AbstractController
         // Agent et propriétaire prévenus du changement, Google remis à jour (règles communes).
         $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
 
-        $this->logger->log('Modification Google acceptée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
+        $this->logger->log('Modification Google acceptée', $cleaningRequest->getProperty()->getName().' — '.$cleaningRequest->getScheduledDate()->format('d/m/Y'));
         $this->addFlash('success', 'Modification acceptée.');
 
         return $this->redirectToRoute('app_requests_pending');
@@ -115,10 +116,11 @@ class CleaningRequestController extends AbstractController
     public function rejectModification(
         CleaningRequest $cleaningRequest,
         Request $request,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
     ): Response {
-        if (!$this->isCsrfTokenValid('reject' . $cleaningRequest->getId(), $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('reject'.$cleaningRequest->getId(), $request->request->get('_token'))) {
             $this->addFlash('error', 'Token de sécurité invalide.');
+
             return $this->redirectToRoute('app_requests_pending');
         }
         if (!$this->hasPendingModification($cleaningRequest)) {
@@ -138,7 +140,7 @@ class CleaningRequestController extends AbstractController
         // Remet l'événement Google à l'état actuel de la mission.
         $this->googleSyncService->syncMissionToGoogle($cleaningRequest);
 
-        $this->logger->log('Modification Google refusée', $cleaningRequest->getProperty()->getName() . ' — ' . $cleaningRequest->getScheduledDate()->format('d/m/Y'));
+        $this->logger->log('Modification Google refusée', $cleaningRequest->getProperty()->getName().' — '.$cleaningRequest->getScheduledDate()->format('d/m/Y'));
         $this->addFlash('success', 'Modification refusée, Google Agenda remis à jour.');
 
         return $this->redirectToRoute('app_requests_pending');

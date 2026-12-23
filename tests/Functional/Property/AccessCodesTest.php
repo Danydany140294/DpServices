@@ -2,7 +2,6 @@
 
 namespace App\Tests\Functional\Property;
 
-use App\Entity\ActivityLog;
 use App\Entity\CleaningRequest;
 use App\Entity\Property;
 use App\Service\Property\AccessCodeCipher;

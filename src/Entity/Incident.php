@@ -76,24 +76,120 @@ class Incident
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getMission(): ?CleaningRequest { return $this->mission; }
-    public function setMission(CleaningRequest $m): static { $this->mission = $m; return $this; }
-    public function getReporter(): ?User { return $this->reporter; }
-    public function setReporter(?User $u): static { $this->reporter = $u; return $this; }
-    public function getType(): string { return $this->type; }
-    public function setType(string $t): static { $this->type = $t; return $this; }
-    public function getTypeLabel(): string { return self::TYPES[$this->type] ?? $this->type; }
-    public function getDescription(): string { return $this->description; }
-    public function setDescription(?string $d): static { $this->description = trim((string) $d); return $this; }
-    public function getPhoto(): ?string { return $this->photo; }
-    public function setPhoto(?string $p): static { $this->photo = $p; return $this; }
-    public function getStatus(): string { return $this->status; }
-    public function setStatus(string $s): static { $this->status = $s; return $this; }
-    public function getStatusLabel(): string { return self::STATUSES[$this->status] ?? $this->status; }
-    public function getResolutionNote(): ?string { return $this->resolutionNote; }
-    public function setResolutionNote(?string $n): static { $n = trim((string) $n); $this->resolutionNote = '' === $n ? null : $n; return $this; }
-    public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
-    public function getResolvedAt(): ?\DateTimeImmutable { return $this->resolvedAt; }
-    public function setResolvedAt(?\DateTimeImmutable $d): static { $this->resolvedAt = $d; return $this; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getMission(): ?CleaningRequest
+    {
+        return $this->mission;
+    }
+
+    public function setMission(CleaningRequest $m): static
+    {
+        $this->mission = $m;
+
+        return $this;
+    }
+
+    public function getReporter(): ?User
+    {
+        return $this->reporter;
+    }
+
+    public function setReporter(?User $u): static
+    {
+        $this->reporter = $u;
+
+        return $this;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function setType(string $t): static
+    {
+        $this->type = $t;
+
+        return $this;
+    }
+
+    public function getTypeLabel(): string
+    {
+        return self::TYPES[$this->type] ?? $this->type;
+    }
+
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $d): static
+    {
+        $this->description = trim((string) $d);
+
+        return $this;
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
+    }
+
+    public function setPhoto(?string $p): static
+    {
+        $this->photo = $p;
+
+        return $this;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(string $s): static
+    {
+        $this->status = $s;
+
+        return $this;
+    }
+
+    public function getStatusLabel(): string
+    {
+        return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function getResolutionNote(): ?string
+    {
+        return $this->resolutionNote;
+    }
+
+    public function setResolutionNote(?string $n): static
+    {
+        $n = trim((string) $n);
+        $this->resolutionNote = '' === $n ? null : $n;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getResolvedAt(): ?\DateTimeImmutable
+    {
+        return $this->resolvedAt;
+    }
+
+    public function setResolvedAt(?\DateTimeImmutable $d): static
+    {
+        $this->resolvedAt = $d;
+
+        return $this;
+    }
 }

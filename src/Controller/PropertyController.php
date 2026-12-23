@@ -58,6 +58,7 @@ class PropertyController extends AbstractController
             $em->flush();
             $this->addFlash('success', 'Logement créé avec succès.');
             $this->warnIfInstructionsLookLikeCode($property);
+
             return $this->redirectToRoute('app_properties');
         }
 
@@ -96,6 +97,7 @@ class PropertyController extends AbstractController
             }
             $this->addFlash('success', 'Logement modifié avec succès.');
             $this->warnIfInstructionsLookLikeCode($property);
+
             return $this->redirectToRoute('app_properties');
         }
 
@@ -161,6 +163,7 @@ class PropertyController extends AbstractController
         $em->flush();
         $this->photos->remove($photo);
         $this->addFlash('success', 'Logement supprimé.');
+
         return $this->redirectToRoute('app_properties');
     }
 

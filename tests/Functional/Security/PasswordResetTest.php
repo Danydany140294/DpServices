@@ -3,7 +3,6 @@
 namespace App\Tests\Functional\Security;
 
 use App\Controller\PasswordResetController;
-use App\Entity\User;
 use App\Service\PasswordResetService;
 use App\Tests\Support\AppWebTestCase;
 

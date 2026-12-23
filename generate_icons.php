@@ -1,8 +1,10 @@
 <?php
-$source = __DIR__ . '/public/assets/images/logologo.png';
-$outputDir = __DIR__ . '/public/assets/images/icons/';
 
-function resizeImage($source, $dest, $size, $maskable = false) {
+$source = __DIR__.'/public/assets/images/logologo.png';
+$outputDir = __DIR__.'/public/assets/images/icons/';
+
+function resizeImage($source, $dest, $size, $maskable = false)
+{
     $img = imagecreatefrompng($source);
     $width = imagesx($img);
     $height = imagesy($img);
@@ -13,7 +15,7 @@ function resizeImage($source, $dest, $size, $maskable = false) {
     if ($maskable) {
         $bg = imagecolorallocate($canvas, 0x2C, 0x18, 0x10);
         imagefill($canvas, 0, 0, $bg);
-        $padding = (int)($size * 0.1);
+        $padding = (int) ($size * 0.1);
         $innerSize = $size - ($padding * 2);
         imagecopyresampled($canvas, $img, $padding, $padding, 0, 0, $innerSize, $innerSize, $width, $height);
     } else {
@@ -27,8 +29,8 @@ function resizeImage($source, $dest, $size, $maskable = false) {
     imagedestroy($canvas);
 }
 
-resizeImage($source, $outputDir . 'icon-192.png', 192);
-resizeImage($source, $outputDir . 'icon-512.png', 512);
-resizeImage($source, $outputDir . 'icon-512-maskable.png', 512, true);
+resizeImage($source, $outputDir.'icon-192.png', 192);
+resizeImage($source, $outputDir.'icon-512.png', 512);
+resizeImage($source, $outputDir.'icon-512-maskable.png', 512, true);
 
 echo "Icônes générées avec succès !\n";

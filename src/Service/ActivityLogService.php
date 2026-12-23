@@ -23,8 +23,9 @@ class ActivityLogService
 
     public function __construct(
         private EntityManagerInterface $em,
-        private Security $security
-    ) {}
+        private Security $security,
+    ) {
+    }
 
     /**
      * @param list<array{field: string, old: ?string, new: ?string}> $changes

@@ -34,7 +34,7 @@ final class SimulatedMailerSubscriber implements EventSubscriberInterface
 
     public function onMessage(MessageEvent $event): void
     {
-        if (!$this->appMode->isExternalSimulated() || $this->environment === 'test' || $event->isQueued()) {
+        if (!$this->appMode->isExternalSimulated() || 'test' === $this->environment || $event->isQueued()) {
             return;
         }
 

@@ -62,7 +62,7 @@ abstract class AppWebTestCase extends WebTestCase
         $n = ++self::$seq;
         $user = new User();
         $user->setEmail($o['email'] ?? sprintf('user%d-%s@example.test', $n, strtolower(str_replace('ROLE_', '', $role))));
-        $user->setRoles($role === 'ROLE_USER' ? [] : [$role]);
+        $user->setRoles('ROLE_USER' === $role ? [] : [$role]);
         $user->setFirstname($o['firstname'] ?? 'Prenom'.$n);
         $user->setLastname($o['lastname'] ?? 'Nom'.$n);
         $user->setPhone($o['phone'] ?? '0639980000');

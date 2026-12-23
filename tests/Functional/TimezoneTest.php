@@ -2,7 +2,6 @@
 
 namespace App\Tests\Functional;
 
-use App\Entity\Notification;
 use App\Tests\Support\AppWebTestCase;
 
 /** Point A10 : l'application est à l'heure de Paris, indépendamment du php.ini. */

@@ -36,14 +36,14 @@ class UserType extends AbstractType
                 'required' => false,
             ])
             ->add('sector', ChoiceType::class, [
-    'label' => 'Secteur',
-    'required' => false,
-    'placeholder' => 'Choisir un secteur',
-    'choices' => [
-        'Montpellier' => 'montpellier',
-        'Nîmes' => 'nimes',
-    ],
-])
+                'label' => 'Secteur',
+                'required' => false,
+                'placeholder' => 'Choisir un secteur',
+                'choices' => [
+                    'Montpellier' => 'montpellier',
+                    'Nîmes' => 'nimes',
+                ],
+            ])
         ;
         // Décision 7 / B17 : l'admin ne choisit ni ne change jamais un mot de passe ;
         // le titulaire le définit via le lien envoyé (bouton « Renvoyer le lien »).

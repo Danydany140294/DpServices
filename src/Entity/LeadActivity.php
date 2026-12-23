@@ -34,9 +34,9 @@ class LeadActivity
     private ?Lead $lead = null;
 
     public function __construct()
-{
-    $this->activityDate = new \DateTimeImmutable();
-}
+    {
+        $this->activityDate = new \DateTimeImmutable();
+    }
 
     public function getId(): ?int
     {

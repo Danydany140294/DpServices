@@ -2,14 +2,14 @@
 
 namespace App\Service;
 
-use App\Service\Google\GoogleAuthRevokedException;
 use App\Entity\CleaningRequest;
 use App\Service\Google\CalendarGatewayInterface;
-use GuzzleHttp\Client as GuzzleHttpClient;
+use App\Service\Google\GoogleAuthRevokedException;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Google\Service\Calendar\EventDateTime;
+use GuzzleHttp\Client as GuzzleHttpClient;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -82,10 +82,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
         $token = $this->client->fetchAccessTokenWithAuthCode($authCode);
 
         if (isset($token['error'])) {
-            throw new \RuntimeException(sprintf(
-                'Erreur lors de l\'échange du code Google : %s',
-                $token['error_description'] ?? $token['error']
-            ));
+            throw new \RuntimeException(sprintf('Erreur lors de l\'échange du code Google : %s', $token['error_description'] ?? $token['error']));
         }
 
         return $token;
@@ -98,9 +95,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
     private function authenticate(): void
     {
         if (empty($this->googleRefreshToken)) {
-            throw new \RuntimeException(
-                'GOOGLE_CALENDAR_REFRESH_TOKEN absent. Lancez la commande app:google-auth pour générer le refresh token initial.'
-            );
+            throw new \RuntimeException('GOOGLE_CALENDAR_REFRESH_TOKEN absent. Lancez la commande app:google-auth pour générer le refresh token initial.');
         }
 
         $token = $this->client->refreshToken($this->googleRefreshToken);
@@ -142,7 +137,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
      */
     public function getCalendarService(): GoogleCalendar
     {
-        if ($this->calendarService === null) {
+        if (null === $this->calendarService) {
             $this->calendarService = new GoogleCalendar($this->getClient());
         }
 
@@ -176,7 +171,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
             'timeMin' => ($timeMin ?? new \DateTime('-1 day'))->format(\DateTime::RFC3339),
         ];
 
-        if ($timeMax !== null) {
+        if (null !== $timeMax) {
             $params['timeMax'] = $timeMax->format(\DateTime::RFC3339);
         }
 
@@ -196,7 +191,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
      * Parcourt toutes les pages (nextPageToken). Toute erreur sur une page
      * interrompt et remonte : l'appelant ne reçoit jamais une liste partielle.
      *
-     * @param callable(?string): \Google\Service\Calendar\Events $fetchPage
+     * @param callable(?string): GoogleCalendar\Events $fetchPage
      *
      * @return GoogleEvent[]
      */
@@ -233,7 +228,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
 
     public function stopChannel(string $channelId, string $resourceId): void
     {
-        $channel = new \Google\Service\Calendar\Channel();
+        $channel = new GoogleCalendar\Channel();
         $channel->setId($channelId);
         $channel->setResourceId($resourceId);
         $this->getCalendarService()->channels->stop($channel);
@@ -272,12 +267,12 @@ class GoogleCalendarService implements CalendarGatewayInterface
      */
     private function buildEventTitle(CleaningRequest $cleaningRequest): string
     {
-        return \App\Service\Google\GoogleEventTitle::for($cleaningRequest);
+        return Google\GoogleEventTitle::for($cleaningRequest);
     }
 
     private function resolveGoogleColorId(?string $hex): ?string
     {
-        if ($hex === null) {
+        if (null === $hex) {
             return null;
         }
 
@@ -296,7 +291,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
         $parisTimezone = new \DateTimeZone('Europe/Paris');
 
         $start = new \DateTime(
-            $scheduledDate->format('Y-m-d') . ' ' . $scheduledTime->format('H:i:s'),
+            $scheduledDate->format('Y-m-d').' '.$scheduledTime->format('H:i:s'),
             $parisTimezone
         );
 
@@ -308,14 +303,14 @@ class GoogleCalendarService implements CalendarGatewayInterface
         $event->setDescription($cleaningRequest->getComment() ?? '');
 
         $colorId = $this->resolveGoogleColorId($cleaningRequest->getProperty()?->getColor());
-        if ($colorId !== null) {
+        if (null !== $colorId) {
             $event->setColorId($colorId);
         }
 
         // Identifiant de la mission caché dans l'événement : permet de reconnaître
         // un événement créé par l'application même si son id n'a pas été enregistré.
         if (null !== $cleaningRequest->getId()) {
-            $extended = new \Google\Service\Calendar\EventExtendedProperties();
+            $extended = new GoogleCalendar\EventExtendedProperties();
             $extended->setPrivate(['dpServicesMissionId' => (string) $cleaningRequest->getId()]);
             $event->setExtendedProperties($extended);
         }
@@ -361,9 +356,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
         $googleEventId = $cleaningRequest->getGoogleEventId();
 
         if (empty($googleEventId)) {
-            throw new \InvalidArgumentException(
-                'Impossible de mettre à jour : cette mission n\'a pas de googleEventId. Utilisez createGoogleEvent() à la place.'
-            );
+            throw new \InvalidArgumentException('Impossible de mettre à jour : cette mission n\'a pas de googleEventId. Utilisez createGoogleEvent() à la place.');
         }
 
         $calendar = $this->getCalendarService();
@@ -392,7 +385,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
                 'google_event_id' => $googleEventId,
             ]);
         } catch (\Google\Service\Exception $e) {
-            if ($e->getCode() === 410 || $e->getCode() === 404) {
+            if (410 === $e->getCode() || 404 === $e->getCode()) {
                 // Déjà supprimé côté Google : on considère que l'objectif est atteint.
                 $this->logger->info('GoogleCalendarService: événement déjà absent côté Google (ignoré)', [
                     'google_event_id' => $googleEventId,
@@ -431,7 +424,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
     {
         $calendar = $this->getCalendarService();
 
-        $channel = new \Google\Service\Calendar\Channel();
+        $channel = new GoogleCalendar\Channel();
         $channel->setId($channelId);
         $channel->setType('web_hook');
         $channel->setAddress($callbackUrl);

@@ -4,7 +4,6 @@ namespace App\Controller;
 
 use App\Repository\LeadRepository;
 use App\Service\AppMode;
-use App\Repository\DevisRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,22 +30,22 @@ class AcquisitionController extends AbstractController
         // qu'un dashboard vide à 0 partout. Dès qu'un vrai lead existe, les vraies
         // statistiques reprennent la main automatiquement.
         // Décision 1 : statistiques fictives UNIQUEMENT sur l'installation de démonstration.
-        $isDemoData = $appMode->isDemo() && count($allLeads) === 0;
+        $isDemoData = $appMode->isDemo() && 0 === count($allLeads);
 
         if ($isDemoData) {
             return $this->render('acquisition/dashboard_acquisition.html.twig', $this->getDemoStats());
         }
 
         $total = count($allLeads);
-        $clients = count(array_filter($allLeads, fn($l) => $l->getStatus() === 'CLIENT'));
-        $qualified = count(array_filter($allLeads, fn($l) => $l->getScore() >= 50));
-        $lost = count(array_filter($allLeads, fn($l) => $l->getStatus() === 'LOST'));
+        $clients = count(array_filter($allLeads, fn ($l) => 'CLIENT' === $l->getStatus()));
+        $qualified = count(array_filter($allLeads, fn ($l) => $l->getScore() >= 50));
+        $lost = count(array_filter($allLeads, fn ($l) => 'LOST' === $l->getStatus()));
 
         $conversionRate = $total > 0 ? round(($clients / $total) * 100, 1) : 0;
 
         // J67 — CA potentiel : leads qualifiés (score >= 50, pas encore clients) × tarif moyen estimé (45€/prestation)
         $avgTarif = 45;
-        $potentialLeads = count(array_filter($allLeads, fn($l) => $l->getScore() >= 50 && $l->getStatus() !== 'CLIENT' && $l->getStatus() !== 'LOST'));
+        $potentialLeads = count(array_filter($allLeads, fn ($l) => $l->getScore() >= 50 && 'CLIENT' !== $l->getStatus() && 'LOST' !== $l->getStatus()));
         $potentialRevenue = $potentialLeads * $avgTarif;
 
         $byCategory = [];
@@ -64,11 +63,11 @@ class AcquisitionController extends AbstractController
         $activityRepo = $em->getRepository(\App\Entity\LeadActivity::class);
         $allActivities = $activityRepo->findAll();
 
-        $emailsSent = count(array_filter($allActivities, fn($a) => $a->getType() === 'EMAIL'));
-        $smsSent = count(array_filter($allActivities, fn($a) => $a->getType() === 'SMS'));
+        $emailsSent = count(array_filter($allActivities, fn ($a) => 'EMAIL' === $a->getType()));
+        $smsSent = count(array_filter($allActivities, fn ($a) => 'SMS' === $a->getType()));
 
-        $positiveResponses = count(array_filter($allActivities, fn($a) => $a->getResult() === 'POSITIVE'));
-        $totalContacted = count(array_filter($allActivities, fn($a) => in_array($a->getType(), ['EMAIL', 'SMS', 'CALL'])));
+        $positiveResponses = count(array_filter($allActivities, fn ($a) => 'POSITIVE' === $a->getResult()));
+        $totalContacted = count(array_filter($allActivities, fn ($a) => in_array($a->getType(), ['EMAIL', 'SMS', 'CALL'])));
         $responseRate = $totalContacted > 0 ? round(($positiveResponses / $totalContacted) * 100, 1) : 0;
 
         return $this->render('acquisition/dashboard_acquisition.html.twig', [

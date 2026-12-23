@@ -121,7 +121,7 @@ final class ScheduledTaskMonitoringTest extends AppWebTestCase
      * Lance la commande en déclenchant les VRAIS événements console (COMMAND, ERROR,
      * TERMINATE) par le répartiteur de l'application, comme le fait bin/console.
      * (ApplicationTester n'est pas utilisé : il fait sortir les données du test de
-     * la transaction annulée en fin de test.)
+     * la transaction annulée en fin de test.).
      */
     private function runTask(string $command, ?string &$display = null): int
     {

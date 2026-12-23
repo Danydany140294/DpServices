@@ -17,7 +17,8 @@ class EmailService
     public function __construct(
         private MailerInterface $mailer,
         private CompanySettingsProvider $company,
-    ) {}
+    ) {
+    }
 
     /** Partie 2 a : réponse vers l'e-mail de contact de l'entreprise, s'il est renseigné. */
     private function send(Email $email): void
@@ -43,21 +44,21 @@ class EmailService
     {
         $email = (new Email())
             ->to($to)
-            ->subject('Nouvelle mission assignée — ' . self::oneLine($property))
+            ->subject('Nouvelle mission assignée — '.self::oneLine($property))
             ->text(
-                "Nouvelle mission, $firstname !\n\n" .
-                "Une nouvelle mission vous a été assignée :\n" .
-                "- Logement : $property\n- Date : $date\n- Heure : $time\n\n" .
-                "Connectez-vous sur DP Services pour voir les détails."
+                "Nouvelle mission, $firstname !\n\n".
+                "Une nouvelle mission vous a été assignée :\n".
+                "- Logement : $property\n- Date : $date\n- Heure : $time\n\n".
+                'Connectez-vous sur DP Services pour voir les détails.'
             )
             ->html(
-                '<h1>Nouvelle mission, ' . self::e($firstname) . ' !</h1>' .
-                '<p>Une nouvelle mission vous a été assignée :</p>' .
-                '<ul>' .
-                '<li><strong>Logement :</strong> ' . self::e($property) . '</li>' .
-                '<li><strong>Date :</strong> ' . self::e($date) . '</li>' .
-                '<li><strong>Heure :</strong> ' . self::e($time) . '</li>' .
-                '</ul>' .
+                '<h1>Nouvelle mission, '.self::e($firstname).' !</h1>'.
+                '<p>Une nouvelle mission vous a été assignée :</p>'.
+                '<ul>'.
+                '<li><strong>Logement :</strong> '.self::e($property).'</li>'.
+                '<li><strong>Date :</strong> '.self::e($date).'</li>'.
+                '<li><strong>Heure :</strong> '.self::e($time).'</li>'.
+                '</ul>'.
                 '<p>Connectez-vous sur DP Services pour voir les détails.</p>'
             );
 
@@ -68,14 +69,14 @@ class EmailService
     {
         $email = (new Email())
             ->to($to)
-            ->subject('Mission terminée — ' . self::oneLine($property))
+            ->subject('Mission terminée — '.self::oneLine($property))
             ->text("Mission terminée !\n\n- Logement : $property\n- Date : $date")
             ->html(
-                '<h1>Mission terminée !</h1>' .
-                '<p>La mission suivante a été marquée comme terminée :</p>' .
-                '<ul>' .
-                '<li><strong>Logement :</strong> ' . self::e($property) . '</li>' .
-                '<li><strong>Date :</strong> ' . self::e($date) . '</li>' .
+                '<h1>Mission terminée !</h1>'.
+                '<p>La mission suivante a été marquée comme terminée :</p>'.
+                '<ul>'.
+                '<li><strong>Logement :</strong> '.self::e($property).'</li>'.
+                '<li><strong>Date :</strong> '.self::e($date).'</li>'.
                 '</ul>'
             );
 
@@ -92,16 +93,16 @@ class EmailService
             ->to($to)
             ->subject('Activez votre compte DP Services')
             ->text(
-                "Bonjour $firstname,\n\n" .
-                "Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, ouvrez ce lien :\n$url\n\n" .
-                "Ce lien ne fonctionne qu'une fois et expire le $limit.\n" .
+                "Bonjour $firstname,\n\n".
+                "Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, ouvrez ce lien :\n$url\n\n".
+                "Ce lien ne fonctionne qu'une fois et expire le $limit.\n".
                 "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."
             )
             ->html(
-                '<h1>Bonjour ' . self::e($firstname) . ',</h1>' .
-                '<p>Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, cliquez sur le lien ci-dessous :</p>' .
-                '<p><a href="' . self::e($url) . '">Activer mon compte</a></p>' .
-                '<p>Ce lien ne fonctionne qu\'une fois et expire le ' . self::e($limit) . '.</p>' .
+                '<h1>Bonjour '.self::e($firstname).',</h1>'.
+                '<p>Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, cliquez sur le lien ci-dessous :</p>'.
+                '<p><a href="'.self::e($url).'">Activer mon compte</a></p>'.
+                '<p>Ce lien ne fonctionne qu\'une fois et expire le '.self::e($limit).'.</p>'.
                 '<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.</p>'
             );
 
@@ -115,16 +116,16 @@ class EmailService
             ->to($to)
             ->subject('Réinitialisation de votre mot de passe DP Services')
             ->text(
-                "Bonjour $firstname,\n\n" .
-                "Pour choisir un nouveau mot de passe, ouvrez ce lien :\n$url\n\n" .
-                "Ce lien ne fonctionne qu'une fois et pendant $minutes minutes.\n" .
+                "Bonjour $firstname,\n\n".
+                "Pour choisir un nouveau mot de passe, ouvrez ce lien :\n$url\n\n".
+                "Ce lien ne fonctionne qu'une fois et pendant $minutes minutes.\n".
                 "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable."
             )
             ->html(
-                '<h1>Bonjour ' . self::e($firstname) . ',</h1>' .
-                '<p>Pour choisir un nouveau mot de passe, cliquez sur le lien ci-dessous :</p>' .
-                '<p><a href="' . self::e($url) . '">Choisir un nouveau mot de passe</a></p>' .
-                '<p>Ce lien ne fonctionne qu\'une fois et pendant ' . $minutes . ' minutes.</p>' .
+                '<h1>Bonjour '.self::e($firstname).',</h1>'.
+                '<p>Pour choisir un nouveau mot de passe, cliquez sur le lien ci-dessous :</p>'.
+                '<p><a href="'.self::e($url).'">Choisir un nouveau mot de passe</a></p>'.
+                '<p>Ce lien ne fonctionne qu\'une fois et pendant '.$minutes.' minutes.</p>'.
                 '<p>Si vous n\'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.</p>'
             );
 
@@ -135,15 +136,15 @@ class EmailService
     {
         $email = (new Email())
             ->to($to)
-            ->subject('Votre devis DP Services N°' . $devisId)
+            ->subject('Votre devis DP Services N°'.$devisId)
             ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par ".$this->company->get()->getName().".\n\nCordialement,\n".$this->company->get()->getEmailSignature())
             ->html(
-                '<h1>Bonjour,</h1>' .
-                '<p>Veuillez trouver ci-joint votre devis N°' . $devisId . ' établi par ' . self::e($this->company->get()->getName()) . '.</p>' .
-                '<p>N\'hésitez pas à nous contacter pour toute question.</p>' .
-                '<p>Cordialement,<br>' . self::e($this->company->get()->getEmailSignature()) . '</p>'
+                '<h1>Bonjour,</h1>'.
+                '<p>Veuillez trouver ci-joint votre devis N°'.$devisId.' établi par '.self::e($this->company->get()->getName()).'.</p>'.
+                '<p>N\'hésitez pas à nous contacter pour toute question.</p>'.
+                '<p>Cordialement,<br>'.self::e($this->company->get()->getEmailSignature()).'</p>'
             )
-            ->attach($pdfContent, 'devis-' . $devisId . '.pdf', 'application/pdf');
+            ->attach($pdfContent, 'devis-'.$devisId.'.pdf', 'application/pdf');
 
         $this->send($email);
     }

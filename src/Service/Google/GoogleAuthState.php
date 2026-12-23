@@ -27,6 +27,7 @@ final class GoogleAuthState
         '4. Lancer app:sync-google-pull, ou attendre 15 minutes : l\'alerte disparaît dès qu\'une synchronisation réussit.',
         'Si cela revient toutes les semaines : l\'application Google est en mode « test » dans la console Google ; la passer « en production ».',
     ];
+
     public function __construct(
         private readonly SyncLogRepository $logs,
         private readonly EntityManagerInterface $em,

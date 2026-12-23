@@ -2,26 +2,23 @@
 
 namespace App\Controller;
 
+use App\Entity\CleaningRequest;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\NotificationRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Security\MissionVoter;
+use App\Service\Mission\MissionWorkflow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use App\Entity\CleaningRequest;
-use App\Security\MissionVoter;
-use App\Entity\Notification;
-use App\Service\ActivityLogService;
-use App\Service\NotificationService;
-use App\Service\Mission\MissionWorkflow;
-use Symfony\Component\HttpFoundation\Request;
 
 #[Route('/cleaner')]
 #[IsGranted('ROLE_CLEANER')]
 class CleanerController extends AbstractController
 {
     use AppUserTrait;
+
     #[Route('', name: 'app_cleaner')]
     public function index(CleaningRequestRepository $repo): Response
     {
@@ -34,7 +31,7 @@ class CleanerController extends AbstractController
         $todayMissionsCount = 0;
         foreach ($missions as $mission) {
             if ($mission->getScheduledDate()->format('Y-m-d') === $today->format('Y-m-d')) {
-                $todayMissionsCount++;
+                ++$todayMissionsCount;
             }
         }
 
@@ -127,9 +124,9 @@ class CleanerController extends AbstractController
         $missions = $repo->findCompletedForCleaner($this->getUser());
 
         return $this->render('cleaner/history.html.twig', [
-    'missions' => $missions,
-    'today' => new \DateTime('today'),
-]);
+            'missions' => $missions,
+            'today' => new \DateTime('today'),
+        ]);
     }
 
     #[Route('/messages', name: 'app_cleaner_messages')]
@@ -146,8 +143,8 @@ class CleanerController extends AbstractController
     {
         return $this->render('cleaner/profile.html.twig', [
             'user' => $this->getUser(),
-           
-    'today' => new \DateTime('today'),
+
+            'today' => new \DateTime('today'),
         ]);
     }
 }

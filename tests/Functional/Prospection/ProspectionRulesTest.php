@@ -51,7 +51,7 @@ final class ProspectionRulesTest extends AppWebTestCase
         $sig = static::getContainer()->get(UnsubscribeSigner::class)->sign($send->getId());
         self::assertStringContainsString('/stop/'.$send->getId().'/'.$sig, $email->getTextBody());
         self::assertStringContainsString('Conciergerie Test est référencée publiquement comme professionnel', $email->getTextBody());
-        self::assertSame('<'.'http://localhost/stop/'.$send->getId().'/'.$sig.'>', $email->getHeaders()->get('List-Unsubscribe')->getBodyAsString());
+        self::assertSame('<http://localhost/stop/'.$send->getId().'/'.$sig.'>', $email->getHeaders()->get('List-Unsubscribe')->getBodyAsString());
     }
 
     public function testSmsContainsStopLink(): void

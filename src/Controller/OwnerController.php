@@ -15,6 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class OwnerController extends AbstractController
 {
     use MissionListTrait;
+
     #[Route('', name: 'app_owner')]
     public function index(PropertyRepository $propertyRepo, CleaningRequestRepository $requestRepo): Response
     {
@@ -27,18 +28,18 @@ class OwnerController extends AbstractController
 
         $requests = $requestRepo->findBy(['property' => $properties], ['scheduledDate' => 'ASC']);
 
-        $pendingCount = count(array_filter($requests, fn($r) => $r->getStatus() === 'PENDING'));
+        $pendingCount = count(array_filter($requests, fn ($r) => 'PENDING' === $r->getStatus()));
 
         $today = new \DateTime('today');
         $upcoming = array_filter($requests, function ($r) use ($today) {
-            return $r->getStatus() !== 'CANCELLED'
-                && $r->getStatus() !== 'COMPLETED'
-                && $r->getScheduledDate() !== null
+            return 'CANCELLED' !== $r->getStatus()
+                && 'COMPLETED' !== $r->getStatus()
+                && null !== $r->getScheduledDate()
                 && $r->getScheduledDate() >= $today;
         });
         $upcomingCount = count($upcoming);
 
-        usort($upcoming, fn($a, $b) => $a->getScheduledDate() <=> $b->getScheduledDate()
+        usort($upcoming, fn ($a, $b) => $a->getScheduledDate() <=> $b->getScheduledDate()
             ?: $a->getScheduledTime() <=> $b->getScheduledTime());
         $nextRequest = $upcoming[0] ?? null;
 

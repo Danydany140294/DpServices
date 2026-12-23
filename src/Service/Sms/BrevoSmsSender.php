@@ -22,7 +22,7 @@ final class BrevoSmsSender implements SmsSenderInterface
 
     public function send(string $phone, string $message): void
     {
-        if ($this->brevoApiKey === '') {
+        if ('' === $this->brevoApiKey) {
             throw new \RuntimeException('BREVO_API_KEY absente : SMS non envoyé.');
         }
 

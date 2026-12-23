@@ -15,7 +15,7 @@ trait CsrfGuardTrait
     {
         $token = $request->headers->get('X-CSRF-Token') ?? $request->request->get('_token');
 
-        if (!is_string($token) || $token === '' || !$this->isCsrfTokenValid($tokenId, $token)) {
+        if (!is_string($token) || '' === $token || !$this->isCsrfTokenValid($tokenId, $token)) {
             throw new AccessDeniedHttpException('Jeton de sécurité (CSRF) invalide ou absent.');
         }
     }

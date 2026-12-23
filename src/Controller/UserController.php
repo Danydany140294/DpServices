@@ -7,8 +7,8 @@ use App\Entity\Notification;
 use App\Entity\User;
 use App\Form\UserType;
 use App\Repository\UserRepository;
-use App\Service\ActivityLogService;
 use App\Service\AccountActivationService;
+use App\Service\ActivityLogService;
 use App\Service\UserDeactivationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,7 +41,7 @@ class UserController extends AbstractController
             $activation->createToken($user);
             $em->persist($user);
             $em->flush();
-            $activityLogger->log('Utilisateur créé', $user->getFirstname() . ' ' . $user->getLastname() . ' (' . $user->getEmail() . ')');
+            $activityLogger->log('Utilisateur créé', $user->getFirstname().' '.$user->getLastname().' ('.$user->getEmail().')');
 
             try {
                 $activation->sendActivationLink($user);
@@ -70,8 +70,9 @@ class UserController extends AbstractController
                 $user->setRoles(array_values(array_unique([...$user->getRoles(), 'ROLE_ADMIN'])));
             }
             $em->flush();
-            $activityLogger->log('Utilisateur modifié', $user->getFirstname() . ' ' . $user->getLastname(), 'Utilisateur n° '.$user->getId(), ActivityLogService::diff($before, self::snapshot($user), self::LABELS));
+            $activityLogger->log('Utilisateur modifié', $user->getFirstname().' '.$user->getLastname(), 'Utilisateur n° '.$user->getId(), ActivityLogService::diff($before, self::snapshot($user), self::LABELS));
             $this->addFlash('success', 'Utilisateur modifié avec succès.');
+
             return $this->redirectToRoute('app_users');
         }
 
@@ -112,7 +113,7 @@ class UserController extends AbstractController
     #[Route('/{id}/delete', name: 'app_user_delete', methods: ['POST'])]
     public function delete(User $user, Request $request, EntityManagerInterface $em, ActivityLogService $activityLogger, UserRepository $users): Response
     {
-        if ($this->isCsrfTokenValid('delete' . $user->getId(), $request->request->get('_token'))) {
+        if ($this->isCsrfTokenValid('delete'.$user->getId(), $request->request->get('_token'))) {
             if ($user === $this->getUser()) {
                 $this->addFlash('error', 'Vous ne pouvez pas supprimer votre propre compte.');
 
@@ -130,7 +131,7 @@ class UserController extends AbstractController
 
                 return $this->redirectToRoute('app_users');
             }
-            $name = $user->getFirstname() . ' ' . $user->getLastname();
+            $name = $user->getFirstname().' '.$user->getLastname();
             // Ses notifications partent avec lui ; le journal garde l'action sans l'auteur.
             foreach ($em->getRepository(Notification::class)->findBy(['recipient' => $user]) as $notification) {
                 $em->remove($notification);
@@ -143,6 +144,7 @@ class UserController extends AbstractController
             $activityLogger->log('Utilisateur supprimé', $name);
             $this->addFlash('success', 'Utilisateur supprimé.');
         }
+
         return $this->redirectToRoute('app_users');
     }
 

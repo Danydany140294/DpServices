@@ -42,70 +42,70 @@ class LeadRepository extends ServiceEntityRepository
     //    }
 
     public function findWithFilters(?string $status, ?string $city, ?string $categoryId): array
-{
-    $qb = $this->createQueryBuilder('l')
-        ->leftJoin('l.category', 'c')
-        ->orderBy('l.score', 'DESC');
+    {
+        $qb = $this->createQueryBuilder('l')
+            ->leftJoin('l.category', 'c')
+            ->orderBy('l.score', 'DESC');
 
-    if ($status) {
-        $qb->andWhere('l.status = :status')
-           ->setParameter('status', $status);
+        if ($status) {
+            $qb->andWhere('l.status = :status')
+               ->setParameter('status', $status);
+        }
+
+        if ($city) {
+            $qb->andWhere('l.city LIKE :city')
+               ->setParameter('city', '%'.$city.'%');
+        }
+
+        if ($categoryId) {
+            $qb->andWhere('c.id = :category')
+               ->setParameter('category', $categoryId);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
-    if ($city) {
-        $qb->andWhere('l.city LIKE :city')
-           ->setParameter('city', '%' . $city . '%');
+    public function findWithFiltersQuery(?string $status, ?string $city, ?string $categoryId, ?string $scoreMin = null, ?string $followUp = null): \Doctrine\ORM\Query
+    {
+        $qb = $this->createQueryBuilder('l')
+            ->leftJoin('l.category', 'c')
+            ->orderBy('l.score', 'DESC');
+
+        if ($status) {
+            $qb->andWhere('l.status = :status')
+               ->setParameter('status', $status);
+        }
+        if ($city) {
+            $qb->andWhere('l.city LIKE :city')
+               ->setParameter('city', '%'.$city.'%');
+        }
+        if ($categoryId) {
+            $qb->andWhere('c.id = :category')
+               ->setParameter('category', $categoryId);
+        }
+        if ($scoreMin) {
+            $qb->andWhere('l.score >= :scoreMin')
+               ->setParameter('scoreMin', (int) $scoreMin);
+        }
+        if ($followUp) {
+            $qb->andWhere('l.nextFollowUp = :followUp')
+               ->setParameter('followUp', new \DateTime($followUp));
+        }
+
+        return $qb->getQuery();
     }
 
-    if ($categoryId) {
-        $qb->andWhere('c.id = :category')
-           ->setParameter('category', $categoryId);
-    }
+    public function findNoResponseSince7Days(): array
+    {
+        $sevenDaysAgo = new \DateTimeImmutable('-7 days');
 
-    return $qb->getQuery()->getResult();
-}
-
-public function findWithFiltersQuery(?string $status, ?string $city, ?string $categoryId, ?string $scoreMin = null, ?string $followUp = null): \Doctrine\ORM\Query
-{
-    $qb = $this->createQueryBuilder('l')
-        ->leftJoin('l.category', 'c')
-        ->orderBy('l.score', 'DESC');
-
-    if ($status) {
-        $qb->andWhere('l.status = :status')
-           ->setParameter('status', $status);
+        return $this->createQueryBuilder('l')
+            ->where('l.status IN (:statuses)')
+            ->andWhere('l.createdAt <= :sevenDaysAgo')
+            ->setParameter('statuses', ['CONTACTED', 'DISCUSSION', 'QUOTE_SENT'])
+            ->setParameter('sevenDaysAgo', $sevenDaysAgo)
+            ->orderBy('l.score', 'DESC')
+            ->getQuery()
+            ->getResult();
     }
-    if ($city) {
-        $qb->andWhere('l.city LIKE :city')
-           ->setParameter('city', '%' . $city . '%');
-    }
-    if ($categoryId) {
-        $qb->andWhere('c.id = :category')
-           ->setParameter('category', $categoryId);
-    }
-    if ($scoreMin) {
-        $qb->andWhere('l.score >= :scoreMin')
-           ->setParameter('scoreMin', (int) $scoreMin);
-    }
-    if ($followUp) {
-        $qb->andWhere('l.nextFollowUp = :followUp')
-           ->setParameter('followUp', new \DateTime($followUp));
-    }
-
-    return $qb->getQuery();
-}
-
-public function findNoResponseSince7Days(): array
-{
-    $sevenDaysAgo = new \DateTimeImmutable('-7 days');
-
-    return $this->createQueryBuilder('l')
-        ->where('l.status IN (:statuses)')
-        ->andWhere('l.createdAt <= :sevenDaysAgo')
-        ->setParameter('statuses', ['CONTACTED', 'DISCUSSION', 'QUOTE_SENT'])
-        ->setParameter('sevenDaysAgo', $sevenDaysAgo)
-        ->orderBy('l.score', 'DESC')
-        ->getQuery()
-        ->getResult();
-}
 }

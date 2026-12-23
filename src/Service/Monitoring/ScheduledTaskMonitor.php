@@ -5,8 +5,8 @@ namespace App\Service\Monitoring;
 use App\Entity\Notification;
 use App\Entity\ScheduledTaskRun;
 use App\Repository\ScheduledTaskRunRepository;
-use App\Service\Google\GoogleAuthState;
 use App\Service\AppMode;
+use App\Service\Google\GoogleAuthState;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ScheduledTaskMonitor
 {
     /**
-     * commande => [libellé, intervalle prévu en minutes (null = pas planifiée par défaut), échecs consécutifs avant alerte]
+     * commande => [libellé, intervalle prévu en minutes (null = pas planifiée par défaut), échecs consécutifs avant alerte].
      *
      * @var array<string, array{0: string, 1: ?int, 2: int}>
      */

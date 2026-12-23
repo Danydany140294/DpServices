@@ -76,27 +76,130 @@ class CompanySettings
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $updatedAt = null;
 
-    public function getId(): int { return $this->id; }
-    public function getName(): string { return $this->name; }
-    public function setName(?string $v): static { $this->name = trim((string) $v); return $this; }
-    public function getPhone(): ?string { return $this->phone; }
-    public function setPhone(?string $v): static { $this->phone = self::clean($v); return $this; }
-    public function getEmail(): ?string { return $this->email; }
-    public function setEmail(?string $v): static { $this->email = self::clean($v); return $this; }
-    public function getAddress(): ?string { return $this->address; }
-    public function setAddress(?string $v): static { $this->address = self::clean($v); return $this; }
-    public function getSiret(): ?string { return $this->siret; }
-    public function setSiret(?string $v): static { $this->siret = self::clean($v); return $this; }
-    public function getTagline(): ?string { return $this->tagline; }
-    public function setTagline(?string $v): static { $this->tagline = self::clean($v); return $this; }
-    public function getVatMention(): ?string { return $this->vatMention; }
-    public function setVatMention(?string $v): static { $this->vatMention = self::clean($v); return $this; }
-    public function getQuoteValidityDays(): int { return $this->quoteValidityDays; }
-    public function setQuoteValidityDays(?int $v): static { $this->quoteValidityDays = (int) $v; return $this; }
-    public function getEmailSignature(): string { return $this->emailSignature; }
-    public function setEmailSignature(?string $v): static { $this->emailSignature = trim((string) $v); return $this; }
-    public function getUpdatedAt(): ?\DateTimeImmutable { return $this->updatedAt; }
-    public function setUpdatedAt(?\DateTimeImmutable $v): static { $this->updatedAt = $v; return $this; }
+    public function getId(): int
+    {
+        return $this->id;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(?string $v): static
+    {
+        $this->name = trim((string) $v);
+
+        return $this;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $v): static
+    {
+        $this->phone = self::clean($v);
+
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(?string $v): static
+    {
+        $this->email = self::clean($v);
+
+        return $this;
+    }
+
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
+
+    public function setAddress(?string $v): static
+    {
+        $this->address = self::clean($v);
+
+        return $this;
+    }
+
+    public function getSiret(): ?string
+    {
+        return $this->siret;
+    }
+
+    public function setSiret(?string $v): static
+    {
+        $this->siret = self::clean($v);
+
+        return $this;
+    }
+
+    public function getTagline(): ?string
+    {
+        return $this->tagline;
+    }
+
+    public function setTagline(?string $v): static
+    {
+        $this->tagline = self::clean($v);
+
+        return $this;
+    }
+
+    public function getVatMention(): ?string
+    {
+        return $this->vatMention;
+    }
+
+    public function setVatMention(?string $v): static
+    {
+        $this->vatMention = self::clean($v);
+
+        return $this;
+    }
+
+    public function getQuoteValidityDays(): int
+    {
+        return $this->quoteValidityDays;
+    }
+
+    public function setQuoteValidityDays(?int $v): static
+    {
+        $this->quoteValidityDays = (int) $v;
+
+        return $this;
+    }
+
+    public function getEmailSignature(): string
+    {
+        return $this->emailSignature;
+    }
+
+    public function setEmailSignature(?string $v): static
+    {
+        $this->emailSignature = trim((string) $v);
+
+        return $this;
+    }
+
+    public function getUpdatedAt(): ?\DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function setUpdatedAt(?\DateTimeImmutable $v): static
+    {
+        $this->updatedAt = $v;
+
+        return $this;
+    }
 
     /** @return array<string, string|int|null> pour comparer avant et après (journal). */
     public function toArray(): array

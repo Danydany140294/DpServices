@@ -24,7 +24,7 @@ class NotificationExtension extends AbstractExtension
 
     public function getUnreadCount(?User $user): int
     {
-        if ($user === null) {
+        if (null === $user) {
             return 0;
         }
 
@@ -32,11 +32,11 @@ class NotificationExtension extends AbstractExtension
     }
 
     public function getRecent(?User $user, int $limit = 20): array
-{
-    if ($user === null) {
-        return [];
-    }
+    {
+        if (null === $user) {
+            return [];
+        }
 
-    return $this->notificationRepository->findUnreadFor($user, $limit);
-}
+        return $this->notificationRepository->findUnreadFor($user, $limit);
+    }
 }

@@ -43,7 +43,7 @@ class CreateAdminCommand extends Command
             }
         }
 
-        if ($existingAdmin !== null) {
+        if (null !== $existingAdmin) {
             $io->warning(sprintf('Un admin existe déjà : %s. Cette commande va tout de même en créer un nouveau si tu continues.', $existingAdmin->getEmail()));
             if (!$io->confirm('Continuer quand même ?', false)) {
                 return Command::SUCCESS;
@@ -59,7 +59,7 @@ class CreateAdminCommand extends Command
         $passwordQuestion->setHiddenFallback(false);
         $password = $this->getHelper('question')->ask($input, $output, $passwordQuestion);
 
-        if ($password === null || strlen($password) < 12) {
+        if (null === $password || strlen($password) < 12) {
             $io->error('Mot de passe trop court (minimum 12 caractères).');
 
             return Command::FAILURE;

@@ -10,7 +10,7 @@ use Doctrine\ORM\Events;
 /**
  * Décision 5 : un prospect recréé ou réimporté alors que son e-mail ou son
  * téléphone est sur la liste d'opposition est aussitôt marqué « ne plus
- * contacter ». (L'envoi revérifie de toute façon la liste à chaque fois.)
+ * contacter ». (L'envoi revérifie de toute façon la liste à chaque fois.).
  */
 #[AsEntityListener(event: Events::prePersist, method: 'prePersist', entity: Lead::class)]
 final class LeadOppositionListener

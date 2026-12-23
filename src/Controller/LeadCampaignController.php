@@ -2,13 +2,13 @@
 
 namespace App\Controller;
 
-use App\Entity\LeadActivity;
-use App\Repository\LeadRepository;
 use App\Entity\Lead;
+use App\Entity\LeadActivity;
 use App\Entity\ProspectionSend;
-use App\Service\Prospection\ProspectionSender;
+use App\Repository\LeadRepository;
 use App\Service\ActivityLogService;
 use App\Service\MistralService;
+use App\Service\Prospection\ProspectionSender;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,20 +30,20 @@ class LeadCampaignController extends AbstractController
         ProspectionSender $sender,
         EntityManagerInterface $em,
         ActivityLogService $logger,
-        MistralService $mistral
+        MistralService $mistral,
     ): Response {
         $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrf('campaign_email'.$lead->getId(), $request);
             $subject = $request->request->get('subject');
-            $body    = $request->request->get('body');
+            $body = $request->request->get('body');
 
             // Génération IA
             if ($request->request->get('generate_ai')) {
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
-                $city     = $lead->getCity() ?? 'votre ville';
-                $prompt   = "Écris un email de prospection professionnel et personnalisé pour proposer des services de ménage Airbnb à une entreprise de type '$category' située à $city. Signe avec 'L\'équipe DP Services'. Email direct, chaleureux, 150 mots max. Donne uniquement l'email sans commentaires.";
+                $city = $lead->getCity() ?? 'votre ville';
+                $prompt = "Écris un email de prospection professionnel et personnalisé pour proposer des services de ménage Airbnb à une entreprise de type '$category' située à $city. Signe avec 'L\'équipe DP Services'. Email direct, chaleureux, 150 mots max. Donne uniquement l'email sans commentaires.";
 
                 $aiBody = $mistral->generate($prompt);
                 if (MistralService::failed($aiBody)) {
@@ -53,9 +53,9 @@ class LeadCampaignController extends AbstractController
                 }
 
                 return $this->render('lead_campaign/email.html.twig', [
-                    'lead'      => $lead,
-                    'aiBody'    => $aiBody,
-                    'aiSubject' => 'Nos services de ménage Airbnb — ' . $city,
+                    'lead' => $lead,
+                    'aiBody' => $aiBody,
+                    'aiSubject' => 'Nos services de ménage Airbnb — '.$city,
                 ]);
             }
 
@@ -67,9 +67,9 @@ class LeadCampaignController extends AbstractController
             }
 
             return $this->render('lead_campaign/email_confirm.html.twig', [
-                'lead'    => $lead,
+                'lead' => $lead,
                 'subject' => $subject,
-                'body'    => $body,
+                'body' => $body,
             ]);
         }
 
@@ -84,7 +84,7 @@ class LeadCampaignController extends AbstractController
         ProspectionSender $sender,
         EntityManagerInterface $em,
         ActivityLogService $logger,
-        MistralService $mistral
+        MistralService $mistral,
     ): Response {
         $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
 
@@ -95,8 +95,8 @@ class LeadCampaignController extends AbstractController
             // Génération IA
             if ($request->request->get('generate_ai')) {
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
-                $city     = $lead->getCity() ?? 'votre ville';
-                $prompt   = "Écris un SMS de prospection pour proposer des services de ménage Airbnb à une entreprise de type '$category' à $city. Maximum 160 caractères. SMS direct et professionnel. Donne uniquement le texte du SMS sans commentaires.";
+                $city = $lead->getCity() ?? 'votre ville';
+                $prompt = "Écris un SMS de prospection pour proposer des services de ménage Airbnb à une entreprise de type '$category' à $city. Maximum 160 caractères. SMS direct et professionnel. Donne uniquement le texte du SMS sans commentaires.";
 
                 $aiMessage = $mistral->generate($prompt);
                 if (MistralService::failed($aiMessage)) {
@@ -106,7 +106,7 @@ class LeadCampaignController extends AbstractController
                 }
 
                 return $this->render('lead_campaign/sms.html.twig', [
-                    'lead'      => $lead,
+                    'lead' => $lead,
                     'aiMessage' => mb_substr($aiMessage, 0, 160),
                 ]);
             }
@@ -119,7 +119,7 @@ class LeadCampaignController extends AbstractController
             }
 
             return $this->render('lead_campaign/sms_confirm.html.twig', [
-                'lead'    => $lead,
+                'lead' => $lead,
                 'message' => $message,
             ]);
         }
@@ -133,14 +133,14 @@ class LeadCampaignController extends AbstractController
         LeadRepository $repo,
         ProspectionSender $sender,
         ActivityLogService $logger,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
     ): Response {
         $leads = $repo->findAll();
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrf('campaign_group', $request);
             $subject = $request->request->get('subject');
-            $body    = $request->request->get('body');
+            $body = $request->request->get('body');
             $leadIds = $request->request->all('lead_ids');
 
             if ($request->request->get('confirmed') && !empty($leadIds)) {
@@ -157,15 +157,17 @@ class LeadCampaignController extends AbstractController
                 $summary = sprintf('%d envoyé(s), %d simulé(s), %d bloqué(s), %d en erreur. Détail dans le journal de prospection.', $counts['sent'], $counts['simulated'], $counts['blocked'], $counts['error']);
                 $logger->log('Email groupé', $summary);
                 $this->addFlash($counts['blocked'] + $counts['error'] > 0 ? 'warning' : 'success', $summary);
+
                 return $this->redirectToRoute('app_leads');
             }
 
             if ($request->request->get('preview')) {
                 $leadIds = $request->request->all('lead_ids');
+
                 return $this->render('lead_campaign/group_email_confirm.html.twig', [
-                    'leads'   => $repo->findBy(['id' => $leadIds]),
+                    'leads' => $repo->findBy(['id' => $leadIds]),
                     'subject' => $subject,
-                    'body'    => $body,
+                    'body' => $body,
                     'leadIds' => $leadIds,
                 ]);
             }

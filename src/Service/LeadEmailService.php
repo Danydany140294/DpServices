@@ -13,7 +13,9 @@ use Symfony\Component\Mime\Email;
  */
 class LeadEmailService
 {
-    public function __construct(private MailerInterface $mailer) {}
+    public function __construct(private MailerInterface $mailer)
+    {
+    }
 
     public function sendProspectionEmail(Lead $lead, string $subject, string $body, ?string $unsubscribeUrl = null): void
     {

@@ -69,20 +69,20 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return [] === $others;
     }
 
-   public function findByRole(string $role): array
-{
-    $conn = $this->getEntityManager()->getConnection();
-    // Session 3, point 12 : ordre alphabétique (nom, prénom), stable.
-    $sql = 'SELECT id FROM "user" WHERE roles::text LIKE :role ORDER BY lower(lastname) ASC, lower(firstname) ASC, id ASC';
-    $ids = $conn->executeQuery($sql, ['role' => '%' . $role . '%'])->fetchAllAssociative();
+    public function findByRole(string $role): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        // Session 3, point 12 : ordre alphabétique (nom, prénom), stable.
+        $sql = 'SELECT id FROM "user" WHERE roles::text LIKE :role ORDER BY lower(lastname) ASC, lower(firstname) ASC, id ASC';
+        $ids = $conn->executeQuery($sql, ['role' => '%'.$role.'%'])->fetchAllAssociative();
 
-    $result = [];
-    foreach ($ids as $row) {
-        $result[] = $this->find($row['id']);
+        $result = [];
+        foreach ($ids as $row) {
+            $result[] = $this->find($row['id']);
+        }
+
+        return $result;
     }
-
-    return $result;
-}
 
     /**
      * Agents actifs proposables à l'assignation ; l'agent actuel reste dans la

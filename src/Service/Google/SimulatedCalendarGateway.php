@@ -28,7 +28,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
 
     public function listEvents(?\DateTimeInterface $timeMin = null, ?\DateTimeInterface $timeMax = null): array
     {
-        if ($this->listFailure !== null) {
+        if (null !== $this->listFailure) {
             throw $this->listFailure;
         }
 
@@ -37,7 +37,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
 
     public function getEvent(string $googleEventId): ?GoogleEvent
     {
-        if ($this->getFailure !== null) {
+        if (null !== $this->getFailure) {
             throw $this->getFailure;
         }
 
@@ -142,7 +142,7 @@ final class SimulatedCalendarGateway implements CalendarGatewayInterface
 
     private function failIfNeeded(): void
     {
-        if ($this->writeFailure !== null) {
+        if (null !== $this->writeFailure) {
             throw $this->writeFailure;
         }
     }

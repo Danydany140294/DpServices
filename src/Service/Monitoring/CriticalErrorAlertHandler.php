@@ -4,8 +4,8 @@ namespace App\Service\Monitoring;
 
 use App\Entity\Notification;
 use Doctrine\DBAL\Connection;
-use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\Persistence\ManagerRegistry;
 use Monolog\Handler\AbstractProcessingHandler;
 use Monolog\Level;
 use Monolog\LogRecord;

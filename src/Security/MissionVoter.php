@@ -36,7 +36,7 @@ final class MissionVoter extends Voter
         $roles = $user->getRoles();
         $isAdmin = in_array('ROLE_ADMIN', $roles, true);
         $isAssignedCleaner = in_array('ROLE_CLEANER', $roles, true)
-            && $subject->getAssignedCleaner() !== null
+            && null !== $subject->getAssignedCleaner()
             && $subject->getAssignedCleaner()->getId() === $user->getId();
 
         return match ($attribute) {

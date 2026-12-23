@@ -57,15 +57,50 @@ class ScheduledTaskRun
         $this->status = $status;
     }
 
-    public function getId(): ?int { return $this->id; }
-    public function getCommand(): string { return $this->command; }
-    public function getStartedAt(): \DateTimeImmutable { return $this->startedAt; }
-    public function getFinishedAt(): ?\DateTimeImmutable { return $this->finishedAt; }
-    public function getDurationMs(): ?int { return $this->durationMs; }
-    public function getStatus(): string { return $this->status; }
-    public function getExitCode(): ?int { return $this->exitCode; }
-    public function getMessage(): ?string { return $this->message; }
-    public function isAlerted(): bool { return $this->alerted; }
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getCommand(): string
+    {
+        return $this->command;
+    }
+
+    public function getStartedAt(): \DateTimeImmutable
+    {
+        return $this->startedAt;
+    }
+
+    public function getFinishedAt(): ?\DateTimeImmutable
+    {
+        return $this->finishedAt;
+    }
+
+    public function getDurationMs(): ?int
+    {
+        return $this->durationMs;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function getExitCode(): ?int
+    {
+        return $this->exitCode;
+    }
+
+    public function getMessage(): ?string
+    {
+        return $this->message;
+    }
+
+    public function isAlerted(): bool
+    {
+        return $this->alerted;
+    }
 
     public function finish(string $status, int $exitCode, int $durationMs, ?string $message, \DateTimeImmutable $at): void
     {
@@ -76,5 +111,8 @@ class ScheduledTaskRun
         $this->finishedAt = $at;
     }
 
-    public function markAlerted(): void { $this->alerted = true; }
+    public function markAlerted(): void
+    {
+        $this->alerted = true;
+    }
 }

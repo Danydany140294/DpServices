@@ -7,10 +7,10 @@ use App\Entity\Notification;
 use App\Entity\User;
 use App\Service\ActivityLogService;
 use App\Service\EmailService;
-use Psr\Log\LoggerInterface;
 use App\Service\GoogleSyncService;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
 

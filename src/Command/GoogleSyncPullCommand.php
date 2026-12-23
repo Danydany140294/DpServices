@@ -45,8 +45,8 @@ class GoogleSyncPullCommand extends Command
         $from = $input->getOption('from');
         $to = $input->getOption('to');
 
-        $timeMin = $from !== null ? new \DateTime($from) : null;
-        $timeMax = $to !== null ? new \DateTime($to . ' 23:59:59') : null;
+        $timeMin = null !== $from ? new \DateTime($from) : null;
+        $timeMax = null !== $to ? new \DateTime($to.' 23:59:59') : null;
 
         try {
             $stats = $this->googleSyncService->pullFromGoogle($timeMin, $timeMax);
@@ -64,7 +64,7 @@ class GoogleSyncPullCommand extends Command
 
             $this->logSystemFailure($e);
 
-            $io->error('Échec système de la synchronisation : ' . $e->getMessage());
+            $io->error('Échec système de la synchronisation : '.$e->getMessage());
             $io->note('Cette erreur a été enregistrée dans les logs et dans le journal de synchronisation (SyncLog).');
 
             return Command::FAILURE;

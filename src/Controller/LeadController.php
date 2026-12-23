@@ -7,18 +7,17 @@ use App\Form\LeadType;
 use App\Repository\LeadCategoryRepository;
 use App\Repository\LeadRepository;
 use App\Service\ActivityLogService;
+use App\Service\GooglePlacesService;
+use App\Service\MistralService;
 use App\Service\Prospection\OppositionService;
+use App\Service\ScoringService;
 use Doctrine\ORM\EntityManagerInterface;
+use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Knp\Component\Pager\PaginatorInterface;
-use App\Service\GooglePlacesService;
-use App\Service\ScoringService;
-use App\Service\MistralService;
-
 
 #[Route('/acquisition/leads')]
 #[IsGranted('ROLE_ADMIN')]
@@ -26,38 +25,38 @@ class LeadController extends AbstractController
 {
     use CsrfGuardTrait;
 
-#[Route('', name: 'app_leads')]
-public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo, Request $request, PaginatorInterface $paginator): Response
-{
-    $status = $request->query->get('status');
-    $city = $request->query->get('city');
-    $categoryId = $request->query->get('category');
-    $scoreMin = $request->query->get('score_min');
-    $scoreMin = is_numeric($scoreMin) ? $scoreMin : null;
-    $noResponse = $repo->findNoResponseSince7Days();
-    $followUp = $request->query->get('follow_up');
+    #[Route('', name: 'app_leads')]
+    public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo, Request $request, PaginatorInterface $paginator): Response
+    {
+        $status = $request->query->get('status');
+        $city = $request->query->get('city');
+        $categoryId = $request->query->get('category');
+        $scoreMin = $request->query->get('score_min');
+        $scoreMin = is_numeric($scoreMin) ? $scoreMin : null;
+        $noResponse = $repo->findNoResponseSince7Days();
+        $followUp = $request->query->get('follow_up');
 
-    $query = $repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, $followUp);
+        $query = $repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, $followUp);
 
-    $leads = $paginator->paginate(
-        $query,
-        $request->query->getInt('page', 1),
-        10
-    );
+        $leads = $paginator->paginate(
+            $query,
+            $request->query->getInt('page', 1),
+            10
+        );
 
-    $categories = $categoryRepo->findAll();
+        $categories = $categoryRepo->findAll();
 
-    return $this->render('lead/index.html.twig', [
-    'leads' => $leads,
-    'categories' => $categories,
-    'currentStatus' => $status,
-    'currentCity' => $city,
-    'currentCategory' => $categoryId,
-    'currentScoreMin' => $scoreMin,
-    'currentFollowUp' => $followUp,
-    'noResponse' => $noResponse,
-]);
-}
+        return $this->render('lead/index.html.twig', [
+            'leads' => $leads,
+            'categories' => $categories,
+            'currentStatus' => $status,
+            'currentCity' => $city,
+            'currentCategory' => $categoryId,
+            'currentScoreMin' => $scoreMin,
+            'currentFollowUp' => $followUp,
+            'noResponse' => $noResponse,
+        ]);
+    }
 
     #[Route('/new', name: 'app_lead_new')]
     public function new(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger): Response
@@ -71,8 +70,9 @@ public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo
         if ($form->isSubmitted() && $form->isValid()) {
             $em->persist($lead);
             $em->flush();
-            $logger->log('Lead créé', $lead->getCompanyName() . ' — ' . $lead->getCity());
+            $logger->log('Lead créé', $lead->getCompanyName().' — '.$lead->getCity());
             $this->addFlash('success', 'Prospect créé avec succès.');
+
             return $this->redirectToRoute('app_leads');
         }
 
@@ -80,275 +80,288 @@ public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo
     }
 
     #[Route('/search', name: 'app_lead_search')]
-public function search(Request $request, GooglePlacesService $places, LeadRepository $repo): Response
-{
-    $query       = $request->query->get('query', '');
-    $city        = $request->query->get('city', '');
-    $ignoreKnown    = $request->query->getBoolean('ignore_known');
-    $ignoreClients  = $request->query->getBoolean('ignore_clients');
-    $ignoreLost     = $request->query->getBoolean('ignore_lost');
-    $results     = null;
-    $skipped     = 0;
+    public function search(Request $request, GooglePlacesService $places, LeadRepository $repo): Response
+    {
+        $query = $request->query->get('query', '');
+        $city = $request->query->get('city', '');
+        $ignoreKnown = $request->query->getBoolean('ignore_known');
+        $ignoreClients = $request->query->getBoolean('ignore_clients');
+        $ignoreLost = $request->query->getBoolean('ignore_lost');
+        $results = null;
+        $skipped = 0;
 
-    if ($query && $city) {
-        $raw = $places->searchPlaces($query, $city);
+        if ($query && $city) {
+            $raw = $places->searchPlaces($query, $city);
 
-        // J27 — Récupère tous les noms existants en base (normalisés)
-        $existingLeads = $repo->findAll();
-        $existingNames = array_map(
-            fn(Lead $l) => $this->normalizeName($l->getCompanyName()),
-            $existingLeads
-        );
+            // J27 — Récupère tous les noms existants en base (normalisés)
+            $existingLeads = $repo->findAll();
+            $existingNames = array_map(
+                fn (Lead $l) => $this->normalizeName($l->getCompanyName()),
+                $existingLeads
+            );
 
-        $results = [];
-        foreach ($raw as $place) {
-            $normalized = $this->normalizeName($place['name']);
-            $isDuplicate = in_array($normalized, $existingNames);
+            $results = [];
+            foreach ($raw as $place) {
+                $normalized = $this->normalizeName($place['name']);
+                $isDuplicate = in_array($normalized, $existingNames);
 
-            // J27 — Marque le doublon
-            $place['duplicate'] = $isDuplicate;
+                // J27 — Marque le doublon
+                $place['duplicate'] = $isDuplicate;
 
-            // J25 — Filtres
-            if ($isDuplicate) {
-                $lead = $this->findLeadByName($existingLeads, $normalized);
-                $status = $lead?->getStatus();
+                // J25 — Filtres
+                if ($isDuplicate) {
+                    $lead = $this->findLeadByName($existingLeads, $normalized);
+                    $status = $lead?->getStatus();
 
-                $skip = false;
-                if ($ignoreKnown)   $skip = true;
-                if ($ignoreClients  && $status === 'CLIENT')   $skip = true;
-                if ($ignoreLost     && $status === 'LOST')     $skip = true;
+                    $skip = false;
+                    if ($ignoreKnown) {
+                        $skip = true;
+                    }
+                    if ($ignoreClients && 'CLIENT' === $status) {
+                        $skip = true;
+                    }
+                    if ($ignoreLost && 'LOST' === $status) {
+                        $skip = true;
+                    }
 
-                if ($skip) { $skipped++; continue; }
+                    if ($skip) {
+                        ++$skipped;
+                        continue;
+                    }
+                }
+
+                $results[] = $place;
             }
-
-            $results[] = $place;
         }
+
+        return $this->render('lead/search.html.twig', [
+            'results' => $results,
+            'query' => $query,
+            'city' => $city,
+            'skipped' => $skipped,
+            'ignoreKnown' => $ignoreKnown,
+            'ignoreClients' => $ignoreClients,
+            'ignoreLost' => $ignoreLost,
+        ]);
     }
 
-    return $this->render('lead/search.html.twig', [
-        'results'        => $results,
-        'query'          => $query,
-        'city'           => $city,
-        'skipped'        => $skipped,
-        'ignoreKnown'    => $ignoreKnown,
-        'ignoreClients'  => $ignoreClients,
-        'ignoreLost'     => $ignoreLost,
-    ]);
-}
-
-private function normalizeName(string $name): string
-{
-    return strtolower(trim(preg_replace('/\s+/', ' ', $name)));
-}
-
-private function findLeadByName(array $leads, string $normalized): ?Lead
-{
-    foreach ($leads as $lead) {
-        if ($this->normalizeName($lead->getCompanyName()) === $normalized) {
-            return $lead;
-        }
+    private function normalizeName(string $name): string
+    {
+        return strtolower(trim(preg_replace('/\s+/', ' ', $name)));
     }
-    return null;
-}
 
+    private function findLeadByName(array $leads, string $normalized): ?Lead
+    {
+        foreach ($leads as $lead) {
+            if ($this->normalizeName($lead->getCompanyName()) === $normalized) {
+                return $lead;
+            }
+        }
 
+        return null;
+    }
 
     #[Route('/import', name: 'app_lead_import', methods: ['POST'])]
-public function import(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger,ScoringService $scoring): Response
-{
-    $this->denyUnlessCsrf('lead_import', $request);
-    $name = $request->request->get('name');
-    $address = $request->request->get('address');
-    $rating = $request->request->get('rating');
-    $reviews = $request->request->get('reviews');
-    $city = $request->request->get('city');
-    $query = $request->request->get('query');
+    public function import(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger, ScoringService $scoring): Response
+    {
+        $this->denyUnlessCsrf('lead_import', $request);
+        $name = $request->request->get('name');
+        $address = $request->request->get('address');
+        $rating = $request->request->get('rating');
+        $reviews = $request->request->get('reviews');
+        $city = $request->request->get('city');
+        $query = $request->request->get('query');
 
-    // Cherche la catégorie correspondante
-    $categoryName = match(true) {
-    str_contains($query, 'airbnb') => 'Conciergerie Airbnb',
-    str_contains($query, 'locative') => 'Gestion locative',
-    str_contains($query, 'immobilière') => 'Agence immobilière',
-    str_contains($query, 'hôtellerie') => 'Hôtellerie',
-    str_contains($query, 'immobiliers') => 'Services immobiliers',
-    str_contains($query, 'professionnel') => 'Ménage professionnel',
-    str_contains($query, 'particulier') => 'Ménage particulier',
-    default => 'Location saisonnière',
-};
+        // Cherche la catégorie correspondante
+        $categoryName = match (true) {
+            str_contains($query, 'airbnb') => 'Conciergerie Airbnb',
+            str_contains($query, 'locative') => 'Gestion locative',
+            str_contains($query, 'immobilière') => 'Agence immobilière',
+            str_contains($query, 'hôtellerie') => 'Hôtellerie',
+            str_contains($query, 'immobiliers') => 'Services immobiliers',
+            str_contains($query, 'professionnel') => 'Ménage professionnel',
+            str_contains($query, 'particulier') => 'Ménage particulier',
+            default => 'Location saisonnière',
+        };
 
-    $category = $categoryRepo->findOneBy(['name' => $categoryName]);
+        $category = $categoryRepo->findOneBy(['name' => $categoryName]);
 
-    $lead = new Lead();
-    $lead->setCompanyName($name);
-    $lead->setCity($city);
-    $lead->setSource('Google Places');
-    $lead->setGoogleRating($rating ? (float) $rating : null);
-    $lead->setGoogleReviews($reviews ? (int) $reviews : null);
-    $lead->setCategory($category);
+        $lead = new Lead();
+        $lead->setCompanyName($name);
+        $lead->setCity($city);
+        $lead->setSource('Google Places');
+        $lead->setGoogleRating($rating ? (float) $rating : null);
+        $lead->setGoogleReviews($reviews ? (int) $reviews : null);
+        $lead->setCategory($category);
 
-    // Calcul score automatique
-    $lead->setScore($scoring->calculate($lead));
-
-    $em->persist($lead);
-    $em->flush();
-
-    $logger->log('Lead importé', $name . ' — ' . $city);
-    $this->addFlash('success', $name . ' importé avec succès. Score : ' . $lead->getScore());
-    return $this->redirectToRoute('app_lead_search', [
-        'query' => $query,
-        'city' => $city,
-    ]);
-}
-#[Route('/rescore-all', name: 'app_leads_rescore_all', methods: ['POST'])]
-public function rescoreAll(Request $request, LeadRepository $repo, EntityManagerInterface $em, ScoringService $scoring, ActivityLogService $logger): Response
-{
-    $this->denyUnlessCsrf('lead_rescore_all', $request);
-    $leads = $repo->findAll();
-    $count = 0;
-    foreach ($leads as $lead) {
+        // Calcul score automatique
         $lead->setScore($scoring->calculate($lead));
-        $count++;
+
+        $em->persist($lead);
+        $em->flush();
+
+        $logger->log('Lead importé', $name.' — '.$city);
+        $this->addFlash('success', $name.' importé avec succès. Score : '.$lead->getScore());
+
+        return $this->redirectToRoute('app_lead_search', [
+            'query' => $query,
+            'city' => $city,
+        ]);
     }
-    $em->flush();
-    $logger->log('Recalcul global scores', $count . ' prospects mis à jour');
-    $this->addFlash('success', $count . ' scores recalculés.');
-    return $this->redirectToRoute('app_leads');
-}
+
+    #[Route('/rescore-all', name: 'app_leads_rescore_all', methods: ['POST'])]
+    public function rescoreAll(Request $request, LeadRepository $repo, EntityManagerInterface $em, ScoringService $scoring, ActivityLogService $logger): Response
+    {
+        $this->denyUnlessCsrf('lead_rescore_all', $request);
+        $leads = $repo->findAll();
+        $count = 0;
+        foreach ($leads as $lead) {
+            $lead->setScore($scoring->calculate($lead));
+            ++$count;
+        }
+        $em->flush();
+        $logger->log('Recalcul global scores', $count.' prospects mis à jour');
+        $this->addFlash('success', $count.' scores recalculés.');
+
+        return $this->redirectToRoute('app_leads');
+    }
 
     #[Route('/{id}/summarize', name: 'app_lead_summarize', methods: ['POST'])]
-public function summarize(Lead $lead, Request $request, MistralService $mistral): Response
-{
-    $this->denyUnlessCsrf('lead_summarize'.$lead->getId(), $request);
-    $category  = $lead->getCategory()?->getName() ?? 'inconnue';
-    $city      = $lead->getCity() ?? 'inconnue';
-    $score     = $lead->getScore();
-    $status    = $lead->getStatus();
-    $activities = $lead->getLeadActivities()->count();
+    public function summarize(Lead $lead, Request $request, MistralService $mistral): Response
+    {
+        $this->denyUnlessCsrf('lead_summarize'.$lead->getId(), $request);
+        $category = $lead->getCategory()?->getName() ?? 'inconnue';
+        $city = $lead->getCity() ?? 'inconnue';
+        $score = $lead->getScore();
+        $status = $lead->getStatus();
+        $activities = $lead->getLeadActivities()->count();
 
-    $prompt = "Voici un prospect commercial : entreprise '$category' à $city, score $score/100, statut $status, $activities action(s) enregistrée(s). Fais une synthèse en 3 lignes maximum : qui est ce prospect, où il en est, et quel est ton conseil pour la prochaine action commerciale. Sois direct et pratique.";
+        $prompt = "Voici un prospect commercial : entreprise '$category' à $city, score $score/100, statut $status, $activities action(s) enregistrée(s). Fais une synthèse en 3 lignes maximum : qui est ce prospect, où il en est, et quel est ton conseil pour la prochaine action commerciale. Sois direct et pratique.";
 
-    $summary = $mistral->generate($prompt);
-    if (MistralService::failed($summary)) {
-        $this->addFlash('error', $summary);
+        $summary = $mistral->generate($prompt);
+        if (MistralService::failed($summary)) {
+            $this->addFlash('error', $summary);
+
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+        }
+
+        $this->addFlash('ai_summary', $summary);
 
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
 
-    $this->addFlash('ai_summary', $summary);
-    return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-}
+    #[Route('/{id}/ai-suggest', name: 'app_lead_ai_suggest', methods: ['POST'])]
+    public function aiSuggest(Lead $lead, Request $request, MistralService $mistral): Response
+    {
+        $this->denyUnlessCsrf('lead_ai_suggest'.$lead->getId(), $request);
+        $category = $lead->getCategory()?->getName() ?? 'conciergerie';
+        $city = $lead->getCity() ?? 'votre ville';
 
-   #[Route('/{id}/ai-suggest', name: 'app_lead_ai_suggest', methods: ['POST'])]
-public function aiSuggest(Lead $lead, Request $request, MistralService $mistral): Response
-{
-    $this->denyUnlessCsrf('lead_ai_suggest'.$lead->getId(), $request);
-    $category = $lead->getCategory()?->getName() ?? 'conciergerie';
-    $city     = $lead->getCity() ?? 'votre ville';
+        $prompt = "Pour une entreprise de type '$category' à $city, quelles prestations de ménage Airbnb recommandes-tu parmi cette liste exacte : 'Ménage Standard ≤45m²', 'Option Linge', 'Entretien canapé/Matelas/Tapis', 'Ménage approfondi', 'Check-in / Check-out', 'Stock consommables', 'Main d'œuvre ménage'. Réponds UNIQUEMENT avec un JSON de ce format, sans aucun texte avant ou après : {\"suggestions\": [\"nom exact 1\", \"nom exact 2\"], \"explication\": \"2 phrases max\"}";
 
-    $prompt = "Pour une entreprise de type '$category' à $city, quelles prestations de ménage Airbnb recommandes-tu parmi cette liste exacte : 'Ménage Standard ≤45m²', 'Option Linge', 'Entretien canapé/Matelas/Tapis', 'Ménage approfondi', 'Check-in / Check-out', 'Stock consommables', 'Main d'œuvre ménage'. Réponds UNIQUEMENT avec un JSON de ce format, sans aucun texte avant ou après : {\"suggestions\": [\"nom exact 1\", \"nom exact 2\"], \"explication\": \"2 phrases max\"}";
+        $raw = $mistral->generate($prompt);
+        $data = MistralService::failed($raw) ? null : json_decode($raw, true);
+        $suggestions = is_array($data) && is_array($data['suggestions'] ?? null)
+            ? array_values(array_filter($data['suggestions'], 'is_string'))
+            : null;
+        if (null === $suggestions) {
+            // Panne, quota, délai dépassé ou réponse illisible : rien n'est pré-coché, on le dit.
+            $this->addFlash('error', MistralService::failed($raw) ? $raw : 'La réponse de l\'IA est illisible : aucune prestation suggérée.');
 
-    $raw = $mistral->generate($prompt);
-    $data = MistralService::failed($raw) ? null : json_decode($raw, true);
-    $suggestions = is_array($data) && is_array($data['suggestions'] ?? null)
-        ? array_values(array_filter($data['suggestions'], 'is_string'))
-        : null;
-    if (null === $suggestions) {
-        // Panne, quota, délai dépassé ou réponse illisible : rien n'est pré-coché, on le dit.
-        $this->addFlash('error', MistralService::failed($raw) ? $raw : 'La réponse de l\'IA est illisible : aucune prestation suggérée.');
+            return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
+        }
+
+        $this->addFlash('ai_summary', is_string($data['explication'] ?? null) ? $data['explication'] : 'Suggestions générées.');
+        $this->addFlash('ai_suggestions', json_encode($suggestions));
 
         return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
     }
 
-    $this->addFlash('ai_summary', is_string($data['explication'] ?? null) ? $data['explication'] : 'Suggestions générées.');
-    $this->addFlash('ai_suggestions', json_encode($suggestions));
+    #[Route('/{id}/convert', name: 'app_lead_convert', methods: ['POST'])]
+    public function convert(
+        Lead $lead,
+        Request $request,
+        EntityManagerInterface $em,
+        ActivityLogService $logger,
+        \App\Service\AccountActivationService $activation,
+    ): Response {
+        $this->denyUnlessCsrf('lead_convert'.$lead->getId(), $request);
+        if (!$lead->getEmail()) {
+            $this->addFlash('error', 'Impossible de convertir : ce prospect n\'a pas d\'email.');
 
-    return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
-}
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+        }
 
-#[Route('/{id}/convert', name: 'app_lead_convert', methods: ['POST'])]
-public function convert(
-    Lead $lead,
-    Request $request,
-    EntityManagerInterface $em,
-    ActivityLogService $logger,
-    \App\Service\AccountActivationService $activation
-): Response {
-    $this->denyUnlessCsrf('lead_convert'.$lead->getId(), $request);
-    if (!$lead->getEmail()) {
-        $this->addFlash('error', 'Impossible de convertir : ce prospect n\'a pas d\'email.');
-        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-    }
+        $existingUser = $em->getRepository(\App\Entity\User::class)->findOneBy(['email' => $lead->getEmail()]);
+        if ($existingUser) {
+            $this->addFlash('error', 'Un compte existe déjà avec cet email.');
 
-    $existingUser = $em->getRepository(\App\Entity\User::class)->findOneBy(['email' => $lead->getEmail()]);
-    if ($existingUser) {
-        $this->addFlash('error', 'Un compte existe déjà avec cet email.');
-        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-    }
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+        }
 
-    $user = new \App\Entity\User();
-    $user->setEmail($lead->getEmail());
-    $user->setRoles(['ROLE_OWNER']);
+        $user = new \App\Entity\User();
+        $user->setEmail($lead->getEmail());
+        $user->setRoles(['ROLE_OWNER']);
 
-    $nameParts = explode(' ', $lead->getContactName() ?? $lead->getCompanyName(), 2);
-    $user->setFirstname($nameParts[0] ?? $lead->getCompanyName());
-    $user->setLastname($nameParts[1] ?? '');
-    $user->setPhone($lead->getPhone());
+        $nameParts = explode(' ', $lead->getContactName() ?? $lead->getCompanyName(), 2);
+        $user->setFirstname($nameParts[0] ?? $lead->getCompanyName());
+        $user->setLastname($nameParts[1] ?? '');
+        $user->setPhone($lead->getPhone());
 
-    // Décision 7 : pas de mot de passe temporaire, un lien d'activation est envoyé.
-    $activation->createToken($user);
-    $em->persist($user);
+        // Décision 7 : pas de mot de passe temporaire, un lien d'activation est envoyé.
+        $activation->createToken($user);
+        $em->persist($user);
 
-    $lead->setStatus('CLIENT');
-    $em->flush();
-
-    $logger->log('Prospect converti en client', $lead->getCompanyName() . ' → ' . $lead->getEmail());
-    try {
-        $activation->sendActivationLink($user);
-        $this->addFlash('success', $lead->getCompanyName() . ' converti en client. Un lien d\'activation valable 48 h a été envoyé à ' . $user->getEmail() . '.');
-    } catch (\Throwable) {
-        $this->addFlash('error', $lead->getCompanyName() . ' converti en client, mais le lien d\'activation n\'a pas pu être envoyé : utilisez « Renvoyer le lien » dans Utilisateurs.');
-    }
-
-    return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-}
-
-
-#[Route('/kanban', name: 'app_leads_kanban')]
-public function kanban(LeadRepository $repo): Response
-{
-    $statuses = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
-    $leadsByStatus = [];
-
-    foreach ($statuses as $status) {
-        $leadsByStatus[$status] = $repo->findBy(['status' => $status], ['score' => 'DESC']);
-    }
-
-    return $this->render('lead/kanban.html.twig', [
-        'leadsByStatus' => $leadsByStatus,
-    ]);
-}
-
-#[Route('/{id}/kanban-status', name: 'app_lead_kanban_status', methods: ['POST'])]
-public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
-{
-    $this->denyUnlessCsrf('lead_kanban', $request);
-    $data = json_decode($request->getContent(), true);
-    $newStatus = $data['status'] ?? null;
-
-    if (!Lead::isValidStatus($newStatus)) {
-        return $this->json(['success' => false, 'error' => 'Statut inconnu.'], 400);
-    }
-
-    if ($newStatus) {
-        $oldStatus = $lead->getStatus();
-        $lead->setStatus($newStatus);
+        $lead->setStatus('CLIENT');
         $em->flush();
-        $logger->log('Statut changé via Kanban', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($newStatus), 'Prospect n° '.$lead->getId(),
-            [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($newStatus)]]);
+
+        $logger->log('Prospect converti en client', $lead->getCompanyName().' → '.$lead->getEmail());
+        try {
+            $activation->sendActivationLink($user);
+            $this->addFlash('success', $lead->getCompanyName().' converti en client. Un lien d\'activation valable 48 h a été envoyé à '.$user->getEmail().'.');
+        } catch (\Throwable) {
+            $this->addFlash('error', $lead->getCompanyName().' converti en client, mais le lien d\'activation n\'a pas pu être envoyé : utilisez « Renvoyer le lien » dans Utilisateurs.');
+        }
+
+        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
 
-    return $this->json(['success' => true]);
-}
+    #[Route('/kanban', name: 'app_leads_kanban')]
+    public function kanban(LeadRepository $repo): Response
+    {
+        $statuses = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
+        $leadsByStatus = [];
+
+        foreach ($statuses as $status) {
+            $leadsByStatus[$status] = $repo->findBy(['status' => $status], ['score' => 'DESC']);
+        }
+
+        return $this->render('lead/kanban.html.twig', [
+            'leadsByStatus' => $leadsByStatus,
+        ]);
+    }
+
+    #[Route('/{id}/kanban-status', name: 'app_lead_kanban_status', methods: ['POST'])]
+    public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
+    {
+        $this->denyUnlessCsrf('lead_kanban', $request);
+        $data = json_decode($request->getContent(), true);
+        $newStatus = $data['status'] ?? null;
+
+        if (!Lead::isValidStatus($newStatus)) {
+            return $this->json(['success' => false, 'error' => 'Statut inconnu.'], 400);
+        }
+
+        if ($newStatus) {
+            $oldStatus = $lead->getStatus();
+            $lead->setStatus($newStatus);
+            $em->flush();
+            $logger->log('Statut changé via Kanban', $lead->getCompanyName().' → '.\App\Service\StatusVocabulary::lead($newStatus), 'Prospect n° '.$lead->getId(),
+                [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($newStatus)]]);
+        }
+
+        return $this->json(['success' => true]);
+    }
 
     #[Route('/{id}/do-not-contact', name: 'app_lead_do_not_contact', methods: ['POST'])]
     public function doNotContact(Lead $lead, Request $request, OppositionService $opposition): Response
@@ -387,6 +400,7 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
                 ActivityLogService::diff($before, self::leadSnapshot($lead)));
             $logger->log('Prospect modifié', $lead->getCompanyName(), 'Prospect n° '.$lead->getId(), $changes);
             $this->addFlash('success', 'Prospect modifié.');
+
             return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
 
@@ -405,82 +419,82 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
         $oldStatus = $lead->getStatus();
         $lead->setStatus($status);
         $em->flush();
-        $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($status), 'Prospect n° '.$lead->getId(),
+        $logger->log('Statut lead modifié', $lead->getCompanyName().' → '.\App\Service\StatusVocabulary::lead($status), 'Prospect n° '.$lead->getId(),
             [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($status)]]);
         $this->addFlash('success', 'Statut mis à jour.');
+
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
-
-    
 
     #[Route('/{id}/activity/new', name: 'app_lead_activity_new', methods: ['GET', 'POST'])]
-public function newActivity(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
-{
-    $activity = new \App\Entity\LeadActivity();
-    $activity->setLead($lead);
+    public function newActivity(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
+    {
+        $activity = new \App\Entity\LeadActivity();
+        $activity->setLead($lead);
 
-    $form = $this->createForm(\App\Form\LeadActivityType::class, $activity);
-    $form->handleRequest($request);
+        $form = $this->createForm(\App\Form\LeadActivityType::class, $activity);
+        $form->handleRequest($request);
 
-    if ($form->isSubmitted() && $form->isValid()) {
-        // Changement de statut automatique (J12)
-        $result = $activity->getResult();
-        if ($activity->getType() === 'QUOTE') {
-            $lead->setStatus('QUOTE_SENT');
-        } elseif ($result === 'POSITIVE' && $lead->getStatus() === 'CONTACTED') {
-            $lead->setStatus('DISCUSSION');
-        } elseif ($result === 'NEGATIVE') {
-            $lead->setStatus('LOST');
-        } elseif ($result === 'CALLBACK') {
-            $lead->setStatus('TO_FOLLOW_UP');
-        } elseif ($lead->getStatus() === 'NEW') {
-            $lead->setStatus('CONTACTED');
+        if ($form->isSubmitted() && $form->isValid()) {
+            // Changement de statut automatique (J12)
+            $result = $activity->getResult();
+            if ('QUOTE' === $activity->getType()) {
+                $lead->setStatus('QUOTE_SENT');
+            } elseif ('POSITIVE' === $result && 'CONTACTED' === $lead->getStatus()) {
+                $lead->setStatus('DISCUSSION');
+            } elseif ('NEGATIVE' === $result) {
+                $lead->setStatus('LOST');
+            } elseif ('CALLBACK' === $result) {
+                $lead->setStatus('TO_FOLLOW_UP');
+            } elseif ('NEW' === $lead->getStatus()) {
+                $lead->setStatus('CONTACTED');
+            }
+
+            // Mise à jour de la date de relance
+            if ($activity->getFollowUpDate()) {
+                $lead->setNextFollowUp($activity->getFollowUpDate());
+            }
+
+            $em->persist($activity);
+            $em->flush();
+
+            $logger->log('Action lead', $lead->getCompanyName().' — '.$activity->getType());
+            $this->addFlash('success', 'Action enregistrée.');
+
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
 
-        // Mise à jour de la date de relance
-        if ($activity->getFollowUpDate()) {
-            $lead->setNextFollowUp($activity->getFollowUpDate());
+        return $this->render('lead/activity_new.html.twig', [
+            'lead' => $lead,
+            'form' => $form,
+        ]);
+    }
+
+    #[Route('/{id}/activity/{activityId}/delete', name: 'app_lead_activity_delete', methods: ['POST'])]
+    public function deleteActivity(Lead $lead, int $activityId, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessCsrf('delete_activity_'.$activityId, $request);
+        $activity = $em->getRepository(\App\Entity\LeadActivity::class)->find($activityId);
+        if ($activity && $activity->getLead() === $lead) {
+            $em->remove($activity);
+            $em->flush();
+            $this->addFlash('success', 'Action supprimée.');
         }
 
-        $em->persist($activity);
-        $em->flush();
-
-        $logger->log('Action lead', $lead->getCompanyName() . ' — ' . $activity->getType());
-        $this->addFlash('success', 'Action enregistrée.');
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
 
-    return $this->render('lead/activity_new.html.twig', [
-        'lead' => $lead,
-        'form' => $form,
-    ]);
-}
-
-#[Route('/{id}/activity/{activityId}/delete', name: 'app_lead_activity_delete', methods: ['POST'])]
-public function deleteActivity(Lead $lead, int $activityId, Request $request, EntityManagerInterface $em): Response
-{
-    $this->denyUnlessCsrf('delete_activity_'.$activityId, $request);
-    $activity = $em->getRepository(\App\Entity\LeadActivity::class)->find($activityId);
-    if ($activity && $activity->getLead() === $lead) {
-        $em->remove($activity);
+    #[Route('/{id}/notes', name: 'app_lead_notes', methods: ['POST'])]
+    public function updateNotes(Lead $lead, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessCsrf('lead_notes'.$lead->getId(), $request);
+        $notes = $request->request->get('notes');
+        $lead->setNotes($notes);
         $em->flush();
-        $this->addFlash('success', 'Action supprimée.');
+        $this->addFlash('success', 'Notes mises à jour.');
+
+        return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
-    return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-}
-
-#[Route('/{id}/notes', name: 'app_lead_notes', methods: ['POST'])]
-public function updateNotes(Lead $lead, Request $request, EntityManagerInterface $em): Response
-{
-    $this->denyUnlessCsrf('lead_notes'.$lead->getId(), $request);
-    $notes = $request->request->get('notes');
-    $lead->setNotes($notes);
-    $em->flush();
-    $this->addFlash('success', 'Notes mises à jour.');
-    return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-}
-
-
 
     /** Session 3, point 31 : champs dont la valeur n'est pas recopiée dans l'historique. */
     private const LEAD_PRIVATE_FIELDS = ['Contact', 'Téléphone', 'E-mail', 'Notes'];

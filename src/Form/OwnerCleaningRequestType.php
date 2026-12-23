@@ -29,14 +29,14 @@ class OwnerCleaningRequestType extends AbstractType
             ->add('property', EntityType::class, [
                 'class' => Property::class,
                 'label' => 'Logement',
-                'choice_label' => fn(Property $p) => $p->getName() . ' — ' . $p->getCity(),
+                'choice_label' => fn (Property $p) => $p->getName().' — '.$p->getCity(),
                 'choices' => $options['properties'],
                 'constraints' => [new NotBlank()],
             ])
             ->add('service', EntityType::class, [
                 'class' => CleaningService::class,
                 'label' => 'Prestation',
-                'choice_label' => fn(CleaningService $s) => $s->getName() . ' (' . $s->getDuration() . ' min)',
+                'choice_label' => fn (CleaningService $s) => $s->getName().' ('.$s->getDuration().' min)',
                 'constraints' => [new NotBlank()],
             ])
             ->add('scheduledDate', DateType::class, [

@@ -21,11 +21,11 @@ class Devis
     private ?Lead $lead = null;
 
     #[ORM\Column]
-        #[Assert\PositiveOrZero]
+    #[Assert\PositiveOrZero]
     private ?float $total = null;
 
     #[ORM\Column(nullable: true)]
-        #[Assert\PositiveOrZero]
+    #[Assert\PositiveOrZero]
     private ?float $discount = null;
 
     #[ORM\Column(length: 20)]
@@ -38,18 +38,19 @@ class Devis
     private ?\DateTimeImmutable $createdAt = null;
 
     #[ORM\Column(nullable: true)]
-private ?\DateTimeImmutable $sentAt = null;
+    private ?\DateTimeImmutable $sentAt = null;
 
-public function getSentAt(): ?\DateTimeImmutable
-{
-    return $this->sentAt;
-}
+    public function getSentAt(): ?\DateTimeImmutable
+    {
+        return $this->sentAt;
+    }
 
-public function setSentAt(?\DateTimeImmutable $sentAt): static
-{
-    $this->sentAt = $sentAt;
-    return $this;
-}
+    public function setSentAt(?\DateTimeImmutable $sentAt): static
+    {
+        $this->sentAt = $sentAt;
+
+        return $this;
+    }
 
     /**
      * @var Collection<int, DevisLigne>

@@ -59,6 +59,7 @@ final class StatusVocabulary
 
         return preg_replace_callback($pattern, static function (array $m): string {
             $code = $m[1];
+
             // Les codes en minuscules (« open », « resolved »…) ne sont traduits que
             // s'ils sont seuls : dans une phrase, ce sont des mots ordinaires.
             return $code === strtolower($code) && !ctype_upper($code[0]) ? $code : self::all()[$code];

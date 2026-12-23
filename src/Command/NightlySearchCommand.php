@@ -2,11 +2,11 @@
 
 namespace App\Command;
 
+use App\Entity\Lead;
+use App\Repository\LeadCategoryRepository;
 use App\Repository\LeadRepository;
 use App\Service\GooglePlacesService;
 use App\Service\ScoringService;
-use App\Entity\Lead;
-use App\Repository\LeadCategoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -29,14 +29,14 @@ class NightlySearchCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $cities = ['Montpellier', 'Nîmes', 'Sète', 'Béziers'];
-        $types  = ['conciergerie airbnb', 'gestion locative', 'location saisonnière'];
+        $types = ['conciergerie airbnb', 'gestion locative', 'location saisonnière'];
 
         $imported = 0;
-        $skipped  = 0;
+        $skipped = 0;
 
         // Noms existants normalisés
         $existing = array_map(
-            fn(Lead $l) => strtolower(trim($l->getCompanyName())),
+            fn (Lead $l) => strtolower(trim($l->getCompanyName())),
             $this->leadRepo->findAll()
         );
 
@@ -48,14 +48,14 @@ class NightlySearchCommand extends Command
                 foreach ($results as $place) {
                     $normalized = strtolower(trim($place['name']));
                     if (in_array($normalized, $existing)) {
-                        $skipped++;
+                        ++$skipped;
                         continue;
                     }
 
-                    $categoryName = match(true) {
-                        str_contains($type, 'airbnb')    => 'Conciergerie Airbnb',
-                        str_contains($type, 'locative')  => 'Gestion locative',
-                        default                          => 'Location saisonnière',
+                    $categoryName = match (true) {
+                        str_contains($type, 'airbnb') => 'Conciergerie Airbnb',
+                        str_contains($type, 'locative') => 'Gestion locative',
+                        default => 'Location saisonnière',
                     };
                     $category = $this->categoryRepo->findOneBy(['name' => $categoryName]);
 
@@ -68,13 +68,14 @@ class NightlySearchCommand extends Command
 
                     $this->em->persist($lead);
                     $existing[] = $normalized;
-                    $imported++;
+                    ++$imported;
                 }
             }
         }
 
         $this->em->flush();
         $output->writeln("✅ $imported importés, $skipped ignorés (doublons).");
+
         return Command::SUCCESS;
     }
 }

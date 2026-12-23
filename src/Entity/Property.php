@@ -18,16 +18,16 @@ class Property
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\Column(length: 7)]
-        #[Assert\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'Couleur invalide (format #RRGGBB).')]
+    #[Assert\Regex(pattern: '/^#[0-9a-fA-F]{6}$/', message: 'Couleur invalide (format #RRGGBB).')]
     private ?string $color = null;
 
     #[ORM\Column(length: 100)]
-        #[Assert\NotBlank]
+    #[Assert\NotBlank]
     #[Assert\Length(max: 100)]
     private ?string $city = null;
 
@@ -54,7 +54,7 @@ class Property
     private ?string $instructions = null;
 
     #[ORM\Column(length: 255, nullable: true)]
-        #[Assert\Length(max: 255)]
+    #[Assert\Length(max: 255)]
     private ?string $address = null;
 
     /**
@@ -64,14 +64,14 @@ class Property
     private Collection $cleaningRequests;
 
     #[ORM\Column(length: 50, nullable: true)]
-        #[Assert\Length(max: 50)]
+    #[Assert\Length(max: 50)]
     private ?string $sector = null;
 
     public function __construct()
-{
-    $this->createdAt = new \DateTimeImmutable();
-    $this->cleaningRequests = new ArrayCollection();
-}
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->cleaningRequests = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -181,26 +181,28 @@ class Property
     }
 
     public function getPhoto(): ?string
-{
-    return $this->photo;
-}
+    {
+        return $this->photo;
+    }
 
-public function setPhoto(?string $photo): static
-{
-    $this->photo = $photo;
-    return $this;
-}
+    public function setPhoto(?string $photo): static
+    {
+        $this->photo = $photo;
 
-public function getAddress(): ?string
-{
-    return $this->address;
-}
+        return $this;
+    }
 
-public function setAddress(?string $address): static
-{
-    $this->address = $address;
-    return $this;
-}
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
+
+    public function setAddress(?string $address): static
+    {
+        $this->address = $address;
+
+        return $this;
+    }
 
     public function getAccessCodesEncrypted(): ?string
     {

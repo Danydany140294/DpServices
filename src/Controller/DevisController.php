@@ -4,21 +4,21 @@ namespace App\Controller;
 
 use App\Entity\Devis;
 use App\Entity\DevisLigne;
-use App\Service\Devis\DevisCalcul;
-use App\Service\Devis\DevisCalculator;
+use App\Repository\DevisRepository;
 use App\Repository\LeadRepository;
 use App\Repository\TarifPrestationRepository;
-use App\Repository\DevisRepository;
+use App\Service\ActivityLogService;
+use App\Service\Devis\DevisCalcul;
+use App\Service\Devis\DevisCalculator;
 use App\Service\DevisPdfService;
+use App\Service\EmailService;
+use App\Service\StatusVocabulary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use App\Service\EmailService;
-use App\Service\ActivityLogService;
-use App\Service\StatusVocabulary;
 
 #[Route('/acquisition/devis')]
 #[IsGranted('ROLE_ADMIN')]
@@ -30,125 +30,126 @@ class DevisController extends AbstractController
     {
     }
 
-
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
-public function nouveau(
-    int $leadId,
-    Request $request,
-    LeadRepository $leadRepo,
-    TarifPrestationRepository $tarifRepo,
-    EntityManagerInterface $em,
-    DevisCalculator $calculator,
-): Response {
-    $lead = $leadRepo->find($leadId);
-    if (!$lead) {
-        throw $this->createNotFoundException('Lead introuvable');
+    public function nouveau(
+        int $leadId,
+        Request $request,
+        LeadRepository $leadRepo,
+        TarifPrestationRepository $tarifRepo,
+        EntityManagerInterface $em,
+        DevisCalculator $calculator,
+    ): Response {
+        $lead = $leadRepo->find($leadId);
+        if (!$lead) {
+            throw $this->createNotFoundException('Lead introuvable');
+        }
+
+        $tarifs = $tarifRepo->findBy([], ['categorie' => 'ASC', 'nom' => 'ASC']);
+
+        // Lecture unique des flash IA
+        $flashBag = $request->getSession()->getFlashBag();
+        $aiSuggestions = json_decode($flashBag->get('ai_suggestions')[0] ?? '[]', true) ?: [];
+        $aiSummary = $flashBag->get('ai_summary')[0] ?? '';
+
+        if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('devis_nouveau'.$lead->getId(), $request);
+            $notes = trim((string) $request->request->get('notes', ''));
+            $tarifIds = $request->request->all('tarif_id');
+            $quantites = $request->request->all('quantite');
+
+            // Calcul en centimes (E25) : prix toujours lu dans le tarif, jamais dans le navigateur.
+            $paires = [];
+            foreach ($tarifIds as $i => $tarifId) {
+                $paires[] = [$tarifRepo->find((int) $tarifId), $quantites[$i] ?? null];
+            }
+            $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
+
+            $erreur = $calcul->erreur ?? (mb_strlen($notes) > 5000 ? 'Les notes sont trop longues (5000 caractères maximum).' : null);
+            if (null !== $erreur) {
+                $this->addFlash('error', $erreur);
+
+                return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
+            }
+
+            $devis = new Devis();
+            $devis->setLead($lead);
+            $devis->setStatus('brouillon');
+            $devis->setCreatedAt(new \DateTimeImmutable());
+            $devis->setNotes('' !== $notes ? $notes : null);
+            $devis->setDiscount($calcul->remiseCentimes > 0 ? DevisCalcul::euros($calcul->remiseCentimes) : null);
+
+            // Prix et description recopiés dans la ligne : un changement de tarif
+            // ne modifie jamais un devis déjà créé.
+            foreach ($calcul->lignes as $l) {
+                $ligne = new DevisLigne();
+                $ligne->setDevis($devis);
+                $ligne->setTarifPrestation($l['tarif']);
+                $ligne->setQuantite($l['quantite']);
+                $ligne->setPrixUnitaire(DevisCalcul::euros($l['prixCentimes']));
+                $ligne->setDescription($l['tarif']->getDescription());
+                $devis->addDevisLigne($ligne);
+                $em->persist($ligne);
+            }
+
+            // total = sous-total avant remise (les écrans affichent total - remise).
+            $devis->setTotal(DevisCalcul::euros($calcul->sousTotalCentimes));
+            $em->persist($devis);
+            $em->flush();
+            $this->journal->log('Devis créé', $lead->getCompanyName().' — '.number_format((float) $devis->getTotal(), 2, ',', ' ').' €', 'Devis n° '.$devis->getId());
+
+            $this->addFlash('success', 'Devis créé avec succès.');
+
+            return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+        }
+
+        // $aiSuggestions et $aiSummary déjà lus plus haut — on les passe directement
+        return $this->render('devis/nouveau.html.twig', [
+            'lead' => $lead,
+            'tarifs' => $tarifs,
+            'aiSuggestions' => $aiSuggestions,
+            'aiSummary' => $aiSummary,
+        ]);
     }
-
-    $tarifs = $tarifRepo->findBy([], ['categorie' => 'ASC', 'nom' => 'ASC']);
-
-    // Lecture unique des flash IA
-    $flashBag      = $request->getSession()->getFlashBag();
-    $aiSuggestions = json_decode($flashBag->get('ai_suggestions')[0] ?? '[]', true) ?: [];
-    $aiSummary     = $flashBag->get('ai_summary')[0] ?? '';
-
-    if ($request->isMethod('POST')) {
-        $this->denyUnlessCsrf('devis_nouveau'.$lead->getId(), $request);
-        $notes = trim((string) $request->request->get('notes', ''));
-        $tarifIds  = $request->request->all('tarif_id');
-        $quantites = $request->request->all('quantite');
-
-        // Calcul en centimes (E25) : prix toujours lu dans le tarif, jamais dans le navigateur.
-        $paires = [];
-        foreach ($tarifIds as $i => $tarifId) {
-            $paires[] = [$tarifRepo->find((int) $tarifId), $quantites[$i] ?? null];
-        }
-        $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
-
-        $erreur = $calcul->erreur ?? (mb_strlen($notes) > 5000 ? 'Les notes sont trop longues (5000 caractères maximum).' : null);
-        if ($erreur !== null) {
-            $this->addFlash('error', $erreur);
-
-            return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
-        }
-
-        $devis = new Devis();
-        $devis->setLead($lead);
-        $devis->setStatus('brouillon');
-        $devis->setCreatedAt(new \DateTimeImmutable());
-        $devis->setNotes($notes !== '' ? $notes : null);
-        $devis->setDiscount($calcul->remiseCentimes > 0 ? DevisCalcul::euros($calcul->remiseCentimes) : null);
-
-        // Prix et description recopiés dans la ligne : un changement de tarif
-        // ne modifie jamais un devis déjà créé.
-        foreach ($calcul->lignes as $l) {
-            $ligne = new DevisLigne();
-            $ligne->setDevis($devis);
-            $ligne->setTarifPrestation($l['tarif']);
-            $ligne->setQuantite($l['quantite']);
-            $ligne->setPrixUnitaire(DevisCalcul::euros($l['prixCentimes']));
-            $ligne->setDescription($l['tarif']->getDescription());
-            $devis->addDevisLigne($ligne);
-            $em->persist($ligne);
-        }
-
-        // total = sous-total avant remise (les écrans affichent total - remise).
-        $devis->setTotal(DevisCalcul::euros($calcul->sousTotalCentimes));
-        $em->persist($devis);
-        $em->flush();
-        $this->journal->log('Devis créé', $lead->getCompanyName().' — '.number_format((float) $devis->getTotal(), 2, ',', ' ').' €', 'Devis n° '.$devis->getId());
-
-        $this->addFlash('success', 'Devis créé avec succès.');
-        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
-    }
-
-    // $aiSuggestions et $aiSummary déjà lus plus haut — on les passe directement
-    return $this->render('devis/nouveau.html.twig', [
-        'lead'          => $lead,
-        'tarifs'        => $tarifs,
-        'aiSuggestions' => $aiSuggestions,
-        'aiSummary'     => $aiSummary,
-    ]);
-}
-
 
     #[Route('/envoyer/{id}', name: 'devis_envoyer', methods: ['POST'])]
     public function envoyer(
-    Devis $devis,
-    Request $request,
-    DevisPdfService $pdfService,
-    EmailService $emailService,
-    EntityManagerInterface $em
+        Devis $devis,
+        Request $request,
+        DevisPdfService $pdfService,
+        EmailService $emailService,
+        EntityManagerInterface $em,
     ): Response {
-    $this->denyUnlessCsrf('envoyer'.$devis->getId(), $request);
-    $lead = $devis->getLead();
-    $email = $lead->getEmail();
+        $this->denyUnlessCsrf('envoyer'.$devis->getId(), $request);
+        $lead = $devis->getLead();
+        $email = $lead->getEmail();
 
-    if (!$email) {
-        $this->addFlash('error', 'Ce prospect n\'a pas d\'adresse email.');
+        if (!$email) {
+            $this->addFlash('error', 'Ce prospect n\'a pas d\'adresse email.');
+
+            return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+        }
+
+        try {
+            $pdfContent = $pdfService->generer($devis);
+            $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getId());
+        } catch (\Throwable $e) {
+            // Délai, quota, erreur du fournisseur : statut inchangé, erreur visible.
+            $this->addFlash('error', 'Le devis n\'a pas pu être envoyé (service d\'e-mail indisponible). Il reste « '.$devis->getStatus().' ». Réessayez plus tard.');
+
+            return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+        }
+
+        $oldStatus = $devis->getStatus();
+        $devis->setStatus('envoye');
+        $devis->setSentAt(new \DateTimeImmutable());
+
+        $em->flush();
+        $this->logDevis('Devis envoyé', $devis, $oldStatus, null);
+
+        $this->addFlash('success', 'Devis envoyé à '.$email.' avec succès !');
+
         return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
     }
-
-    try {
-        $pdfContent = $pdfService->generer($devis);
-        $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getId());
-    } catch (\Throwable $e) {
-        // Délai, quota, erreur du fournisseur : statut inchangé, erreur visible.
-        $this->addFlash('error', 'Le devis n\'a pas pu être envoyé (service d\'e-mail indisponible). Il reste « '.$devis->getStatus().' ». Réessayez plus tard.');
-
-        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
-    }
-
-    $oldStatus = $devis->getStatus();
-    $devis->setStatus('envoye');
-    $devis->setSentAt(new \DateTimeImmutable());
-
-    $em->flush();
-    $this->logDevis('Devis envoyé', $devis, $oldStatus, null);
-
-    $this->addFlash('success', 'Devis envoyé à ' . $email . ' avec succès !');
-    return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
-}
 
     #[Route('/apercu/{id}', name: 'devis_apercu')]
     public function apercu(Devis $devis): Response
@@ -157,51 +158,54 @@ public function nouveau(
             'devis' => $devis,
         ]);
     }
+
     #[Route('/accepter/{id}', name: 'devis_accepter', methods: ['POST'])]
-public function accepter(Devis $devis, Request $request, EntityManagerInterface $em): Response
-{
-    $this->denyUnlessCsrf('accepter'.$devis->getId(), $request);
-    $oldStatus = $devis->getStatus();
-    $oldLead = $devis->getLead()->getStatus();
-    $devis->setStatus('accepte');
+    public function accepter(Devis $devis, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessCsrf('accepter'.$devis->getId(), $request);
+        $oldStatus = $devis->getStatus();
+        $oldLead = $devis->getLead()->getStatus();
+        $devis->setStatus('accepte');
 
-    $activity = new \App\Entity\LeadActivity();
-    $activity->setLead($devis->getLead());
-    $activity->setType('QUOTE');
-    $activity->setResult('POSITIVE');
-    $activity->setNote('Devis N°' . $devis->getId() . ' accepté — ' . number_format($devis->getTotal(), 2, ',', ' ') . ' €');
-    $em->persist($activity);
+        $activity = new \App\Entity\LeadActivity();
+        $activity->setLead($devis->getLead());
+        $activity->setType('QUOTE');
+        $activity->setResult('POSITIVE');
+        $activity->setNote('Devis N°'.$devis->getId().' accepté — '.number_format($devis->getTotal(), 2, ',', ' ').' €');
+        $em->persist($activity);
 
-    $devis->getLead()->setStatus('CLIENT');
-    $em->flush();
-    $this->logDevis('Devis accepté', $devis, $oldStatus, $oldLead);
+        $devis->getLead()->setStatus('CLIENT');
+        $em->flush();
+        $this->logDevis('Devis accepté', $devis, $oldStatus, $oldLead);
 
-    $this->addFlash('success', 'Devis accepté ! Le prospect est maintenant CLIENT.');
-    return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
-}
+        $this->addFlash('success', 'Devis accepté ! Le prospect est maintenant CLIENT.');
 
-#[Route('/refuser/{id}', name: 'devis_refuser', methods: ['POST'])]
-public function refuser(Devis $devis, Request $request, EntityManagerInterface $em): Response
-{
-    $this->denyUnlessCsrf('refuser'.$devis->getId(), $request);
-    $oldStatus = $devis->getStatus();
-    $oldLead = $devis->getLead()->getStatus();
-    $devis->setStatus('refuse');
+        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+    }
 
-    $activity = new \App\Entity\LeadActivity();
-    $activity->setLead($devis->getLead());
-    $activity->setType('QUOTE');
-    $activity->setResult('NEGATIVE');
-    $activity->setNote('Devis N°' . $devis->getId() . ' refusé.');
-    $em->persist($activity);
+    #[Route('/refuser/{id}', name: 'devis_refuser', methods: ['POST'])]
+    public function refuser(Devis $devis, Request $request, EntityManagerInterface $em): Response
+    {
+        $this->denyUnlessCsrf('refuser'.$devis->getId(), $request);
+        $oldStatus = $devis->getStatus();
+        $oldLead = $devis->getLead()->getStatus();
+        $devis->setStatus('refuse');
 
-    $devis->getLead()->setStatus('LOST');
-    $em->flush();
-    $this->logDevis('Devis refusé', $devis, $oldStatus, $oldLead);
+        $activity = new \App\Entity\LeadActivity();
+        $activity->setLead($devis->getLead());
+        $activity->setType('QUOTE');
+        $activity->setResult('NEGATIVE');
+        $activity->setNote('Devis N°'.$devis->getId().' refusé.');
+        $em->persist($activity);
 
-    $this->addFlash('warning', 'Devis refusé. Le prospect est passé en « Perdu ».');
-    return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
-}
+        $devis->getLead()->setStatus('LOST');
+        $em->flush();
+        $this->logDevis('Devis refusé', $devis, $oldStatus, $oldLead);
+
+        $this->addFlash('warning', 'Devis refusé. Le prospect est passé en « Perdu ».');
+
+        return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
+    }
 
     #[Route('/pdf/{id}', name: 'devis_pdf')]
     public function pdf(Devis $devis, DevisPdfService $pdfService): Response
@@ -210,7 +214,7 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
 
         return new Response($pdfContent, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="devis-' . $devis->getId() . '.pdf"',
+            'Content-Disposition' => 'inline; filename="devis-'.$devis->getId().'.pdf"',
         ]);
     }
 

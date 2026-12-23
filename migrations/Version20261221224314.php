@@ -14,7 +14,7 @@ final class Version20261221224314 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return "Synchronisation Google : événements non associés, canaux webhook, date de dernière modification locale.";
+        return 'Synchronisation Google : événements non associés, canaux webhook, date de dernière modification locale.';
     }
 
     public function up(Schema $schema): void

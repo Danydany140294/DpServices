@@ -5,10 +5,7 @@ namespace App\Controller;
 use App\Entity\CleaningRequest;
 use App\Form\OwnerCleaningRequestType;
 use App\Repository\PropertyRepository;
-use App\Repository\UserRepository;
-use App\Service\ActivityLogService;
 use App\Service\Mission\MissionWorkflow;
-use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,6 +51,7 @@ class OwnerRequestController extends AbstractController
 
             $this->addFlash('success', 'Votre demande a été envoyée.');
             $this->rememberHighlight($request, $cleaningRequest->getId());
+
             return $this->redirectToRoute('app_owner_requests');
         }
 
@@ -67,6 +65,7 @@ class OwnerRequestController extends AbstractController
 
         if (!$this->workflow->can(MissionWorkflow::OWNER_EDIT, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', 'Cette demande a déjà été validée, elle ne peut plus être modifiée.');
+
             return $this->backToList($request, 'app_owner_requests');
         }
         $before = $this->workflow->snapshot($cleaningRequest);
@@ -87,6 +86,7 @@ class OwnerRequestController extends AbstractController
             $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
             $this->addFlash('success', 'Votre demande a été mise à jour.');
             $this->rememberHighlight($request, $cleaningRequest->getId());
+
             return $this->backToList($request, 'app_owner_requests', recomputePage: true);
         }
 
@@ -102,8 +102,9 @@ class OwnerRequestController extends AbstractController
     {
         $this->denyAccessUnlessOwner($cleaningRequest);
 
-        if (!$this->isCsrfTokenValid('owner_cancel' . $cleaningRequest->getId(), $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('owner_cancel'.$cleaningRequest->getId(), $request->request->get('_token'))) {
             $this->addFlash('error', 'Token de sécurité invalide.');
+
             return $this->backToList($request, 'app_owner_requests');
         }
 
@@ -111,6 +112,7 @@ class OwnerRequestController extends AbstractController
             $this->addFlash('error', $this->workflow->ownerCancelTooLate($cleaningRequest, $this->appUser())
                 ? 'Annulation impossible à moins de 24 h du ménage : contactez DP Services.'
                 : 'Cette demande ne peut plus être annulée.');
+
             return $this->backToList($request, 'app_owner_requests');
         }
 

@@ -2,11 +2,11 @@
 
 namespace App\Command;
 
-use App\Repository\LeadRepository;
-use App\Entity\ProspectionSend;
-use App\Service\Prospection\ProspectionSender;
-use App\Service\ActivityLogService;
 use App\Entity\LeadActivity;
+use App\Entity\ProspectionSend;
+use App\Repository\LeadRepository;
+use App\Service\ActivityLogService;
+use App\Service\Prospection\ProspectionSender;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -29,7 +29,7 @@ class MonthlyFollowUpCommand extends Command
     {
         $leads = $this->leadRepo->findBy(['status' => 'TO_FOLLOW_UP']);
 
-        $output->writeln(count($leads) . ' prospect(s) à relancer trouvé(s).');
+        $output->writeln(count($leads).' prospect(s) à relancer trouvé(s).');
 
         // Décision 5 : mêmes règles et même plafond quotidien que les envois manuels.
         $sent = 0;
@@ -44,7 +44,7 @@ class MonthlyFollowUpCommand extends Command
             }
 
             $subject = 'DP Services — Toujours intéressé(e) ?';
-            $body = "Bonjour,\n\nNous revenons vers vous concernant nos services de ménage Airbnb à " . $lead->getCity() . ".\n\nÊtes-vous toujours intéressé(e) par un devis ou souhaitez-vous qu'on échange à nouveau ?\n\nCordialement,\nL'équipe DP Services";
+            $body = "Bonjour,\n\nNous revenons vers vous concernant nos services de ménage Airbnb à ".$lead->getCity().".\n\nÊtes-vous toujours intéressé(e) par un devis ou souhaitez-vous qu'on échange à nouveau ?\n\nCordialement,\nL'équipe DP Services";
 
             $send = $this->sender->sendEmail($lead, $subject, $body, 'auto');
             if (!in_array($send->getStatus(), [ProspectionSend::STATUS_SENT, ProspectionSend::STATUS_SIMULATED], true)) {

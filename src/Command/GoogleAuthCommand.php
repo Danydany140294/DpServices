@@ -49,7 +49,7 @@ class GoogleAuthCommand extends Command
         try {
             $token = $this->googleCalendarService->fetchTokenWithAuthCode($authCode);
         } catch (\Throwable $e) {
-            $io->error('Erreur lors de l\'échange du code : ' . $e->getMessage());
+            $io->error('Erreur lors de l\'échange du code : '.$e->getMessage());
 
             return Command::FAILURE;
         }
@@ -57,8 +57,8 @@ class GoogleAuthCommand extends Command
         if (!isset($token['refresh_token'])) {
             $io->error(
                 'Aucun refresh_token reçu. Cela arrive si vous avez déjà autorisé cette application '
-                . 'précédemment. Allez sur https://myaccount.google.com/permissions, révoquez l\'accès '
-                . 'à "DP Services", puis relancez cette commande.'
+                .'précédemment. Allez sur https://myaccount.google.com/permissions, révoquez l\'accès '
+                .'à "DP Services", puis relancez cette commande.'
             );
 
             return Command::FAILURE;
