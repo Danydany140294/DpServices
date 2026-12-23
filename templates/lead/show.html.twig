@@ -138,7 +138,7 @@
                     {% if lead.doNotContact %}
                         <p class="alert alert--danger">⛔ Ne plus contacter</p>
                     {% else %}
-                    <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" onsubmit="return confirm('Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d\'opposition.')">
+                    <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" data-confirm="Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d'opposition." data-confirm-title="Ne plus contacter" data-confirm-ok="Ne plus contacter" data-confirm-danger>
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_do_not_contact' ~ lead.id) }}">
                         <button type="submit" class="btn btn--block btn--danger">⛔ Ne plus contacter</button>
                     </form>
@@ -146,7 +146,7 @@
                     <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">📄 Nouveau devis</a>
                     <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">📋 Voir les devis</a>
                     {% if lead.status != 'CLIENT' %}
-                    <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" onsubmit="return confirm('Convertir ce prospect en client ? Un compte ROLE_OWNER sera créé.')">
+                    <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire sera créé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_convert' ~ lead.id) }}">
                         <button type="submit" class="btn btn--block btn--confirm">
                             ✅ Convertir en client
@@ -218,7 +218,7 @@
                                         <div class="timeline__meta">
                                             <span class="timeline__date">{{ activity.activityDate|date('d/m/Y à H:i') }}</span>
                                             <form method="post" action="{{ path('app_lead_activity_delete', {id: lead.id, activityId: activity.id}) }}"
-                                                  onsubmit="return confirm('Supprimer cette action ?')">
+                                                  data-confirm="Supprimer cette action ?" data-confirm-title="Supprimer l'action" data-confirm-ok="Supprimer" data-confirm-danger>
                                                 <input type="hidden" name="_token" value="{{ csrf_token('delete_activity_' ~ activity.id) }}">
                                                 <button type="submit" class="icon-btn icon-btn--danger">✖</button>
                                             </form>

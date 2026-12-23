@@ -50,7 +50,7 @@
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: owner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
                             {% if owner.active %}
-                            <form method="post" action="{{ path('app_user_send_activation', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Envoyer un nouveau lien d\x27activation ? L\x27ancien ne fonctionnera plus.')">
+                            <form method="post" action="{{ path('app_user_send_activation', {id: owner.id}) }}" class="inline" data-confirm="Envoyer un nouveau lien d'activation ? L'ancien ne fonctionnera plus." data-confirm-title="Nouveau lien d'activation" data-confirm-ok="Envoyer">
                                 <input type="hidden" name="_token" value="{{ csrf_token('send_activation' ~ owner.id) }}">
                                 <button type="submit" class="action-btn action-btn--edit" title="Renvoyer le lien d'activation"><i class="fa-solid fa-envelope"></i></button>
                             </form>
@@ -61,7 +61,7 @@
                                     <i class="fa-solid {{ not owner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
                                 </button>
                             </form>
-                            <form method="post" action="{{ path('app_user_delete', {id: owner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ owner.firstname|e('js') }} {{ owner.lastname|e('js') }} ?')">
+                            <form method="post" action="{{ path('app_user_delete', {id: owner.id}) }}" class="inline" data-confirm="Supprimer définitivement {{ owner.firstname }} {{ owner.lastname }} ?" data-confirm-title="Supprimer le compte" data-confirm-ok="Supprimer" data-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ owner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>
@@ -116,7 +116,7 @@
                         <div class="row-actions">
                             <a href="{{ path('app_user_edit', {id: cleaner.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
                             {% if cleaner.active %}
-                            <form method="post" action="{{ path('app_user_send_activation', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Envoyer un nouveau lien d\x27activation ? L\x27ancien ne fonctionnera plus.')">
+                            <form method="post" action="{{ path('app_user_send_activation', {id: cleaner.id}) }}" class="inline" data-confirm="Envoyer un nouveau lien d'activation ? L'ancien ne fonctionnera plus." data-confirm-title="Nouveau lien d'activation" data-confirm-ok="Envoyer">
                                 <input type="hidden" name="_token" value="{{ csrf_token('send_activation' ~ cleaner.id) }}">
                                 <button type="submit" class="action-btn action-btn--edit" title="Renvoyer le lien d'activation"><i class="fa-solid fa-envelope"></i></button>
                             </form>
@@ -127,7 +127,7 @@
                                     <i class="fa-solid {{ not cleaner.active ? 'fa-toggle-off' : 'fa-toggle-on' }}"></i>
                                 </button>
                             </form>
-                            <form method="post" action="{{ path('app_user_delete', {id: cleaner.id}) }}" class="inline" onsubmit="return confirm('Supprimer définitivement {{ cleaner.firstname|e('js') }} {{ cleaner.lastname|e('js') }} ?')">
+                            <form method="post" action="{{ path('app_user_delete', {id: cleaner.id}) }}" class="inline" data-confirm="Supprimer définitivement {{ cleaner.firstname }} {{ cleaner.lastname }} ?" data-confirm-title="Supprimer le compte" data-confirm-ok="Supprimer" data-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ cleaner.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>

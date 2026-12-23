@@ -52,7 +52,7 @@
                     <td data-label="Actions">
                         <div class="row-actions">
                             <a href="{{ path('app_property_edit', {id: property.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
-                            <form method="post" action="{{ path('app_property_delete', {id: property.id}) }}" class="inline" onsubmit="return confirm('Supprimer ce logement ?')">
+                            <form method="post" action="{{ path('app_property_delete', {id: property.id}) }}" class="inline" data-confirm="Supprimer ce logement ?" data-confirm-title="Supprimer le logement" data-confirm-ok="Supprimer" data-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token('delete_property' ~ property.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
                             </form>

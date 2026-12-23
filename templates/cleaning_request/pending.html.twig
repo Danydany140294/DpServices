@@ -44,7 +44,7 @@
                                 <input type="hidden" name="_token" value="{{ csrf_token('accept' ~ req.id) }}">
                                 <button type="submit" class="action-btn action-btn--enable" title="Accepter"><i class="fa-solid fa-check"></i></button>
                             </form>
-                            <form method="post" action="{{ path('app_request_reject_modification', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Refuser cette modification ?')">
+                            <form method="post" action="{{ path('app_request_reject_modification', {id: req.id}) }}" class="inline-form" data-confirm="Refuser cette modification ?" data-confirm-title="Refuser la modification" data-confirm-ok="Refuser" data-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token('reject' ~ req.id) }}">
                                 <button type="submit" class="action-btn action-btn--delete" title="Refuser"><i class="fa-solid fa-xmark"></i></button>
                             </form>

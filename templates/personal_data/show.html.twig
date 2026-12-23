@@ -33,7 +33,7 @@
         {% if refusal %}
             <div class="form-card__body"><p class="text-secondary">{{ refusal }}</p></div>
         {% else %}
-            <form method="post" action="{{ path('app_personal_data_anonymize', {id: user.id}) }}" class="form-card__body" onsubmit="return confirm('Anonymiser définitivement ce compte ? Cette action ne peut pas être annulée.')">
+            <form method="post" action="{{ path('app_personal_data_anonymize', {id: user.id}) }}" class="form-card__body" data-confirm="Anonymiser définitivement ce compte ? Cette action ne peut pas être annulée." data-confirm-title="Anonymiser le compte" data-confirm-ok="Anonymiser" data-confirm-danger>
                 <input type="hidden" name="_token" value="{{ csrf_token('personal_anonymize' ~ user.id) }}">
                 <div class="form-group">
                     <label><input type="checkbox" name="confirm" value="1" required> Je confirme vouloir anonymiser définitivement ce compte.</label>

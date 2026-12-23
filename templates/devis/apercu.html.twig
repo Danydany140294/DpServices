@@ -39,7 +39,7 @@
 
         {% if devis.status == 'brouillon' %}
             <form method="post" action="{{ path('devis_envoyer', {id: devis.id}) }}"
-                  onsubmit="return confirm('Envoyer le devis à {{ devis.lead.email|e('js') }} ?')" class="inline-form">
+                  data-confirm="Envoyer le devis à {{ devis.lead.email }} ?" data-confirm-title="Envoyer le devis" data-confirm-ok="Envoyer" class="inline-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('envoyer' ~ devis.id) }}">
                 <button type="submit"
                         class="btn-action btn-action--confirm">
@@ -48,7 +48,7 @@
             </form>
         {% elseif devis.status == 'envoye' %}
             <form method="post" action="{{ path('devis_accepter', {id: devis.id}) }}"
-                  onsubmit="return confirm('Marquer ce devis comme accepté ?')" class="inline-form">
+                  data-confirm="Marquer ce devis comme accepté ?" data-confirm-title="Devis accepté" data-confirm-ok="Oui, accepté" class="inline-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('accepter' ~ devis.id) }}">
                 <button type="submit"
                         class="btn-action btn-action--success">
@@ -56,7 +56,7 @@
                 </button>
             </form>
             <form method="post" action="{{ path('devis_refuser', {id: devis.id}) }}"
-                  onsubmit="return confirm('Marquer ce devis comme refusé ?')" class="inline-form">
+                  data-confirm="Marquer ce devis comme refusé ?" data-confirm-title="Devis refusé" data-confirm-ok="Oui, refusé" data-confirm-danger class="inline-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('refuser' ~ devis.id) }}">
                 <button type="submit"
                         class="btn-action btn-action--danger">
