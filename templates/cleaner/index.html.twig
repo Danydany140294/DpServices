@@ -9,7 +9,9 @@
 {% block body %}
 
     {% set todayMissions = missions|filter(m => m.scheduledDate|date('Y-m-d') == today|date('Y-m-d')) %}
-    {% set doneToday = todayMissions|filter(m => m.status == 'COMPLETED')|length %}
+    {# Session 3, point 19 : une mission déclarée terminée (fin à valider) compte comme faite pour l'agent. #}
+    {% set awaitingToday = todayMissions|filter(m => m.status == 'AWAITING_VALIDATION')|length %}
+    {% set doneToday = todayMissions|filter(m => m.status == 'COMPLETED')|length + awaitingToday %}
 
     <div class="missions-count-card">
 
@@ -28,7 +30,7 @@
             <div class="missions-count-card__progress">
                 <div class="missions-count-card__progress-label">
                     <span>Progression</span>
-                    <span><strong>{{ doneToday }}</strong> / {{ todayMissionsCount }} terminées</span>
+                    <span><strong>{{ doneToday }}</strong> / {{ todayMissionsCount }} terminées{% if awaitingToday %} (dont {{ awaitingToday }} fin à valider){% endif %}</span>
                 </div>
                 <div class="missions-count-card__progress-track">
                     <div class="missions-count-card__progress-fill" style="width: {{ (doneToday / todayMissionsCount * 100)|round }}%;"></div>
@@ -80,7 +82,7 @@
         <p class="text-secondary">Missions des jours passés pas encore déclarées terminées.</p>
         <div class="mission-list">
             {% for mission in overdueMissions %}
-                <div class="mission-row" style="--mission-color: {{ mission.property.color }};">
+                <div class="mission-row" data-mission-id="{{ mission.id }}" style="--mission-color: {{ mission.property.color }};">
                     <div class="mission-row__time">{{ mission.scheduledDate|date('d/m') }}<br>{{ mission.scheduledTime|date('H:i') }}</div>
                     <div class="mission-row__main">
                         <div class="mission-row__property">{{ mission.property.name }}</div>
@@ -111,7 +113,7 @@
     {% else %}
         <div class="mission-list">
             {% for mission in todayMissions %}
-                <div class="mission-row" style="--mission-color: {{ mission.property.color }};">
+                <div class="mission-row" data-mission-id="{{ mission.id }}" style="--mission-color: {{ mission.property.color }};">
                     <div class="mission-row__time">{{ mission.scheduledTime|date('H:i') }}</div>
 
                     <div class="mission-row__main">
@@ -146,8 +148,12 @@
                             </span>
                         {% endif %}
 
-                        {% if mission.startedAt %}
-                            <span class="mission-real-times">Commencée à {{ mission.startedAt|date('H:i') }}</span>
+                        {% if mission.startedAt or mission.finishedAt %}
+                            <span class="mission-real-times">
+                                {%- if mission.startedAt %}Commencée à {{ mission.startedAt|date('H:i') }}{% endif %}
+                                {%- if mission.startedAt and mission.finishedAt %} · {% endif %}
+                                {%- if mission.finishedAt %}Terminée à {{ mission.finishedAt|date('H:i') }}{% endif -%}
+                            </span>
                         {% endif %}
                         <div class="mission-row__actions">
                         {% if mission_can('agent_start', mission) %}
