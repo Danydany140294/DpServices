@@ -146,7 +146,17 @@ final class MissionJourneyTest extends AppWebTestCase
             $form['cleaning_request['.$k.']'] = $v;
         }
         $this->client->submit($form);
-        self::assertResponseRedirects('/admin/requests');
+        $this->assertBackToAdminList();
+    }
+
+    /** Retour à la liste des demandes ; depuis la session 3 (point 17), avec l'onglet et les filtres où on l'avait laissée. */
+    private function assertBackToAdminList(string $message = ''): void
+    {
+        self::assertResponseRedirects();
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertSame('/admin/requests', parse_url($location, PHP_URL_PATH), $message);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        self::assertSame([], array_diff(array_keys($query), \App\Repository\MissionListQuery::KEPT_PARAMS), $message);
     }
 
     // --------------------------------------------------------- parcours
@@ -296,7 +306,7 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertCount(1, $this->sms()->getSent());
         self::assertSame([], $this->adminActions($m));
         $this->client->request('GET', '/admin/requests/'.$m->getId().'/validate');
-        self::assertResponseRedirects('/admin/requests', null, 'Une mission annulée ne se modifie plus');
+        $this->assertBackToAdminList('Une mission annulée ne se modifie plus');
     }
 
     /** 5. Changement de date, puis changement d'agent. */

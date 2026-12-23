@@ -84,18 +84,18 @@
                             {% endif %}
                             {% if mission_can('validate_completion', req) %}
                                 <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
                                     <button type="submit" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-flag-checkered"></i> Valider la fin</button>
                                 </form>
                             {% elseif mission_can('admin_complete', req) %}
                                 <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Marquer cette mission comme terminée sans attendre l\'agent ?')">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
                                     <button type="submit" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-flag-checkered"></i> Marquer terminée</button>
                                 </form>
                             {% endif %}
                             {% if mission_can('reject_completion', req) %}
                                 <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" onsubmit="var r = prompt('Motif (transmis à l\'agent) :'); if (r === null) return false; this.reason.value = r; return true;">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
                                     <input type="hidden" name="reason" value="">
                                     <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-rotate-left"></i> Renvoyer à l'agent</button>
                                 </form>
@@ -105,7 +105,7 @@
                             {% endif %}
                             {% if mission_can('admin_cancel', req) %}
                                 <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" onsubmit="return confirm('Annuler cette mission ? L\'agent et le propriétaire seront prévenus.')">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
                                     <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-xmark"></i> Annuler</button>
                                 </form>
                             {% endif %}

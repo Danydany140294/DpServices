@@ -99,6 +99,7 @@
                                     <input type="hidden"
                                            name="_token"
                                            value="{{ csrf_token('owner_cancel' ~ req.id) }}">
+                                    <input type="hidden" name="_back" value="{{ listBack }}">
 
                                     <button type="submit"
                                             class="table-action-btn table-action-btn--danger">

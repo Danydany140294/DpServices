@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Repository\MissionListQuery;
 use Knp\Component\Pager\Pagination\PaginationInterface;
 use Knp\Component\Pager\PaginatorInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -16,6 +17,7 @@ trait MissionListTrait
 {
     private const LIST_PER_PAGE = 10;
     private const HIGHLIGHT_KEY = 'list_highlight';
+    private const LIST_STATE_KEY = 'list_state';
 
     /** À appeler après une création ou une modification : la liste montrera cette demande. */
     private function rememberHighlight(Request $request, ?int $id): void
@@ -26,7 +28,52 @@ trait MissionListTrait
     }
 
     /**
-     * @return array{requests: PaginationInterface, tab: string, tabs: array<string, string>, counts: array<string, int>, highlight: ?int, listParams: array<string, mixed>}
+     * Session 3, point 17 : retour à la liste dans l'état où on l'a laissée (onglet,
+     * filtres, page). L'état vient du champ caché « _back » (ou du dernier état
+     * de la session) ; seuls les paramètres connus de la liste sont repris, la route est
+     * fixée par le code : pas de redirection vers un autre site possible.
+     */
+    private function backToList(Request $request, string $route, bool $recomputePage = false): RedirectResponse
+    {
+        $params = self::listBackParams($request);
+        if ($recomputePage) {
+            unset($params['page']);
+        }
+
+        return $this->redirectToRoute($route, $params);
+    }
+
+    /** @return array<string, string> */
+    private static function listBackParams(Request $request): array
+    {
+        // Formulaire de la liste : champ caché « _back ». Pages de formulaire
+        // (valider, heures, modifier) : dernier état de la liste vu dans la session.
+        $raw = $request->request->getString('_back');
+        if ('' === $raw && $request->hasSession()) {
+            $saved = $request->getSession()->get(self::LIST_STATE_KEY);
+            $raw = is_string($saved) ? $saved : '';
+        }
+        parse_str(mb_substr($raw, 0, 500), $query);
+        $out = [];
+        foreach (MissionListQuery::KEPT_PARAMS as $key) {
+            $value = $query[$key] ?? null;
+            if (is_scalar($value) && '' !== (string) $value && mb_strlen((string) $value) <= 40) {
+                $out[$key] = (string) $value;
+            }
+        }
+        // État par défaut (« Toutes », page 1) : adresse simple.
+        if (MissionListQuery::TAB_ALL === ($out['tab'] ?? null)) {
+            unset($out['tab']);
+        }
+        if ('1' === ($out['page'] ?? null)) {
+            unset($out['page']);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array{requests: PaginationInterface, tab: string, tabs: array<string, string>, counts: array<string, int>, highlight: ?int, listParams: array<string, mixed>, listBack: string}
      */
     private function missionList(Request $request, MissionListQuery $lists, PaginatorInterface $paginator, array $filters, ?User $owner = null): array
     {
@@ -54,6 +101,10 @@ trait MissionListTrait
         ]);
         $params = array_filter(array_intersect_key($request->query->all(), array_flip(MissionListQuery::KEPT_PARAMS)), fn ($v) => '' !== $v);
         $params['tab'] = $tab;
+        $listBack = http_build_query($params + ['page' => $requests->getCurrentPageNumber()]);
+        if ($request->hasSession()) {
+            $request->getSession()->set(self::LIST_STATE_KEY, $listBack);
+        }
 
         return [
             'requests' => $requests,
@@ -62,6 +113,7 @@ trait MissionListTrait
             'counts' => $lists->counts($filters, $owner),
             'highlight' => $highlight,
             'listParams' => $params,
+            'listBack' => $listBack,
         ];
     }
 }

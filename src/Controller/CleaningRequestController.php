@@ -190,7 +190,7 @@ class CleaningRequestController extends AbstractController
         if (!$this->workflow->can($action, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', sprintf('Une mission « %s » ne peut plus être modifiée.', $cleaningRequest->getStatusLabel()));
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests');
         }
 
         $before = $this->workflow->snapshot($cleaningRequest);
@@ -215,13 +215,14 @@ class CleaningRequestController extends AbstractController
             }
             $this->rememberHighlight($request, $cleaningRequest->getId());
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests', recomputePage: true);
         }
 
         return $this->render('cleaning_request/validate.html.twig', [
             'form' => $form,
             'cleaningRequest' => $cleaningRequest,
             'isValidation' => MissionWorkflow::VALIDATE === $action,
+            'back_params' => self::listBackParams($request),
         ]);
     }
 
@@ -232,7 +233,7 @@ class CleaningRequestController extends AbstractController
         if (!$this->workflow->can(MissionWorkflow::CORRECT_TIMES, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', sprintf('Les heures d\'une mission « %s » ne se corrigent pas.', $cleaningRequest->getStatusLabel()));
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests');
         }
 
         $error = null;
@@ -248,7 +249,7 @@ class CleaningRequestController extends AbstractController
                 );
                 $this->addFlash('success', 'Heures enregistrées. La correction est notée dans l\'historique.');
 
-                return $this->redirectToRoute('app_requests');
+                return $this->backToList($request, 'app_requests');
             } catch (\InvalidArgumentException $e) {
                 $error = $e->getMessage();
             }
@@ -257,6 +258,7 @@ class CleaningRequestController extends AbstractController
         return $this->render('cleaning_request/times.html.twig', [
             'cleaningRequest' => $cleaningRequest,
             'error' => $error,
+            'back_params' => self::listBackParams($request),
         ], new Response(null, null === $error ? 200 : 422));
     }
 
@@ -284,12 +286,12 @@ class CleaningRequestController extends AbstractController
         if (!$this->workflow->can($action, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', sprintf('Une mission « %s » ne peut pas être terminée.', $cleaningRequest->getStatusLabel()));
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests');
         }
         $this->workflow->complete($cleaningRequest, $this->appUser());
         $this->addFlash('success', 'Mission terminée. Le propriétaire est prévenu.');
 
-        return $this->redirectToRoute('app_requests');
+        return $this->backToList($request, 'app_requests');
     }
 
     #[Route('/{id}/cancel', name: 'app_request_cancel', methods: ['POST'])]
@@ -299,12 +301,12 @@ class CleaningRequestController extends AbstractController
         if (!$this->workflow->can(MissionWorkflow::ADMIN_CANCEL, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', sprintf('Une mission « %s » ne peut pas être annulée.', $cleaningRequest->getStatusLabel()));
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests');
         }
         $this->workflow->cancel($cleaningRequest, $this->appUser());
         $this->addFlash('success', 'Mission annulée. L\'agent et le propriétaire sont prévenus.');
 
-        return $this->redirectToRoute('app_requests');
+        return $this->backToList($request, 'app_requests');
     }
 
     /**
@@ -318,11 +320,11 @@ class CleaningRequestController extends AbstractController
         if (!$this->workflow->can(MissionWorkflow::REJECT_COMPLETION, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', 'Cette mission n\'attend pas de validation.');
 
-            return $this->redirectToRoute('app_requests');
+            return $this->backToList($request, 'app_requests');
         }
         $this->workflow->rejectCompletion($cleaningRequest, $this->appUser(), mb_substr(trim((string) $request->request->get('reason', '')), 0, 500));
         $this->addFlash('success', 'Mission renvoyée à l\'agent.');
 
-        return $this->redirectToRoute('app_requests');
+        return $this->backToList($request, 'app_requests');
     }
 }

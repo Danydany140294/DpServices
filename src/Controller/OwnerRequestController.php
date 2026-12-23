@@ -67,7 +67,7 @@ class OwnerRequestController extends AbstractController
 
         if (!$this->workflow->can(MissionWorkflow::OWNER_EDIT, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', 'Cette demande a déjà été validée, elle ne peut plus être modifiée.');
-            return $this->redirectToRoute('app_owner_requests');
+            return $this->backToList($request, 'app_owner_requests');
         }
         $before = $this->workflow->snapshot($cleaningRequest);
 
@@ -87,12 +87,13 @@ class OwnerRequestController extends AbstractController
             $this->workflow->rescheduled($cleaningRequest, $this->appUser(), $before);
             $this->addFlash('success', 'Votre demande a été mise à jour.');
             $this->rememberHighlight($request, $cleaningRequest->getId());
-            return $this->redirectToRoute('app_owner_requests');
+            return $this->backToList($request, 'app_owner_requests', recomputePage: true);
         }
 
         return $this->render('owner/request_edit.html.twig', [
             'form' => $form,
             'cleaningRequest' => $cleaningRequest,
+            'back_params' => self::listBackParams($request),
         ]);
     }
 
@@ -103,20 +104,20 @@ class OwnerRequestController extends AbstractController
 
         if (!$this->isCsrfTokenValid('owner_cancel' . $cleaningRequest->getId(), $request->request->get('_token'))) {
             $this->addFlash('error', 'Token de sécurité invalide.');
-            return $this->redirectToRoute('app_owner_requests');
+            return $this->backToList($request, 'app_owner_requests');
         }
 
         if (!$this->workflow->can(MissionWorkflow::OWNER_CANCEL, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', $this->workflow->ownerCancelTooLate($cleaningRequest, $this->appUser())
                 ? 'Annulation impossible à moins de 24 h du ménage : contactez DP Services.'
                 : 'Cette demande ne peut plus être annulée.');
-            return $this->redirectToRoute('app_owner_requests');
+            return $this->backToList($request, 'app_owner_requests');
         }
 
         $this->workflow->cancel($cleaningRequest, $this->appUser());
         $this->addFlash('success', 'Votre demande a été annulée.');
 
-        return $this->redirectToRoute('app_owner_requests');
+        return $this->backToList($request, 'app_owner_requests');
     }
 
     private function denyAccessUnlessOwner(CleaningRequest $cleaningRequest): void
