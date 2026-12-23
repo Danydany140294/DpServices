@@ -34,7 +34,7 @@
                     <td data-label="Mission">{{ i.mission.property.name }}<br><small class="text-secondary">{{ i.mission.scheduledDate|date('d/m/Y') }} à {{ i.mission.scheduledTime|date('H:i') }}</small></td>
                     <td data-label="Agent">{{ i.reporter ? i.reporter.firstname ~ ' ' ~ i.reporter.lastname : 'compte supprimé' }}</td>
                     <td data-label="Problème"><strong>{{ i.typeLabel }}</strong><br>{{ i.description|nl2br }}</td>
-                    <td data-label="Photo">{% if i.photo %}<a href="{{ path('app_incident_photo', {id: i.id}) }}" target="_blank" rel="noopener" class="dash-link">Voir</a>{% else %}—{% endif %}</td>
+                    <td data-label="Photo">{% if i.photo %}<a href="{{ path('app_incident_photo', {id: i.id}) }}" class="dash-link" data-photo-viewer data-photo-title="{{ i.typeLabel }} — {{ i.mission.property.name }}">Voir</a>{% else %}—{% endif %}</td>
                     <td data-label="Suivi">
                         <form method="post" action="{{ path('app_incident_status', {id: i.id}) }}" class="incident-status-form">
                             <input type="hidden" name="_token" value="{{ csrf_token('incident_status' ~ i.id) }}">
@@ -55,4 +55,38 @@
             </tbody>
         </table>
     </div>
+
+    {# Session 3, point 22 : photo affichée dans la page ; l'adresse reste la route protégée. #}
+    <dialog id="photo-viewer" class="site-dialog photo-viewer" aria-labelledby="photo-viewer-title">
+        <div class="site-dialog__box">
+            <h2 id="photo-viewer-title" class="site-dialog__title">Photo</h2>
+            <img id="photo-viewer-img" class="photo-viewer__img" alt="Photo du problème signalé">
+            <div class="site-dialog__actions">
+                <button type="button" id="photo-viewer-close" class="btn btn--primary">Fermer</button>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        (function () {
+            var dialog = document.getElementById('photo-viewer');
+            if (!dialog || typeof dialog.showModal !== 'function') { return; }
+            var img = document.getElementById('photo-viewer-img');
+            var title = document.getElementById('photo-viewer-title');
+            document.addEventListener('click', function (event) {
+                var link = event.target.closest('a[data-photo-viewer]');
+                if (!link) { return; }
+                event.preventDefault();
+                title.textContent = link.dataset.photoTitle || 'Photo';
+                img.src = link.href;
+                dialog.showModal();
+            });
+            document.getElementById('photo-viewer-close').addEventListener('click', function () {
+                dialog.close();
+                img.removeAttribute('src');
+            });
+            dialog.addEventListener('click', function (event) {
+                if (event.target === dialog) { dialog.close(); img.removeAttribute('src'); }
+            });
+        })();
+    </script>
 {% endblock %}
