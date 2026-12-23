@@ -125,12 +125,13 @@ final class AccessCodesTest extends AppWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    public function testAgentWindowIsDayBeforeToDayAfter(): void
+    /** Session 3, point 5 (décision) : l'agent voit les codes seulement le JOUR de sa mission. */
+    public function testAgentSeesCodesOnlyOnMissionDay(): void
     {
         $owner = $this->createUser('ROLE_OWNER');
         $p = $this->propertyWithCodes($owner);
         $policy = static::getContainer()->get(\App\Service\Property\AccessCodePolicy::class);
-        foreach (['-2 days' => false, '-1 day' => true, 'today' => true, '+1 day' => true, '+2 days' => false] as $when => $expected) {
+        foreach (['-2 days' => false, '-1 day' => false, 'today' => true, '+1 day' => false, '+2 days' => false] as $when => $expected) {
             $agent = $this->createUser('ROLE_CLEANER');
             $this->createMission($p, $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime($when));
             self::assertSame($expected, $policy->canSee($agent, $p), $when);

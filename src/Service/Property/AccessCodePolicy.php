@@ -12,12 +12,13 @@ use Doctrine\ORM\EntityManagerInterface;
  *  - administrateur actif : toujours ;
  *  - propriétaire du logement : toujours ;
  *  - agent : seulement s'il a, sur ce logement, une mission validée (ou dont la
- *    fin attend la validation) datée de la veille au lendemain d'aujourd'hui.
+ *    fin attend la validation) datée d'AUJOURD'HUI (session 3, point 5 : décision
+ *    du gérant, le jour de la mission seulement ; avant : de la veille au lendemain).
  *  - tout autre compte : jamais.
  */
 final class AccessCodePolicy
 {
-    public const DAYS_AROUND = 1;
+    public const DAYS_AROUND = 0;
 
     public function __construct(private readonly EntityManagerInterface $em)
     {

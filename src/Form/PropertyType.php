@@ -86,7 +86,7 @@ class PropertyType extends AbstractType
             // Partie 2 c : NON mappé ; chiffré par le contrôleur, jamais stocké en clair.
             ->add('accessCodes', TextareaType::class, [
                 'label' => 'Codes d\'accès (digicode, boîte à clés, alarme, Wi-Fi)',
-                'help' => 'Chiffrés en base. Visibles par l\'admin, le propriétaire, et l\'agent la veille, le jour et le lendemain de sa mission.',
+                'help' => 'Chiffrés en base. Visibles par l\'admin, le propriétaire, et l\'agent seulement le jour de sa mission.',
                 'mapped' => false,
                 'required' => false,
                 'attr' => ['rows' => 2, 'maxlength' => 1000, 'autocomplete' => 'off'],
