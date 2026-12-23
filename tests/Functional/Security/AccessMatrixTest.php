@@ -70,7 +70,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_complete' => ['POST', [self::CLEANER]],
             'app_cleaner_start' => ['POST', [self::CLEANER]],
             'app_cleaner_incident' => ['GET', [self::CLEANER]],
-            'app_cleaner_mission' => ['GET', [self::CLEANER]], // session 3, point 27 ; autre agent → 403 (AgentMissionSheetTest) // mission d'un autre agent ou annulée → 403 (IncidentReportTest)
+            'app_cleaner_mission' => ['GET', [self::CLEANER]],
+            'app_admin_search' => ['GET', [self::ADMIN]], // session 3, point 20 // session 3, point 27 ; autre agent → 403 (AgentMissionSheetTest) // mission d'un autre agent ou annulée → 403 (IncidentReportTest)
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],

@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Recherche — DP Services{% endblock %}
+{% block page_title %}Recherche{% endblock %}
+
+{% block body %}
+    {% if tooShort %}
+        <p class="empty-state">Tapez au moins 2 caractères : nom d'un logement, d'une personne, adresse, ou une date (jj/mm/aaaa).</p>
+    {% else %}
+        <p class="text-secondary">Résultats pour « {{ q }} »{% if results.properties|length >= limit or results.requests|length >= limit or results.users|length >= limit %} — {{ limit }} premiers par rubrique{% endif %}.</p>
+
+        <div class="card users-card mb-xl">
+            <div class="users-card__head"><h2>Logements</h2><span class="users-count">{{ results.properties|length }}</span></div>
+            <ul class="search-results">
+                {% for p in results.properties %}
+                    <li data-search="property"><a href="{{ path('app_property_edit', {id: p.id}) }}">{{ p.name }}</a>{% if p.address %} <small class="text-secondary">{{ p.address }}</small>{% endif %}</li>
+                {% else %}
+                    <li class="empty-state">Aucun logement.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card users-card mb-xl">
+            <div class="users-card__head"><h2>Demandes</h2><span class="users-count">{{ results.requests|length }}</span></div>
+            <ul class="search-results">
+                {% for r in results.requests %}
+                    <li data-search="request">
+                        <a href="{{ path('app_requests', {date: r.scheduledDate|date('Y-m-d')}) }}#mission-{{ r.id }}">{{ r.property.name }} — {{ r.scheduledDate|date('d/m/Y') }} à {{ r.scheduledTime|date('H:i') }}</a>
+                        <span class="status-badge status-badge--sm status-badge--neutral">{{ r.status|mission_status }}</span>
+                    </li>
+                {% else %}
+                    <li class="empty-state">Aucune demande.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card users-card mb-xl">
+            <div class="users-card__head"><h2>Utilisateurs</h2><span class="users-count">{{ results.users|length }}</span></div>
+            <ul class="search-results">
+                {% for u in results.users %}
+                    <li data-search="user"><a href="{{ path('app_user_edit', {id: u.id}) }}">{{ u.firstname }} {{ u.lastname }}</a> <small class="text-secondary">{{ u.email }}</small></li>
+                {% else %}
+                    <li class="empty-state">Aucun utilisateur.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -123,10 +123,14 @@
         {# ── TOPBAR DESKTOP (cachée sur mobile) ── #}
         <div class="topbar desktop-only">
             <h1 class="topbar-title">{% block page_title %}DP Services{% endblock %}</h1>
-            <div class="topbar-search">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" placeholder="Rechercher (demande, logement, propriétaire...)">
+            {# Session 3, point 20 : recherche réelle pour l'admin ; rien pour l'agent et le propriétaire. #}
+            {% if is_granted('ROLE_ADMIN') %}
+            <div class="topbar-search" role="search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                {# Le <form> est en fin de page (attribut form=) : il ne passe pas devant les formulaires de la page. #}
+                <input type="search" name="q" form="topbar-search-form" value="{{ app.request.attributes.get('_route') == 'app_admin_search' ? app.request.query.get('q') : '' }}" maxlength="100" placeholder="Rechercher (logement, demande, personne, jj/mm/aaaa)" aria-label="Rechercher">
             </div>
+            {% endif %}
             <div class="topbar-actions">
                 <div class="topbar-notif-wrapper">
                     <button class="topbar-icon-btn" type="button" aria-label="Notifications"
@@ -386,6 +390,7 @@
 
 {% block javascripts %}{% endblock %}
 {% if app.user %}{% include '_confirm_dialog.html.twig' %}{% endif %}
+{% if is_granted('ROLE_ADMIN') %}<form id="topbar-search-form" method="get" action="{{ path('app_admin_search') }}" hidden></form>{% endif %}
 {{ encore_entry_script_tags('app') }}
 
 <script>

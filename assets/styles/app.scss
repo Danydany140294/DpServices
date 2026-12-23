@@ -3366,3 +3366,9 @@ textarea{
 .mission-sheet__service { margin: 0 0 0.4rem; color: var(--text-dim); }
 .mission-sheet__comment { margin: 0 0 0.8rem; overflow-wrap: anywhere; }
 .next-mission-card__link { display: inline-flex; align-items: center; gap: 6px; margin: 0.6rem 0; font-weight: 600; color: var(--text); }
+
+/* Session 3, point 20 : résultats de la recherche admin. */
+.search-results { list-style: none; margin: 0; padding: 0.5rem 1.5rem 1rem; }
+.search-results li { padding: 0.5rem 0; border-top: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.search-results li:first-child { border-top: none; }
+.search-results a { color: var(--text); font-weight: 600; }
