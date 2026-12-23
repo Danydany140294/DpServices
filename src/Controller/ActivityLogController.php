@@ -2,8 +2,6 @@
 
 namespace App\Controller;
 
-use App\Entity\ActivityLog;
-use App\Entity\User;
 use App\Repository\ActivityLogRepository;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -51,18 +49,8 @@ class ActivityLogController extends AbstractController
         return $this->render('activity_log/index.html.twig', [
             'logs' => $logs,
             'actions' => array_column($repo->createQueryBuilder('l')->select('DISTINCT l.action')->orderBy('l.action')->getQuery()->getScalarResult(), 'action'),
-            'authors' => $this->historyAuthors($repo),
+            'authors' => $repo->findAuthors(),
             'filters' => ['date' => false !== $day ? $date : '', 'action' => $action, 'author' => $authorId > 0 ? $authorId : null],
         ]);
-    }
-
-    /** @return list<User> personnes ayant au moins une ligne d'historique */
-    private function historyAuthors(ActivityLogRepository $repo): array
-    {
-        return $repo->getEntityManager()->createQueryBuilder()
-            ->select('u')->from(User::class, 'u')
-            ->where('u.id IN (SELECT IDENTITY(l2.author) FROM '.ActivityLog::class.' l2)')
-            ->orderBy('u.lastname')->addOrderBy('u.firstname')
-            ->getQuery()->getResult();
     }
 }

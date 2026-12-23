@@ -40,4 +40,18 @@ class ActivityLogRepository extends ServiceEntityRepository
     //            ->getOneOrNullResult()
     //        ;
     //    }
+
+    /**
+     * Session 3, point 29 : personnes ayant au moins une ligne d'historique (filtre « Personne »).
+     *
+     * @return list<\App\Entity\User>
+     */
+    public function findAuthors(): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('u')->from(\App\Entity\User::class, 'u')
+            ->where('u.id IN (SELECT IDENTITY(l2.author) FROM '.ActivityLog::class.' l2)')
+            ->orderBy('u.lastname')->addOrderBy('u.firstname')
+            ->getQuery()->getResult();
+    }
 }
