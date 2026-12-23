@@ -117,8 +117,12 @@ Le conteneur `cron` exécute `docker/prod/crontab` (réel) ou `docker/prod/cront
 | `app:notify-pending-missions` | chaque soir | réel |
 | `app:sync-log-purge` | chaque semaine | réel |
 | `app:monthly-follow-up` | **désactivée** (à décommenter si voulu) | réel |
+| `app:owner-reports:send-monthly` | le 1er du mois à 7 h ; sans effet tant que l'option des Paramètres est décochée (session 4) | réel |
+| `app:quote-reminders:send` | chaque jour à 9 h 30 ; sans effet tant que l'option des Paramètres est décochée (session 4) | réel |
 | `app:incident-photos:purge-orphans` | **à la main** (ligne commentée dans la crontab) | réel |
 | `app:demo:reset` | toutes les 6 h | démo |
+
+Une fonction non configurée (webhook Google sans adresse, Google sans identifiants, option décochée dans Paramètres) n'est pas une panne : la tâche se termine proprement et l'écran `/admin/sync-status` affiche « Non configurée : raison », sans alerte (session 4, point B6).
 
 Photos de problèmes orphelines (session 3, point 32) : `php bin/console app:incident-photos:purge-orphans` affiche seulement ce qui serait supprimé. Ajouter `--force` pour supprimer. Seuls les fichiers de plus de 24 h (`--min-age-hours`), au format des noms créés par le site et liés à aucun problème sont concernés.
 
@@ -260,6 +264,16 @@ Tout est dans l'application ; aucun service extérieur n'est nécessaire.
     - le détail est dans les journaux (section 9).
 - Les exécutions de plus de 30 jours sont effacées par `app:sync-log-purge`.
 
+### Surveillance depuis l'extérieur : `/health` (session 4, point B7)
+
+- `GET https://<domaine>/health` répond `200` et `OK` si l'application et la base répondent, sinon `503` et `KO`. Aucune autre information, aucune session, pas de cache.
+- Limite : 30 requêtes par minute et par adresse IP (au-delà : `429`). Une vérification par minute suffit largement.
+- À brancher sur un service de surveillance extérieur gratuit (par exemple UptimeRobot, Better Stack ou Uptime Kuma installé ailleurs) :
+  - type « HTTP(s) », adresse `https://<domaine>/health`, toutes les 1 à 5 minutes ;
+  - alerte si le code n'est pas `200` deux fois de suite ;
+  - e-mail ou SMS vers l'administrateur.
+- Ce contrôle voit aussi les pannes que l'application ne peut pas signaler elle-même (serveur arrêté, proxy, certificat expiré, base arrêtée).
+- Essai à la main : `curl -fsS https://<domaine>/health` doit afficher `OK`.
 ## 10. Vérifications après mise en service
 
 - [ ] `https://dpservicessud.fr/login` répond ; `curl -I` montre `Strict-Transport-Security`, `X-Frame-Options: DENY` et `X-Content-Type-Options: nosniff`.
