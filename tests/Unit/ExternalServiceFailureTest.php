@@ -50,6 +50,30 @@ final class ExternalServiceFailureTest extends TestCase
         self::assertFalse(MistralService::failed('Texte'));
     }
 
+    /** Session 3, point 33 : au-delà du plafond quotidien, plus aucun appel ne part, message clair. */
+    public function testMistralDailyCapStopsCalls(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient(function () use (&$calls) {
+            ++$calls;
+
+            return new MockResponse('{"choices":[{"message":{"content":"Texte"}}]}');
+        });
+        $quota = new \App\Service\Ai\MistralDailyQuota(new \Symfony\Component\Cache\Adapter\ArrayAdapter(), 2);
+        $service = new MistralService($client, self::KEY, new AppMode(false, false), $this->logger(), $quota);
+        self::assertSame('Texte', $service->generate('1'));
+        self::assertSame('Texte', $service->generate('2'));
+        $third = $service->generate('3');
+        self::assertSame(MistralService::QUOTA_RESPONSE, $third);
+        self::assertTrue(MistralService::failed($third));
+        self::assertStringContainsString('réessayez demain', $third);
+        self::assertSame(2, $calls, 'le troisième appel n\'est pas envoyé');
+
+        $zero = new MistralService($client, self::KEY, new AppMode(false, false), $this->logger(), new \App\Service\Ai\MistralDailyQuota(new \Symfony\Component\Cache\Adapter\ArrayAdapter(), 0));
+        self::assertSame(MistralService::QUOTA_RESPONSE, $zero->generate('x'));
+        self::assertSame(2, $calls);
+    }
+
     /** @return iterable<string, array{MockResponse}> */
     public static function pannesSms(): iterable
     {

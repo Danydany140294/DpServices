@@ -10,6 +10,8 @@ class MistralService
 {
     public const SIMULATED_RESPONSE = 'Réponse simulée (mode démonstration : aucun appel à l\'IA).';
     public const ERROR_RESPONSE = 'Le service d\'IA est indisponible pour le moment. Réessayez plus tard.';
+    /** Session 3, point 33 : plafond quotidien atteint (aucun appel envoyé). */
+    public const QUOTA_RESPONSE = 'Plafond quotidien d\'appels à l\'IA atteint : réessayez demain. (Réglage : MISTRAL_MAX_CALLS_PER_DAY.)';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -17,6 +19,7 @@ class MistralService
         private readonly string $mistralApiKey,
         private readonly AppMode $appMode,
         private readonly LoggerInterface $logger,
+        private readonly ?\App\Service\Ai\MistralDailyQuota $quota = null,
     ) {
     }
 
@@ -27,7 +30,7 @@ class MistralService
     /** Vrai quand generate() n'a pas obtenu de vraie réponse (à afficher comme erreur, jamais comme texte). */
     public static function failed(string $response): bool
     {
-        return self::ERROR_RESPONSE === $response;
+        return self::ERROR_RESPONSE === $response || self::QUOTA_RESPONSE === $response;
     }
 
     public function generate(string $prompt): string
@@ -38,6 +41,13 @@ class MistralService
 
         if ($this->mistralApiKey === '') {
             return self::ERROR_RESPONSE;
+        }
+
+        // Session 3, point 33 : chaque appel réel compte, même s'il échoue (il peut être facturé).
+        if (null !== $this->quota && !$this->quota->tryConsume()) {
+            $this->logger->warning('MistralService: plafond quotidien atteint, appel non envoyé', ['max' => $this->quota->max()]);
+
+            return self::QUOTA_RESPONSE;
         }
 
         try {
