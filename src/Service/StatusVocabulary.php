@@ -23,6 +23,19 @@ final class StatusVocabulary
         'LOST' => 'Perdu',
     ];
 
+    /** Session 3, point 31 : statuts des devis. */
+    public const DEVIS_LABELS = [
+        'brouillon' => 'Brouillon',
+        'envoye' => 'Envoyé',
+        'accepte' => 'Accepté',
+        'refuse' => 'Refusé',
+    ];
+
+    public static function devis(?string $status): string
+    {
+        return self::DEVIS_LABELS[$status] ?? (string) $status;
+    }
+
     public static function lead(?string $status): string
     {
         return self::LEAD_LABELS[$status] ?? (string) $status;

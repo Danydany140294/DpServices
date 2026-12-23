@@ -17,12 +17,18 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Service\EmailService;
+use App\Service\ActivityLogService;
+use App\Service\StatusVocabulary;
 
 #[Route('/acquisition/devis')]
 #[IsGranted('ROLE_ADMIN')]
 class DevisController extends AbstractController
 {
     use CsrfGuardTrait;
+
+    public function __construct(private readonly ActivityLogService $journal)
+    {
+    }
 
 
     #[Route('/nouveau/{leadId}', name: 'devis_nouveau')]
@@ -90,6 +96,7 @@ public function nouveau(
         $devis->setTotal(DevisCalcul::euros($calcul->sousTotalCentimes));
         $em->persist($devis);
         $em->flush();
+        $this->journal->log('Devis créé', $lead->getCompanyName().' — '.number_format((float) $devis->getTotal(), 2, ',', ' ').' €', 'Devis n° '.$devis->getId());
 
         $this->addFlash('success', 'Devis créé avec succès.');
         return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
@@ -132,10 +139,12 @@ public function nouveau(
         return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
     }
 
+    $oldStatus = $devis->getStatus();
     $devis->setStatus('envoye');
     $devis->setSentAt(new \DateTimeImmutable());
 
     $em->flush();
+    $this->logDevis('Devis envoyé', $devis, $oldStatus, null);
 
     $this->addFlash('success', 'Devis envoyé à ' . $email . ' avec succès !');
     return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
@@ -152,6 +161,8 @@ public function nouveau(
 public function accepter(Devis $devis, Request $request, EntityManagerInterface $em): Response
 {
     $this->denyUnlessCsrf('accepter'.$devis->getId(), $request);
+    $oldStatus = $devis->getStatus();
+    $oldLead = $devis->getLead()->getStatus();
     $devis->setStatus('accepte');
 
     $activity = new \App\Entity\LeadActivity();
@@ -163,6 +174,7 @@ public function accepter(Devis $devis, Request $request, EntityManagerInterface 
 
     $devis->getLead()->setStatus('CLIENT');
     $em->flush();
+    $this->logDevis('Devis accepté', $devis, $oldStatus, $oldLead);
 
     $this->addFlash('success', 'Devis accepté ! Le prospect est maintenant CLIENT.');
     return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
@@ -172,6 +184,8 @@ public function accepter(Devis $devis, Request $request, EntityManagerInterface 
 public function refuser(Devis $devis, Request $request, EntityManagerInterface $em): Response
 {
     $this->denyUnlessCsrf('refuser'.$devis->getId(), $request);
+    $oldStatus = $devis->getStatus();
+    $oldLead = $devis->getLead()->getStatus();
     $devis->setStatus('refuse');
 
     $activity = new \App\Entity\LeadActivity();
@@ -183,6 +197,7 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
 
     $devis->getLead()->setStatus('LOST');
     $em->flush();
+    $this->logDevis('Devis refusé', $devis, $oldStatus, $oldLead);
 
     $this->addFlash('warning', 'Devis refusé. Le prospect est passé en « Perdu ».');
     return $this->redirectToRoute('devis_apercu', ['id' => $devis->getId()]);
@@ -211,5 +226,16 @@ public function refuser(Devis $devis, Request $request, EntityManagerInterface $
             'lead' => $lead,
             'devis' => $devisRepo->findBy(['lead' => $lead], ['createdAt' => 'DESC', 'id' => 'DESC']),
         ]);
+    }
+
+    /** Session 3, point 31 : statut du devis (et du prospect) avant / après dans l'historique. */
+    private function logDevis(string $action, Devis $devis, ?string $oldStatus, ?string $oldLeadStatus): void
+    {
+        $changes = [['field' => 'Statut du devis', 'old' => StatusVocabulary::devis($oldStatus), 'new' => StatusVocabulary::devis($devis->getStatus())]];
+        $lead = $devis->getLead();
+        if (null !== $oldLeadStatus && $oldLeadStatus !== $lead?->getStatus()) {
+            $changes[] = ['field' => 'Statut du prospect', 'old' => StatusVocabulary::lead($oldLeadStatus), 'new' => StatusVocabulary::lead($lead?->getStatus())];
+        }
+        $this->journal->log($action, (string) $lead?->getCompanyName(), 'Devis n° '.$devis->getId(), $changes);
     }
 }

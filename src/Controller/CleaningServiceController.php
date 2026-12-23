@@ -47,13 +47,19 @@ class CleaningServiceController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_service_edit')]
-    public function edit(CleaningService $service, Request $request, EntityManagerInterface $em): Response
+    public function edit(CleaningService $service, Request $request, EntityManagerInterface $em, \App\Service\ActivityLogService $journal): Response
     {
         $form = $this->createForm(CleaningServiceType::class, $service);
+        $before = self::snapshot($service);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $em->flush();
+            // Session 3, point 31 : avant / après dans l'historique.
+            $changes = \App\Service\ActivityLogService::diff($before, self::snapshot($service));
+            if ([] !== $changes) {
+                $journal->log('Prestation modifiée', (string) $service->getName(), 'Prestation n° '.$service->getId(), $changes);
+            }
             $this->addFlash('success', 'Prestation modifiée.');
             return $this->redirectToRoute('app_services');
         }
@@ -65,7 +71,7 @@ class CleaningServiceController extends AbstractController
     }
 
     #[Route('/{id}/delete', name: 'app_service_delete', methods: ['POST'])]
-    public function delete(CleaningService $service, Request $request, EntityManagerInterface $em): Response
+    public function delete(CleaningService $service, Request $request, EntityManagerInterface $em, \App\Service\ActivityLogService $journal): Response
     {
         $this->denyUnlessCsrf('delete_service'.$service->getId(), $request);
         $used = (int) $em->createQuery('SELECT COUNT(r.id) FROM App\Entity\CleaningRequest r WHERE r.service = :s')
@@ -75,9 +81,17 @@ class CleaningServiceController extends AbstractController
 
             return $this->redirectToRoute('app_services');
         }
+        $name = (string) $service->getName();
         $em->remove($service);
         $em->flush();
+        $journal->log('Prestation supprimée', $name);
         $this->addFlash('success', 'Prestation supprimée.');
         return $this->redirectToRoute('app_services');
+    }
+
+    /** @return array<string, scalar|null> */
+    private static function snapshot(CleaningService $s): array
+    {
+        return ['Nom' => $s->getName(), 'Durée (min)' => $s->getDuration()];
     }
 }

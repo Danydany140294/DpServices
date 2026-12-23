@@ -340,9 +340,11 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
     }
 
     if ($newStatus) {
+        $oldStatus = $lead->getStatus();
         $lead->setStatus($newStatus);
         $em->flush();
-        $logger->log('Statut changé via Kanban', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($newStatus));
+        $logger->log('Statut changé via Kanban', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($newStatus), 'Prospect n° '.$lead->getId(),
+            [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($newStatus)]]);
     }
 
     return $this->json(['success' => true]);
@@ -375,11 +377,15 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
         $form = $this->createForm(LeadType::class, $lead, [
             'categories' => $categoryRepo->findAll(),
         ]);
+        $before = self::leadSnapshot($lead);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $em->flush();
-            $logger->log('Lead modifié', $lead->getCompanyName());
+            // Session 3, point 31 : avant / après ; pour les coordonnées et les notes, seul le fait qu'elles ont changé est noté.
+            $changes = array_map(static fn (array $c) => in_array($c['field'], self::LEAD_PRIVATE_FIELDS, true) ? ['field' => $c['field'], 'old' => null, 'new' => 'modifié'] : $c,
+                ActivityLogService::diff($before, self::leadSnapshot($lead)));
+            $logger->log('Prospect modifié', $lead->getCompanyName(), 'Prospect n° '.$lead->getId(), $changes);
             $this->addFlash('success', 'Prospect modifié.');
             return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
@@ -396,9 +402,11 @@ public function kanbanStatus(Lead $lead, Request $request, EntityManagerInterfac
 
             return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
+        $oldStatus = $lead->getStatus();
         $lead->setStatus($status);
         $em->flush();
-        $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($status));
+        $logger->log('Statut lead modifié', $lead->getCompanyName() . ' → ' . \App\Service\StatusVocabulary::lead($status), 'Prospect n° '.$lead->getId(),
+            [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($status)]]);
         $this->addFlash('success', 'Statut mis à jour.');
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
@@ -473,4 +481,28 @@ public function updateNotes(Lead $lead, Request $request, EntityManagerInterface
 }
 
 
+
+    /** Session 3, point 31 : champs dont la valeur n'est pas recopiée dans l'historique. */
+    private const LEAD_PRIVATE_FIELDS = ['Contact', 'Téléphone', 'E-mail', 'Notes'];
+
+    /** @return array<string, scalar|null> */
+    private static function leadSnapshot(Lead $lead): array
+    {
+        return [
+            'Entreprise' => $lead->getCompanyName(),
+            'Contact' => $lead->getContactName(),
+            'Téléphone' => $lead->getPhone(),
+            'E-mail' => $lead->getEmail(),
+            'Ville' => $lead->getCity(),
+            'Site web' => $lead->getWebsite(),
+            'Note Google' => $lead->getGoogleRating(),
+            'Avis Google' => $lead->getGoogleReviews(),
+            'Airbnb' => $lead->hasAirbnb(),
+            'Catégorie' => $lead->getCategory()?->getName(),
+            'Type' => $lead->getProspectType(),
+            'Statut' => \App\Service\StatusVocabulary::lead($lead->getStatus()),
+            'Notes' => $lead->getNotes(),
+            'Prochaine relance' => $lead->getNextFollowUp()?->format('d/m/Y'),
+        ];
+    }
 }
