@@ -8,6 +8,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CleaningRequestRepository::class)]
+// Session 4, point A3 : un événement Google ne peut être rattaché qu'à une seule mission (les valeurs vides restent permises).
+#[ORM\UniqueConstraint(name: 'uniq_cleaning_request_google_event', columns: ['google_event_id'])]
 class CleaningRequest
 {
     public const STATUS_PENDING = 'PENDING';
@@ -240,7 +242,8 @@ class CleaningRequest
 
     public function setGoogleEventId(?string $googleEventId): static
     {
-        $this->googleEventId = $googleEventId;
+        // Vide = pas d'événement : enregistré NULL, ce qui laisse l'index unique les accepter en nombre.
+        $this->googleEventId = (null === $googleEventId || '' === trim($googleEventId)) ? null : $googleEventId;
 
         return $this;
     }

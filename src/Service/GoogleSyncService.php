@@ -53,7 +53,7 @@ class GoogleSyncService
     /** Nombre maximal de vérifications individuelles d'événements absents de la liste. */
     private const MAX_INDIVIDUAL_CHECKS = 50;
     private const MAX_RETRIES_PER_RUN = 50;
-    private const LOCK_KEY = 727001;
+    public const LOCK_KEY = 727001;
 
     public function __construct(
         private readonly CalendarGatewayInterface $googleCalendarService,
