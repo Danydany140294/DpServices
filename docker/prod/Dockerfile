@@ -35,11 +35,16 @@ COPY docker/prod/fpm.conf /usr/local/etc/php-fpm.d/zz-prod.conf
 
 WORKDIR /var/www/html
 ENV APP_ENV=prod APP_DEBUG=0
-COPY --chown=www-data:www-data . .
-COPY --chown=www-data:www-data --from=vendor /app/vendor ./vendor
-COPY --chown=www-data:www-data --from=assets /app/public/build ./public/build
+# Session 4, point B12 : le code appartient à root, en lecture seule pour www-data
+# (l'image officielle laisse /var/www/html en 1777). Seuls var/ (cache, journaux,
+# photos des signalements) et public/uploads (photos des logements) sont inscriptibles.
+COPY . .
+COPY --from=vendor /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
 RUN rm -rf tests var/* .env.local .env.*.local docker/php docs/audit \
  && mkdir -p var/uploads/incidents public/uploads/properties \
+ && chown -R root:root /var/www/html && chmod 755 /var/www/html \
+ && chmod -R u=rwX,go=rX /var/www/html \
  && chown -R www-data:www-data var public/uploads
 
 USER www-data

@@ -31,6 +31,25 @@ final class ProductionImageConfigTest extends TestCase
         }
     }
 
+    /**
+     * Session 4, point B12 : vu pendant la répétition, le processus web (www-data)
+     * pouvait modifier le code (image PHP officielle : /var/www/html en 1777, code
+     * copié en www-data). Le code appartient à root ; seuls var/ et les dossiers
+     * de photos sont inscriptibles. Fichiers de dev et de test hors de l'image.
+     */
+    public function testCodeIsReadOnlyForTheWebUser(): void
+    {
+        $dockerfile = (string) file_get_contents(self::ROOT.'/docker/prod/Dockerfile');
+        $app = substr($dockerfile, (int) strpos($dockerfile, 'AS app'), (int) strpos($dockerfile, 'AS web') - (int) strpos($dockerfile, 'AS app'));
+        self::assertDoesNotMatchRegularExpression('/COPY --chown=www-data/', $app, 'le code ne doit pas appartenir à www-data');
+        self::assertMatchesRegularExpression('/chmod 755 \/var\/www\/html/', $app);
+        self::assertMatchesRegularExpression('/chown -R www-data:www-data var public\/uploads/', $app);
+        $ignore = (string) file_get_contents(self::ROOT.'/.dockerignore');
+        foreach (['.env.dev', '.env.test', 'docker-compose.yml'] as $entry) {
+            self::assertStringContainsString($entry, $ignore);
+        }
+    }
+
     public function testSecretsNeverCopiedIntoImage(): void
     {
         $ignore = (string) file_get_contents(self::ROOT.'/.dockerignore');

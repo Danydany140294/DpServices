@@ -78,6 +78,20 @@ demo.dpservicessud.fr {
 
 ## 2. Première installation
 
+### 2 a. Remplacer une ancienne installation sans la toucher (session 4, point B13)
+
+Si une ancienne version tourne déjà sur le serveur (autre dossier, autres conteneurs), **ne pas la modifier** :
+
+1. cloner la branche à déployer dans un **dossier neuf** (ex. `/srv/dpservices`), jamais dans le dossier de l'ancienne ;
+2. choisir des **noms de projet compose** (`-p dpservices`, `-p dpdemo`) et des **ports** (`HTTP_PORT`) différents de ceux de l'ancienne. Les volumes, réseaux et conteneurs portent le nom du projet : rien n'est partagé avec l'ancienne ;
+3. installer, vérifier, sauvegarder et restaurer la nouvelle version **à côté** : l'ancienne reste en service ;
+4. la seule action qui change ce que voient les visiteurs est la **bascule du proxy HTTPS** : le bloc du nom de domaine pointe vers le nouveau port. Elle se fait en une commande, après une copie du fichier de configuration et `nginx -t`. Elle s'annule en remettant la copie ;
+5. arrêter l'ancienne installation seulement quelques semaines plus tard, après une sauvegarde de sa base (`docker compose stop`, puis `down` sans `-v`).
+
+Essayé en entier en local (session 4, point B12) : faux ancien site, proxy Nginx en conteneur, démo et site réel depuis une seule construction d'image, bascule puis retour.
+
+### 2 b. Commandes
+
 ```sh
 cd /srv/dpservices
 nano .env.prod.local             # remplir (voir l'exemple dans docs/VARIABLES.md)

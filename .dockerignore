@@ -11,6 +11,11 @@ node_modules/
 public/build/
 public/uploads/
 tests/
+# Session 4, point B12 : configuration de développement et de test, inutile en production.
+.env.dev
+.env.test
+docker-compose.yml
+docker-compose.override.yml
 phpunit.xml
 .phpunit.cache/
 *.log
