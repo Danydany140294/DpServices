@@ -3381,3 +3381,21 @@ textarea{
 /* Session 3, point 22 : photo d un problème dans la page. */
 .photo-viewer { max-width: min(94vw, 760px); }
 .photo-viewer__img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; object-fit: contain; background: rgba(0, 0, 0, 0.25); }
+
+/* Session 3, point 28 : petit écran d'ordinateur (769 à 1279 px), la colonne Actions n'est plus coupée.
+   Cellules plus serrées, actions empilées ; en dernier recours la carte défile horizontalement. */
+@media (min-width: 769px) and (max-width: 1279px) {
+    .users-table th, .users-table td { padding: 0.6rem 0.5rem; font-size: 14px; }
+    .users-table .row-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+    .users-table .row-actions .inline-form, .users-table .row-actions form { display: block; }
+    .users-table .row-actions .action-btn--text { width: 100%; justify-content: flex-start; }
+}
+@media (min-width: 769px) {
+    .users-card { overflow-x: auto; }
+}
+
+/* Session 3, point 28 : calendrier sur téléphone, boutons plus grands (cible tactile de 44 px). */
+@media (max-width: 768px) {
+    #calendar .fc-button { min-height: 44px; min-width: 44px; padding: 0.5rem 0.75rem !important; font-size: 0.95rem !important; } /* l ancienne règle téléphone utilise !important */
+    #calendar .fc-toolbar { gap: 8px; flex-wrap: wrap; }
+}
