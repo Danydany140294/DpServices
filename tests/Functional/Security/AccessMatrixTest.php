@@ -69,7 +69,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_profile' => ['GET', [self::CLEANER]],
             'app_cleaner_complete' => ['POST', [self::CLEANER]],
             'app_cleaner_start' => ['POST', [self::CLEANER]],
-            'app_cleaner_incident' => ['GET', [self::CLEANER]], // mission d'un autre agent ou annulée → 403 (IncidentReportTest)
+            'app_cleaner_incident' => ['GET', [self::CLEANER]],
+            'app_cleaner_mission' => ['GET', [self::CLEANER]], // session 3, point 27 ; autre agent → 403 (AgentMissionSheetTest) // mission d'un autre agent ou annulée → 403 (IncidentReportTest)
             // Administration
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
@@ -251,7 +252,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
-            'app_cleaner_incident' => ['id' => $ids['validated']],
+            'app_cleaner_incident', 'app_cleaner_mission' => ['id' => $ids['validated']],
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],

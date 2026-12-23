@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ mission.property.name }} — Fiche mission — DP Services{% endblock %}
+{% block page_title %}Fiche mission{% endblock %}
+
+{% block body %}
+    <a href="{{ path('app_cleaner') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Mes missions</a>
+
+    <div class="card mission-sheet" style="--mission-color: {{ mission.property.color }};">
+        <h2 class="mission-sheet__title">{{ mission.property.name }}</h2>
+        <p class="mission-sheet__when">
+            <i class="fa-solid fa-calendar-day"></i>
+            {{ mission.scheduledDate|date_fr }} à {{ mission.scheduledTime|date('H:i') }}
+            <span class="status-badge status-badge--sm status-badge--neutral">{{ mission.status|mission_status }}</span>
+        </p>
+        {% if mission.service %}<p class="mission-sheet__service">{{ mission.service.name }}</p>{% endif %}
+
+        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
+
+        {% if mission.comment %}
+            <h2 class="property-access__title">Remarque sur la demande</h2>
+            <p class="mission-sheet__comment">{{ mission.comment|nl2br }}</p>
+        {% endif %}
+
+        {% include 'property/_access.html.twig' with {property: mission.property} only %}
+    </div>
+{% endblock %}

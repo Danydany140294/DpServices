@@ -94,7 +94,7 @@
                                 <form method="post"
                                       action="{{ path('app_owner_request_cancel', {id:req.id}) }}"
                                       class="inline-form"
-                                      onsubmit="return confirm('Voulez-vous vraiment annuler cette demande ?');">
+                                      data-confirm="Annuler la demande {{ req.property.name }} du {{ req.scheduledDate|date('d/m/Y') }} à {{ req.scheduledTime|date('H:i') }} ? {{ req.assignedCleaner ? 'L\'agent sera prévenu, ainsi que DP Services.' : 'DP Services sera prévenu.' }}" data-confirm-title="Annuler la demande" data-confirm-ok="Oui, annuler" data-confirm-danger>
 
                                     <input type="hidden"
                                            name="_token"

@@ -3941,3 +3941,11 @@ textarea{
 .site-dialog__error { margin: 0.3rem 0 0; color: #fecaca; font-size: 0.85rem; }
 .site-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 1rem; }
 .btn--danger { background: #b91c1c; color: #ffffff; font-weight: 600; }
+
+/* Session 3, point 27 : fiche mission de l'agent, lien « Voir la fiche ». */
+.mission-sheet { padding: 1.25rem; border-left: 4px solid var(--mission-color, var(--gold)); }
+.mission-sheet__title { margin: 0 0 0.4rem; font-size: 1.3rem; color: var(--text); }
+.mission-sheet__when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 0.4rem; color: var(--text-muted); }
+.mission-sheet__service { margin: 0 0 0.4rem; color: var(--text-dim); }
+.mission-sheet__comment { margin: 0 0 0.8rem; overflow-wrap: anywhere; }
+.next-mission-card__link { display: inline-flex; align-items: center; gap: 6px; margin: 0.6rem 0; font-weight: 600; color: var(--text); }

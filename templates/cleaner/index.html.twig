@@ -62,6 +62,9 @@
                 </div>
             </div>
 
+            <a href="{{ path('app_cleaner_mission', {id: nextMission.id}) }}" class="next-mission-card__link">
+                <i class="fa-solid fa-file-lines"></i> Voir la fiche
+            </a>
             {% if nextMission.property.address %}
                 <a href="https://www.google.com/maps/search/?api=1&query={{ nextMission.property.address|url_encode }}"
                    target="_blank" rel="noopener"

@@ -57,6 +57,19 @@ class CleanerController extends AbstractController
         ]);
     }
 
+    /** Session 3, point 27 : fiche d'une mission, en lecture seule, pour l'agent assigné. */
+    #[Route('/mission/{id}', name: 'app_cleaner_mission', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function mission(CleaningRequest $mission): Response
+    {
+        $this->denyAccessUnlessGranted(MissionVoter::VIEW, $mission);
+
+        $response = $this->render('cleaner/mission.html.twig', ['mission' => $mission]);
+        // Les codes d'accès peuvent y figurer (le jour de la mission) : pas de cache.
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
     /** Partie 2 e : « Commencer » enregistre l'heure réelle de début (heure du serveur). */
     #[Route('/{id}/start', name: 'app_cleaner_start', methods: ['POST'])]
     public function start(CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
