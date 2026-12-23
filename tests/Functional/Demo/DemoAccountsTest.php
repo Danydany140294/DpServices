@@ -29,16 +29,16 @@ final class DemoAccountsTest extends AppWebTestCase
 
     public function testSameIdentifiersAsTheOldDemoOnTheConfiguredDomain(): void
     {
-        $t = $this->reset('exemple-demo.fr');
+        $t = $this->reset('exemple-demo.test');
         self::assertSame(0, $t->getStatusCode(), $t->getDisplay());
         $this->em->clear();
         $expected = [
-            'admin@exemple-demo.fr' => 'ROLE_ADMIN',
-            'proprietaire1@exemple-demo.fr' => 'ROLE_OWNER',
-            'proprietaire2@exemple-demo.fr' => 'ROLE_OWNER',
-            'proprietaire3@exemple-demo.fr' => 'ROLE_OWNER',
-            'menage1@exemple-demo.fr' => 'ROLE_CLEANER',
-            'menage2@exemple-demo.fr' => 'ROLE_CLEANER',
+            'admin@exemple-demo.test' => 'ROLE_ADMIN',
+            'proprietaire1@exemple-demo.test' => 'ROLE_OWNER',
+            'proprietaire2@exemple-demo.test' => 'ROLE_OWNER',
+            'proprietaire3@exemple-demo.test' => 'ROLE_OWNER',
+            'menage1@exemple-demo.test' => 'ROLE_CLEANER',
+            'menage2@exemple-demo.test' => 'ROLE_CLEANER',
         ];
         $hasher = static::getContainer()->get('security.user_password_hasher');
         foreach ($expected as $email => $role) {
@@ -66,11 +66,11 @@ final class DemoAccountsTest extends AppWebTestCase
 
     public function testRealLoginWithTheOldIdentifiers(): void
     {
-        $this->reset('exemple-demo.fr', 'mot-de-passe-demo-de-test');
+        $this->reset('exemple-demo.test', 'mot-de-passe-demo-de-test');
         $this->em->clear();
         $crawler = $this->client->request('GET', '/login');
         $form = $crawler->filter('form')->form();
-        $form['_username'] = 'menage1@exemple-demo.fr';
+        $form['_username'] = 'menage1@exemple-demo.test';
         $form['_password'] = 'mot-de-passe-demo-de-test';
         $this->client->submit($form);
         self::assertResponseRedirects();
