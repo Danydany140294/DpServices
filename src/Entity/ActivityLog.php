@@ -106,7 +106,9 @@ class ActivityLog
     /** @return list<array{field: string, old: ?string, new: ?string}> */
     public function getChanges(): array
     {
-        return $this->changes ?? [];
+        // Session 3, point 3 : masque aussi, à la lecture, les lignes écrites avant
+        // que les consignes ne soient protégées (elles pouvaient contenir un code).
+        return \App\Service\ActivityLogService::sanitize($this->changes ?? []);
     }
 
     /** @param list<array{field: string, old: ?string, new: ?string}> $changes */

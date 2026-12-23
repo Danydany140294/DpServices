@@ -4,9 +4,11 @@
     <details class="property-access">
         <summary><i class="fa-solid fa-key"></i> Consignes{{ access ? ' et codes d\'accès' : '' }}</summary>
         {% if property.instructions %}
+            <p class="property-access__title"><i class="fa-solid fa-note-sticky"></i> Consignes</p>
             <p class="property-access__text">{{ property.instructions|nl2br }}</p>
         {% endif %}
         {% if access %}
+            <p class="property-access__title"><i class="fa-solid fa-lock"></i> Codes d'accès</p>
             {% if access.error %}
                 <p class="property-access__error">⚠️ {{ access.error }}</p>
             {% else %}

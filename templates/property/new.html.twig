@@ -25,8 +25,7 @@
             {{ form_row(form.color) }}
             {{ form_row(form.sector) }}
             {{ form_row(form.owner) }}
-            {{ form_row(form.instructions) }}
-            {{ form_row(form.accessCodes) }}
+            {% include 'property/_instructions_and_codes.html.twig' with {form: form, code_pattern: code_pattern} only %}
             {{ form_row(form.photoFile) }}
             <div class="form-card__actions">
                 <button type="submit" class="btn btn--primary btn--lg">

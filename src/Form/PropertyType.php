@@ -79,13 +79,14 @@ class PropertyType extends AbstractType
                 'choices' => $options['owners'],
             ])
             ->add('instructions', TextareaType::class, [
-                'label' => 'Consignes (visibles par l\'agent et le propriétaire)',
+                'label' => 'Consignes (stationnement, linge, poubelles…)',
                 'required' => false,
                 'attr' => ['rows' => 3, 'maxlength' => 2000],
             ])
             // Partie 2 c : NON mappé ; chiffré par le contrôleur, jamais stocké en clair.
             ->add('accessCodes', TextareaType::class, [
-                'label' => 'Codes d\'accès (chiffrés ; visibles par l\'admin, le propriétaire et l\'agent la veille, le jour et le lendemain de sa mission)',
+                'label' => 'Codes d\'accès (digicode, boîte à clés, alarme, Wi-Fi)',
+                'help' => 'Chiffrés en base. Visibles par l\'admin, le propriétaire, et l\'agent la veille, le jour et le lendemain de sa mission.',
                 'mapped' => false,
                 'required' => false,
                 'attr' => ['rows' => 2, 'maxlength' => 1000, 'autocomplete' => 'off'],

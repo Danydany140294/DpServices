@@ -17,7 +17,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 class ActivityLogService
 {
     /** Motif des champs dont la valeur n'est jamais écrite. */
-    public const SECRET_FIELD = '/(pass|mot de passe|token|jeton|secret|cl[ée]|key|code)/iu';
+    public const SECRET_FIELD = '/(pass|mot de passe|token|jeton|secret|cl[ée]|key|code|consigne)/iu';
     public const MASK = '(modifié, valeur non enregistrée)';
     private const MAX_VALUE = 300;
 
@@ -72,7 +72,7 @@ class ActivityLogService
      *
      * @return list<array{field: string, old: ?string, new: ?string}>
      */
-    private static function sanitize(array $changes): array
+    public static function sanitize(array $changes): array
     {
         $out = [];
         foreach ($changes as $c) {

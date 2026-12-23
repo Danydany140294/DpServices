@@ -8,6 +8,7 @@ use App\Repository\PropertyRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
 use App\Service\Property\AccessCodeCipher;
+use App\Service\Property\AccessCodeHeuristic;
 use App\Service\Property\PropertyPhotoStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -55,11 +56,13 @@ class PropertyController extends AbstractController
             $em->persist($property);
             $em->flush();
             $this->addFlash('success', 'Logement créé avec succès.');
+            $this->warnIfInstructionsLookLikeCode($property);
             return $this->redirectToRoute('app_properties');
         }
 
         return $this->render('property/new.html.twig', [
             'form' => $form,
+            'code_pattern' => AccessCodeHeuristic::PATTERN,
         ]);
     }
 
@@ -91,13 +94,23 @@ class PropertyController extends AbstractController
                 $this->journal->log('Logement modifié', (string) $property->getName(), 'Logement n° '.$property->getId(), $changes);
             }
             $this->addFlash('success', 'Logement modifié avec succès.');
+            $this->warnIfInstructionsLookLikeCode($property);
             return $this->redirectToRoute('app_properties');
         }
 
         return $this->render('property/edit.html.twig', [
             'form' => $form,
             'property' => $property,
+            'code_pattern' => AccessCodeHeuristic::PATTERN,
         ]);
+    }
+
+    /** Session 3, point 3 : alerte sans blocage quand les consignes (non chiffrées) ressemblent à un code. */
+    private function warnIfInstructionsLookLikeCode(Property $property): void
+    {
+        if (AccessCodeHeuristic::looksLikeCode($property->getInstructions())) {
+            $this->addFlash('warning', 'Les consignes contiennent un texte qui ressemble à un code d\'accès. Elles ne sont pas chiffrées : déplacez ce code dans « Codes d\'accès ».');
+        }
     }
 
     /**
@@ -192,7 +205,8 @@ class PropertyController extends AbstractController
             'owner' => $owner ? trim($owner->getFirstname().' '.$owner->getLastname()) : null,
             'color' => $property->getColor(),
             'photo' => null === $property->getPhoto() ? 'aucune' : 'présente',
-            'instructions' => null === $instructions ? null : mb_substr($instructions, 0, 120),
+            // Session 3, point 3 : empreinte seulement ; le libellé « Consignes » est masqué par ActivityLogService.
+            'instructions' => null === $instructions || '' === trim($instructions) ? null : hash('sha256', $instructions),
         ];
     }
 }

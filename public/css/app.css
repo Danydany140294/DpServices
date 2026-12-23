@@ -3904,3 +3904,14 @@ textarea{
     .mission-row__side { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .mission-row__actions { flex: 1 1 auto; }
 }
+
+/* Session 3, point 3 : consignes (non chiffrées) et codes d'accès (chiffrés) séparés. */
+.form-section { border: 1px solid var(--border, rgba(255,255,255,0.15)); border-radius: 12px; padding: 0.9rem 1rem 0.4rem; margin: 0 0 1rem; min-width: 0; }
+.form-section legend { padding: 0 0.4rem; font-weight: 700; color: var(--text); }
+.form-section--codes { border-color: var(--gold, #d4af37); background: rgba(212, 175, 55, 0.06); }
+.form-section__warning { margin: 0 0 0.6rem; font-size: 0.85rem; color: #fde68a; }
+.form-section__alert { margin: -0.2rem 0 0.8rem; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 0.85rem; background: #fef3c7; color: #78350f; }
+.property-access__title { margin: 0.5rem 0 0; font-weight: 700; font-size: 0.85rem; color: var(--text); }
+
+/* Session 3 : textes d'aide des champs (le thème ne les affichait pas). */
+.help-text { margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-secondary, #cbd5e1); }
