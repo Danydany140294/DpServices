@@ -244,31 +244,24 @@
             </ul>
         </div>
 
-        {# -- Messages récents --
-           ⚠️ CONTROLLER : nécessite une entité Message/Conversation si
-           elle n'existe pas encore dans ton projet. Si la messagerie
-           n'est pas encore développée, ce bloc peut être retiré ou
-           laissé vide (la boucle ci-dessous gère déjà le cas "aucun
-           message" via {% else %}). Champs attendus par entrée :
-           initiales, nom, temps, apercu (texte tronqué), non_lus (int). -- #}
-        <div class="card">
+        {# -- Messages : dernières notifications de l'admin (session 3, point 21) -- #}
+        <div class="card" data-dashboard-messages>
             <div class="dash-card-head">
                 <h3>Messages</h3>
             </div>
             <ul class="dash-list">
-                {% for msg in messagesRecents|default([]) %}
-                    <li class="dash-row-item">
-                        <div class="dash-ri-avatar">{{ msg.initiales }}</div>
+                {% for msg in messagesRecents %}
+                    <li class="dash-row-item" data-notification>
+                        <div class="dash-ri-avatar" aria-hidden="true"><i class="fa-solid fa-bell"></i></div>
                         <div class="dash-ri-body">
                             <div class="dash-ri-line1">
-                                <div class="dash-ri-name">{{ msg.nom }}</div>
-                                <div class="dash-ri-time">{{ msg.temps }}</div>
+                                <div class="dash-ri-name dash-ri-name--wrap">
+                                    {% if msg.link %}<a href="{{ msg.link }}" class="dash-ri-link">{{ msg.message }}</a>{% else %}{{ msg.message }}{% endif %}
+                                </div>
+                                <div class="dash-ri-time">{{ msg.createdAt|date('d/m H:i') }}</div>
                             </div>
-                            <div class="dash-ri-sub">{{ msg.apercu }}</div>
                         </div>
-                        {% if msg.non_lus|default(0) > 0 %}
-                            <span class="dash-unread">{{ msg.non_lus }}</span>
-                        {% endif %}
+                        {% if not msg.read %}<span class="dash-unread" title="Non lue">•</span>{% endif %}
                     </li>
                 {% else %}
                     <li class="dash-li-sub" style="padding:12px 0;">Aucun message récent.</li>

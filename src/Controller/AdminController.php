@@ -27,6 +27,7 @@ class AdminController extends AbstractController
         CalendarGatewayInterface $googleCalendarService,
         ScheduledTaskMonitor $taskMonitor,
         \App\Repository\IncidentRepository $incidentRepo,
+        \App\Repository\NotificationRepository $notificationRepo,
     ): Response {
         $owners = $userRepo->findByRole('ROLE_OWNER');
         $cleaners = $userRepo->findByRole('ROLE_CLEANER');
@@ -259,6 +260,8 @@ class AdminController extends AbstractController
         }
 
         return $this->render('admin/index.html.twig', [
+            // Session 3, point 21 : dernières notifications de l'admin connecté.
+            'messagesRecents' => $this->getUser() instanceof \App\Entity\User ? $notificationRepo->findRecentFor($this->getUser(), 5) : [],
             'totalOwners' => count($owners),
             'totalCleaners' => count($cleaners),
             'totalProperties' => count($properties),

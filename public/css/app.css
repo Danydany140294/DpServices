@@ -3955,3 +3955,8 @@ textarea{
 .search-results li { padding: 0.5rem 0; border-top: 1px solid var(--border-soft); overflow-wrap: anywhere; }
 .search-results li:first-child { border-top: none; }
 .search-results a { color: var(--text); font-weight: 600; }
+
+/* Session 3, point 21 : messages du tableau de bord. */
+.dash-ri-name--wrap { white-space: normal; overflow-wrap: anywhere; }
+.dash-ri-link { color: var(--text); text-decoration: none; }
+.dash-ri-link:hover { text-decoration: underline; }
