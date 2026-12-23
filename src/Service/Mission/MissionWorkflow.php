@@ -57,6 +57,7 @@ final class MissionWorkflow
             'notify' => 'ancien et nouvel agent, propriétaire (SMS aux agents si validée et à venir)', 'google' => 'événement déplacé'],
         self::OWNER_EDIT => ['label' => 'Modifier', 'role' => 'ROLE_OWNER', 'from' => [self::P], 'to' => null,
             'notify' => 'administrateurs, agent assigné', 'google' => 'événement mis à jour'],
+        // Session 3, point 9 : jusqu'à 24 h avant l'heure prévue (OwnerCancellationPolicy).
         self::OWNER_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_OWNER', 'from' => [self::P, self::V, self::M], 'to' => self::X,
             'notify' => 'agent (SMS si validée et à venir) et administrateurs', 'google' => 'titre préfixé « ANNULÉ - »'],
         // Session 3, point 7 : le jour prévu ou après seulement.
@@ -101,6 +102,10 @@ final class MissionWorkflow
         if (self::AGENT_START === $action && (null !== $m->getStartedAt() || $m->getScheduledDate()?->format('Y-m-d') > $this->today())) {
             return false;
         }
+        // Session 3, point 9 (décision) : le propriétaire annule jusqu'à 24 h avant l'heure prévue.
+        if (self::OWNER_CANCEL === $action && !OwnerCancellationPolicy::allows($m->getScheduledAt(), $this->now())) {
+            return false;
+        }
         // Session 3, point 7 (décision) : l'agent ne termine pas une mission avant le jour prévu.
         if (self::AGENT_COMPLETE === $action && (null === $m->getScheduledDate() || $m->getScheduledDate()->format('Y-m-d') > $this->today())) {
             return false;
@@ -111,6 +116,16 @@ final class MissionWorkflow
             'ROLE_OWNER' => in_array('ROLE_OWNER', $actor->getRoles(), true) && $m->getProperty()?->getOwner()?->getId() === $actor->getId(),
             'ROLE_CLEANER' => in_array('ROLE_CLEANER', $actor->getRoles(), true) && $m->getAssignedCleaner()?->getId() === $actor->getId(),
         };
+    }
+
+    /** Session 3, point 9 : le propriétaire pourrait annuler, mais il est à moins de 24 h de l'heure prévue. */
+    public function ownerCancelTooLate(CleaningRequest $m, ?UserInterface $actor): bool
+    {
+        return $actor instanceof User && $actor->isActive()
+            && in_array('ROLE_OWNER', $actor->getRoles(), true)
+            && $m->getProperty()?->getOwner()?->getId() === $actor->getId()
+            && in_array($m->getStatus(), self::RULES[self::OWNER_CANCEL]['from'], true)
+            && !OwnerCancellationPolicy::allows($m->getScheduledAt(), $this->now());
     }
 
     public function assertCan(string $action, CleaningRequest $m, ?UserInterface $actor): void

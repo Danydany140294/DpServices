@@ -70,6 +70,13 @@
                             </div>
                         {% endif %}
 
+                        {% if mission_owner_cancel_too_late(req) %}
+                            {% set company = company_settings() %}
+                            <p class="owner-cancel-late">
+                                <i class="fa-solid fa-phone"></i>
+                                Moins de 24 h avant le ménage : pour l'annuler, contactez {{ company.name }}{% if company.phone %} au <a href="tel:{{ company.phone|replace({' ': ''}) }}">{{ company.phone }}</a>{% endif %}{% if company.email %} ou à <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}.
+                            </p>
+                        {% endif %}
                         {% if mission_can('owner_edit', req) or mission_can('owner_cancel', req) %}
                             <div class="requests-actions" style="margin-top:8px;">
 

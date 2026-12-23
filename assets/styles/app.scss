@@ -3332,3 +3332,7 @@ textarea{
 
 /* Session 3 : textes d'aide des champs (le thème ne les affichait pas). */
 .help-text { margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-secondary, #cbd5e1); }
+
+/* Session 3, point 9 : message remplaçant « Annuler » à moins de 24 h. */
+.owner-cancel-late { margin: 8px 0 0; font-size: 0.85rem; color: var(--text); }
+.owner-cancel-late a { color: var(--gold, #d4af37); font-weight: 600; overflow-wrap: anywhere; }

@@ -103,7 +103,9 @@ class OwnerRequestController extends AbstractController
         }
 
         if (!$this->workflow->can(MissionWorkflow::OWNER_CANCEL, $cleaningRequest, $this->appUser())) {
-            $this->addFlash('error', 'Cette demande ne peut plus être annulée.');
+            $this->addFlash('error', $this->workflow->ownerCancelTooLate($cleaningRequest, $this->appUser())
+                ? 'Annulation impossible à moins de 24 h du ménage : contactez DP Services.'
+                : 'Cette demande ne peut plus être annulée.');
             return $this->redirectToRoute('app_owner_requests');
         }
 

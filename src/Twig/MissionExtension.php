@@ -35,6 +35,7 @@ final class MissionExtension extends AbstractExtension
         return [
             new TwigFunction('mission_can', fn (string $action, CleaningRequest $m) => $this->workflow->can($action, $m, $this->security->getUser())),
             new TwigFunction('mission_action_label', MissionWorkflow::label(...)),
+            new TwigFunction('mission_owner_cancel_too_late', fn (CleaningRequest $m) => $this->workflow->ownerCancelTooLate($m, $this->security->getUser())),
             // Statuts proposés dans les filtres (sans l'ancien statut technique).
             new TwigFunction('mission_status_labels', fn () => array_diff_key(CleaningRequest::STATUS_LABELS, [CleaningRequest::STATUS_PENDING_MODIFICATION => true])),
         ];
