@@ -33,9 +33,15 @@ if [ -n "$PREVIOUS" ]; then
   echo "$PREVIOUS" > "./backups/$PROJECT/previous-tag"
 fi
 
-echo "2/5 Construction des images $TAG…"
-docker build -f docker/prod/Dockerfile --target app --label dpservices.tag="$TAG" -t "dpservices:$TAG" .
-docker build -f docker/prod/Dockerfile --target web -t "dpservices-web:$TAG" .
+# Session 4, point B12 : la démo et le vrai site partagent les images d'un même
+# commit (une seule construction). FORCE_BUILD=1 pour reconstruire quand même.
+if [ "${FORCE_BUILD:-0}" != "1" ] && docker image inspect "dpservices:$TAG" > /dev/null 2>&1 && docker image inspect "dpservices-web:$TAG" > /dev/null 2>&1; then
+  echo "2/5 Images $TAG déjà construites : réutilisées."
+else
+  echo "2/5 Construction des images $TAG…"
+  docker build -f docker/prod/Dockerfile --target app --label dpservices.tag="$TAG" -t "dpservices:$TAG" .
+  docker build -f docker/prod/Dockerfile --target web -t "dpservices-web:$TAG" .
+fi
 
 echo "3/5 Base de données…"
 $COMPOSE up -d postgres redis
