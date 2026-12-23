@@ -68,6 +68,15 @@ final class DemoModeTest extends AppWebTestCase
         self::assertNotEmpty($this->em->getRepository(CleaningRequest::class)->findBy(['status' => CleaningRequest::STATUS_AWAITING_VALIDATION]));
         self::assertGreaterThan(0, count($this->em->getRepository(Lead::class)->findAll()));
 
+        // Secteurs au format des formulaires (montpellier, nimes) : sinon la première
+        // modification d'un logement ou d'un agent effaçait le secteur sans le dire.
+        foreach ($users as $u) {
+            self::assertContains($u->getSector(), [null, 'montpellier', 'nimes'], (string) $u->getEmail());
+        }
+        foreach ($this->em->getRepository(\App\Entity\Property::class)->findAll() as $p) {
+            self::assertContains($p->getSector(), ['montpellier', 'nimes'], (string) $p->getName());
+        }
+
         // Deuxième passage : même résultat, pas d'accumulation.
         $again = $this->command(true);
         self::assertSame(0, $again->execute([]), $again->getDisplay());

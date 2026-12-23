@@ -71,18 +71,18 @@ final class DemoDataSeeder
             $this->user('proprietaire2@demo.test', 'Hugo', 'Fictif', 'ROLE_OWNER', null, $password, '0639980102'),
         ];
         $cleaners = [
-            $this->user(self::CLEANER_EMAIL, 'Léa', 'Test', 'ROLE_CLEANER', 'Montpellier', $password, '0639980103'),
-            $this->user('agent2@demo.test', 'Yanis', 'Essai', 'ROLE_CLEANER', 'Nimes', $password, '0639980104'),
-            $this->user('agent3@demo.test', 'Inès', 'Modèle', 'ROLE_CLEANER', 'Montpellier', $password, '0639980105'),
+            $this->user(self::CLEANER_EMAIL, 'Léa', 'Test', 'ROLE_CLEANER', 'montpellier', $password, '0639980103'),
+            $this->user('agent2@demo.test', 'Yanis', 'Essai', 'ROLE_CLEANER', 'nimes', $password, '0639980104'),
+            $this->user('agent3@demo.test', 'Inès', 'Modèle', 'ROLE_CLEANER', 'montpellier', $password, '0639980105'),
         ];
 
         $properties = [];
         foreach ([
-            ['Studio Écusson', 'Montpellier', 'Montpellier', '#039be5', 0],
-            ['T2 Antigone', 'Montpellier', 'Montpellier', '#33b679', 0],
-            ['Villa des Pins', 'Nîmes', 'Nimes', '#f4511e', 0],
-            ['Mas des Oliviers', 'Nîmes', 'Nimes', '#8e24aa', 1],
-            ['Loft Port Marianne', 'Montpellier', 'Montpellier', '#f6bf26', 1],
+            ['Studio Écusson', 'Montpellier', 'montpellier', '#039be5', 0],
+            ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0],
+            ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0],
+            ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1],
+            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 1],
         ] as $i => [$name, $city, $sector, $color, $ownerIndex]) {
             $p = new Property();
             $p->setName($name)->setCity($city)->setSector($sector)->setColor($color)
@@ -96,7 +96,7 @@ final class DemoDataSeeder
         for ($day = -20; $day <= 20; $day += 2) {
             foreach ([0, 1] as $slot) {
                 $property = $properties[($day + 20 + $slot) % count($properties)];
-                $cleaner = 'Nimes' === $property->getSector() ? $cleaners[1] : $cleaners[$slot % 2 ? 2 : 0];
+                $cleaner = 'nimes' === $property->getSector() ? $cleaners[1] : $cleaners[$slot % 2 ? 2 : 0];
                 $status = match (true) {
                     $day < -2 => CleaningRequest::STATUS_COMPLETED,
                     $day < 0 => CleaningRequest::STATUS_AWAITING_VALIDATION,
