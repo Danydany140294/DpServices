@@ -29,7 +29,7 @@
        jours). Retiré pour l'instant pour ne pas afficher un chiffre
        inventé qui n'aurait pas de sens métier réel. -- #}
     {# -- Fins de mission à valider + missions oubliées (point A5) -- #}
-    {% if finsAValider|length > 0 or missionsOubliees > 0 or missionsSansAgent > 0 or tachesEnEchec > 0 or problemesOuverts > 0 or logementsSansAdresse > 0 %}
+    {% if finsAValider|length > 0 or missionsOubliees > 0 or missionsSansAgent > 0 or tachesEnEchec > 0 or problemesOuverts > 0 or logementsSansAdresse > 0 or demandesPassees > 0 %}
         <div class="card dash-todo">
             <div class="dash-card-head">
                 <h3>À traiter</h3>
@@ -42,6 +42,10 @@
                         <li class="dash-li-sub">{{ m.scheduledDate|date('d/m') }} — {{ m.property.name }}{% if m.assignedCleaner %} ({{ m.assignedCleaner.firstname }}){% endif %}</li>
                     {% endfor %}
                 </ul>
+            {% endif %}
+            {% if demandesPassees > 0 %}
+                <p><strong>{{ demandesPassees }}</strong> demande{{ demandesPassees > 1 ? 's' : '' }} à valider dont la date est passée
+                    — <a href="{{ path('app_requests', {pastPending: 1}) }}" class="dash-link">Valider, déplacer ou annuler</a></p>
             {% endif %}
             {% if missionsSansAgent > 0 %}
                 <p><strong>{{ missionsSansAgent }}</strong> mission{{ missionsSansAgent > 1 ? 's' : '' }} validée{{ missionsSansAgent > 1 ? 's' : '' }} à venir sans agent

@@ -280,6 +280,7 @@ class AdminController extends AbstractController
             // -- Fins de mission à valider + missions oubliées (point A5) --
             'finsAValider' => array_values(array_filter($requests, fn ($r) => CleaningRequest::STATUS_AWAITING_VALIDATION === $r->getStatus())),
             'missionsOubliees' => $requestRepo->countOverdue($today),
+            'demandesPassees' => $requestRepo->countPastPending($today),
             'missionsSansAgent' => $requestRepo->countUpcomingWithoutAgent($today),
             'tachesEnEchec' => $taskMonitor->countFailing(),
             'problemesOuverts' => $incidentRepo->countUnresolved(),

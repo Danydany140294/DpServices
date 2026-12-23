@@ -69,6 +69,19 @@ class CleaningRequestRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /** Session 3, point 4 : demandes jamais validées dont la date est passée. */
+    public function countPastPending(\DateTime $today): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->select('COUNT(r.id)')
+            ->where('r.status = :pending')
+            ->andWhere('r.scheduledDate < :today')
+            ->setParameter('pending', CleaningRequest::STATUS_PENDING)
+            ->setParameter('today', $today)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** Missions validées à venir sans agent assigné (tableau de bord admin). */
     public function countUpcomingWithoutAgent(\DateTime $today): int
     {
@@ -115,10 +128,16 @@ class CleaningRequestRepository extends ServiceEntityRepository
     return $qb->getQuery()->getResult();
 }
 
-public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false): \Doctrine\ORM\Query
+public function findWithFiltersQuery(?string $status, ?string $date, bool $overdue = false, bool $unassigned = false, bool $pastPending = false): \Doctrine\ORM\Query
 {
     $qb = $this->createQueryBuilder('r')
         ->orderBy('r.scheduledDate', 'ASC');
+
+    // Session 3, point 4 : demandes en attente dont la date est passée.
+    if ($pastPending) {
+        $status = CleaningRequest::STATUS_PENDING;
+        $qb->andWhere('r.scheduledDate < :pastDay')->setParameter('pastDay', new \DateTime('today'));
+    }
 
     // Missions validées à venir sans agent.
     if ($unassigned) {
