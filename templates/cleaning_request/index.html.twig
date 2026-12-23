@@ -35,9 +35,11 @@
         <a href="{{ path('app_request_new') }}" class="btn btn--primary btn--md">
             <i class="fa-solid fa-plus"></i> Nouvelle demande
         </a>
+        {% if pendingModificationsCount > 0 %}
         <a href="{{ path('app_requests_pending') }}" class="btn btn--secondary btn--md">
-            <i class="fa-solid fa-hourglass-half"></i> Modifications en attente
+            <i class="fa-solid fa-hourglass-half"></i> Modifications en attente ({{ pendingModificationsCount }})
         </a>
+        {% endif %}
     </div>
 
     <div class="card users-card">

@@ -32,7 +32,7 @@ class CleaningRequestController extends AbstractController
     ) {}
 
     #[Route('', name: 'app_requests')]
-    public function index(\App\Repository\MissionListQuery $lists, Request $request, \Knp\Component\Pager\PaginatorInterface $paginator): Response
+    public function index(\App\Repository\MissionListQuery $lists, Request $request, \Knp\Component\Pager\PaginatorInterface $paginator, CleaningRequestRepository $repo): Response
     {
         $status = $request->query->get('status');
         $date = $request->query->get('date');
@@ -51,6 +51,8 @@ class CleaningRequestController extends AbstractController
             'currentStatus' => $status,
             'currentDate' => $date,
             'overdue' => $overdue,
+            // Session 3, point 26 : le bouton n'apparaît que s'il y a quelque chose à examiner.
+            'pendingModificationsCount' => $repo->count(['needsConfirmation' => true]),
         ]);
     }
 
