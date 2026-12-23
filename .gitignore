@@ -30,3 +30,7 @@ yarn-error.log
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
+
+# Session 4, point B12 : sauvegardes prises par bin/ops/deploy.sh (./backups/<projet>) :
+# jamais dans Git, et elles ne doivent pas bloquer le déploiement suivant.
+/backups/
