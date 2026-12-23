@@ -50,6 +50,21 @@ final class MissionCompletionWorkflowTest extends AppWebTestCase
         self::assertCount(1, $this->notificationsFor($owner, Notification::TYPE_MISSION_COMPLETED));
     }
 
+    /** Session 3, point 14 : l'admin marque lui-même la mission terminée : l'agent est prévenu dans l'appli. */
+    public function testAdminMarkingCompletedNotifiesAgentInApp(): void
+    {
+        $admin = $this->createUser('ROLE_ADMIN');
+        $agent = $this->createUser('ROLE_CLEANER');
+        $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER'), ['name' => 'Studio Fini']), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('-1 day'));
+        $this->login($admin);
+        $this->client->request('POST', '/admin/requests/'.$mission->getId().'/complete', ['_token' => $this->csrf('complete'.$mission->getId())]);
+        self::assertSame(CleaningRequest::STATUS_COMPLETED, $this->reload($mission)->getStatus());
+        $notes = $this->notificationsFor($this->em->find(User::class, $agent->getId()), Notification::TYPE_MISSION_COMPLETED);
+        self::assertCount(1, $notes);
+        self::assertStringContainsString('Studio Fini', $notes[0]->getMessage());
+        self::assertStringContainsString('marquée terminée par l\'administrateur', $notes[0]->getMessage());
+    }
+
     public function testAdminRejectionSendsMissionBackToCleaner(): void
     {
         $agent = $this->createUser('ROLE_CLEANER');

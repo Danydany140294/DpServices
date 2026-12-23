@@ -68,7 +68,7 @@ final class MissionWorkflow
         self::REJECT_COMPLETION => ['label' => 'Renvoyer à l\'agent', 'role' => 'ROLE_ADMIN', 'from' => [self::A], 'to' => self::V,
             'notify' => 'agent', 'google' => 'aucun'],
         self::ADMIN_COMPLETE => ['label' => 'Marquer terminée', 'role' => 'ROLE_ADMIN', 'from' => [self::V], 'to' => self::C,
-            'notify' => 'propriétaire (SMS, comme avant)', 'google' => 'aucun'],
+            'notify' => 'propriétaire (SMS, comme avant) ; agent dans l\'appli (session 3, point 14)', 'google' => 'aucun'],
         self::ADMIN_CANCEL => ['label' => 'Annuler', 'role' => 'ROLE_ADMIN', 'from' => [self::P, self::V, self::M], 'to' => self::X,
             'notify' => 'agent (SMS si validée et à venir) et propriétaire', 'google' => 'titre préfixé « ANNULÉ - »'],
         // Partie 2 e. « Commencer » : le jour de la mission ou après, une seule fois.
@@ -323,9 +323,14 @@ final class MissionWorkflow
     /** Valider la fin (depuis « fin à valider ») ou marquer terminée (depuis « validée »). */
     public function complete(CleaningRequest $m, User $admin): void
     {
-        $this->assertCan(self::A === $m->getStatus() ? self::VALIDATE_COMPLETION : self::ADMIN_COMPLETE, $m, $admin);
+        $byAdminAlone = self::V === $m->getStatus();
+        $this->assertCan($byAdminAlone ? self::ADMIN_COMPLETE : self::VALIDATE_COMPLETION, $m, $admin);
         $m->setStatus(self::C);
         $this->em->flush();
+        // Session 3, point 14 : l'agent n'a pas déclaré la fin lui-même : il est prévenu dans l'appli.
+        if ($byAdminAlone && ($agent = $m->getAssignedCleaner()) && $this->shouldNotify($agent, $admin)) {
+            $this->notifications->notify($agent, Notification::TYPE_MISSION_COMPLETED, sprintf('Mission %s marquée terminée par l\'administrateur.', $this->when($m)), '/cleaner/history');
+        }
         $owner = $m->getProperty()?->getOwner();
         if ($owner && $this->shouldNotify($owner, $admin)) {
             $this->notifications->notifyMissionCompleted($owner, $m);
