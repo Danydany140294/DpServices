@@ -1,0 +1,50 @@
+{#
+    Lot 2 : pages d'erreur 403, 404 et 500. Visiteur et agent : « arche » (2). Propriétaire et admin : « sobre » (3).
+    Aucune donnée de la base n'est nécessaire (le contact est facultatif et ne fait jamais échouer la page).
+    Paramètres : code, titre, texte, aide (liste), actions (liste [libellé, lien, icône, principal]).
+#}
+{% set role_sobre = is_granted('ROLE_OWNER') or is_granted('ROLE_ADMIN') %}
+{% set classe = is_granted('ROLE_ADMIN') ? 'espace-admin clair' : (is_granted('ROLE_OWNER') ? 'espace-proprio sombre' : (is_granted('ROLE_CLEANER') ? 'espace-agent clair' : 'espace-vitrine sombre')) %}
+{% set contact = site_contact() %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    {% include '_interface/_tete.html.twig' %}
+    <meta name="robots" content="noindex">
+    <title>{{ titre }} — DP Services</title>
+</head>
+<body class="{{ classe }}">
+{% if role_sobre %}
+    <main class="erreur-page erreur-page--sobre" id="contenu">
+        <div class="erreur-bande zone-petrole"><a class="logo" href="/dashboard"><span class="logo__ovale" role="img" aria-label="DP Services Sud, accueil"></span></a></div>
+        <div class="erreur-boite">
+            <p class="erreur-code">Erreur {{ code }}</p>
+            <h1>{{ titre }}</h1>
+            <p>{{ texte }}</p>
+            {% if aide is not empty %}<ul class="erreur-aide">{% for a in aide %}<li>{{ icon('info') }}<span>{{ a }}</span></li>{% endfor %}</ul>{% endif %}
+            <div class="erreur-actions">
+                {% for action in actions %}<a class="btn{{ action[3] ?? false ? ' btn--principal' }}" href="{{ action[1] }}">{{ icon(action[2]) }}{{ action[0] }}</a>{% endfor %}
+                {% if contact %}<a class="btn" href="{{ contact.href }}">{{ icon('telephone') }}{{ contact.libelle }}</a>{% endif %}
+            </div>
+        </div>
+    </main>
+{% else %}
+    {% set photo = site_photo() %}
+    <main class="erreur-page erreur-page--arche" id="contenu">
+        <a class="logo" href="{{ app.user ? '/dashboard' : '/login' }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud, accueil"></span></a>
+        <div class="erreur-boite">
+            <p class="erreur-code">{{ code }}</p>
+            <h1>{{ titre }}</h1>
+            <p>{{ texte }}</p>
+            <div class="erreur-actions">
+                {% for action in actions %}<a class="btn{{ action[3] ?? false ? ' btn--principal' }}" href="{{ action[1] }}">{{ icon(action[2]) }}{{ action[0] }}</a>{% endfor %}
+                {% if contact %}<a class="btn" href="{{ contact.href }}">{{ icon('telephone') }}{{ contact.libelle }}</a>{% endif %}
+            </div>
+        </div>
+        <div class="erreur-arche" aria-hidden="true">
+            {% if photo %}<img src="{{ photo.moyenne }}" srcset="{{ photo.srcset }}" sizes="(min-width: 1024px) 880px, 1px" alt="" loading="lazy" style="object-position: {{ photo.position }}">{% else %}{{ icon(icone) }}{% endif %}
+        </div>
+    </main>
+{% endif %}
+</body>
+</html>

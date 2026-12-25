@@ -1,27 +1,22 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex">
-    <meta name="referrer" content="no-referrer">
-    <title>Ne plus être contacté — DP Services</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-</head>
-<body class="login-page">
-    <div class="login-box">
-        <h1>DP Services</h1>
+{% extends '_interface/_page_connexion.html.twig' %}
+
+{% block title %}Ne plus être contacté{% endblock %}
+
+{% block tete %}<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block formulaire %}
+    <div class="cx-form">
+        <div><p class="surtitre">Messages commerciaux</p><h1>Ne plus être contacté</h1></div>
         {% if state == 'invalid' %}
-            <div class="error">Ce lien de désinscription est invalide.</div>
-            <p>Vous pouvez aussi répondre « STOP » au message reçu : votre demande sera prise en compte.</p>
+            <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>Ce lien de désinscription est invalide.</span></p>
+            <p class="intro">Vous pouvez aussi répondre « STOP » au message reçu : votre demande sera prise en compte.</p>
         {% elseif state == 'done' %}
-            <div class="success">C'est noté : vous ne recevrez plus de messages commerciaux de DP Services.</div>
+            <p class="alerte alerte--ok" role="status">{{ icon('terminee') }}<span>C'est noté : vous ne recevrez plus de messages commerciaux de DP Services.</span></p>
         {% else %}
-            <p>Vous ne souhaitez plus recevoir de messages commerciaux de DP Services ?</p>
+            <p class="intro">Vous ne souhaitez plus recevoir de messages commerciaux de DP Services ?</p>
             <form method="post">
-                <button type="submit">Ne plus être contacté</button>
+                <button type="submit" class="btn btn--principal btn--grand btn--plein">Ne plus être contacté</button>
             </form>
         {% endif %}
     </div>
-</body>
-</html>
+{% endblock %}

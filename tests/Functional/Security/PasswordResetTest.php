@@ -24,7 +24,7 @@ final class PasswordResetTest extends AppWebTestCase
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
 
-        return $this->client->getCrawler()->filter('.success')->text();
+        return $this->client->getCrawler()->filter('.alerte--ok')->text();
     }
 
     private function linkFromLastEmail(): string
@@ -103,7 +103,7 @@ final class PasswordResetTest extends AppWebTestCase
         $this->em->flush();
         $this->client->request('GET', $path);
         self::assertResponseStatusCodeSame(404);
-        self::assertSelectorTextContains('.error', 'invalide, expiré ou déjà utilisé');
+        self::assertSelectorTextContains('.alerte--erreur', 'invalide, expiré ou déjà utilisé');
     }
 
     public function testAttemptsAreLimitedWithoutChangingTheAnswer(): void

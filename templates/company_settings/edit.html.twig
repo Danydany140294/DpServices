@@ -38,10 +38,72 @@
                 {{ form_row(form.quoteReminderFirstDays) }}
                 {{ form_row(form.quoteReminderSecondDays) }}
                 <p class="help-text">Les relances passent par les mêmes garde-fous que la prospection (plafond quotidien, simulation, liste d'opposition, journal). Elles s'arrêtent dès que le devis est accepté ou refusé, que le prospect se désinscrit, est « ne plus contacter » ou devient client. Particulier ou type inconnu : rien n'est envoyé, le prospect passe « À relancer ».</p>
-            </fieldset>            <div class="form-card__actions">
-                <button type="submit" class="btn btn--success btn--lg"><i class="fa-solid fa-check"></i> Enregistrer</button>
+            </fieldset>
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--principal btn--lg">{{ icon('coche') }} Enregistrer</button>
             </div>
             {% if settings.updatedAt %}<p class="text-secondary">Dernière modification : {{ settings.updatedAt|date('d/m/Y H:i') }} (détail dans l'historique).</p>{% endif %}
         {{ form_end(form) }}
     </div>
+
+    {# Lot 2 : photos du site (connexion, états vides, pages d'erreur). Facultatives : sans elles, photos d'ambiance libres. #}
+    <section class="form-card photos-site" id="photos-du-site" aria-labelledby="titre-photos">
+        <div class="form-card__head">
+            <div class="form-card__icon">{{ icon('image') }}</div>
+            <div>
+                <h2 id="titre-photos">Photos du site</h2>
+                <p>Montrées sur la page de connexion (en diaporama), les états vides et les pages d'erreur. Facultatif : jusqu'à {{ photos_max }} photos.</p>
+            </div>
+        </div>
+        <div class="form-card__body">
+            <p class="alerte alerte--attention">{{ icon('alerte') }}<span><strong>Page publique :</strong> n'ajoutez une photo de logement qu'avec l'accord de son propriétaire, et sans personne, plaque, adresse ni objet personnel reconnaissable. Les photos des logements ne sont jamais reprises automatiquement.</span></p>
+            {% if photos is not empty %}
+                <ul class="photos-site__liste">
+                    {% for photo in photos %}
+                        <li class="photos-site__photo">
+                            <img src="{{ photo.moyenne }}" alt="Photo {{ loop.index }} du site" loading="lazy" style="object-position: {{ photo.position }}">
+                            <span class="photos-site__point">Point important : {{ points[photo.point]|lower }}</span>
+                            <form method="post" action="{{ path('app_company_settings_photo_remove', {nom: photo.nom}) }}" data-confirm="Cette photo ne sera plus montrée sur le site." data-confirm-title="Retirer cette photo ?" data-confirm-ok="Retirer" data-confirm-danger>
+                                <input type="hidden" name="_token" value="{{ csrf_token('site_photo_remove' ~ photo.nom) }}">
+                                <button type="submit" class="btn btn--danger btn--petit">{{ icon('poubelle') }}Retirer</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="discret">Aucune photo ajoutée : le site montre des photos d'ambiance libres de droits (chambres et linge, sans lien avec vos logements). Crédits dans <code>public/images/ambiance/CREDITS.md</code>.</p>
+            {% endif %}
+            {% if photos|length < photos_max %}
+                <form method="post" action="{{ path('app_company_settings_photo_add') }}" enctype="multipart/form-data" class="photos-site__ajout" data-photo-ajout>
+                    <div class="champ">
+                        <span class="champ__libelle" id="libelle-photo">Nouvelle photo</span>
+                        <label class="btn btn--secondaire choix-fichier" for="photo-site">{{ icon('image') }}<span data-photo-nom>Choisir une photo</span></label>
+                        <input type="file" id="photo-site" name="photo" class="choix-fichier__champ" accept="image/jpeg,image/png,image/webp" required aria-labelledby="libelle-photo">
+                        <span class="champ__aide">JPEG, PNG ou WebP, 10 Mo au maximum. Elle est réduite (1920 et 960 px) et ses informations cachées (lieu GPS, appareil, date) sont retirées.</span>
+                    </div>
+                    <fieldset class="champ points-photo">
+                        <legend>Point important de la photo</legend>
+                        <span class="champ__aide">Il reste visible quand l'écran coupe la photo (téléphone, grand écran).</span>
+                        <div class="points-photo__choix">
+                            {% for valeur, libelle in points %}
+                                <label class="pastille-choix"><input type="radio" name="point" value="{{ valeur }}"{{ valeur == 'centre' ? ' checked' }}> {{ libelle }}</label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <div class="apercu-photo" data-photo-apercu hidden>
+                        <p class="champ__libelle">Aperçu du cadrage</p>
+                        <div class="apercu-photo__cadres">
+                            <figure class="apercu-photo__ordi"><div class="apercu-photo__ecran"><img alt="" data-photo-image></div><figcaption>Ordinateur</figcaption></figure>
+                            <figure class="apercu-photo__tel"><div class="apercu-photo__ecran"><img alt="" data-photo-image></div><figcaption>Téléphone</figcaption></figure>
+                        </div>
+                    </div>
+                    <label class="case"><input type="checkbox" name="accord" value="1" required> J'ai l'accord du propriétaire du logement photographié, et aucune personne n'est reconnaissable.</label>
+                    <input type="hidden" name="_token" value="{{ csrf_token('site_photo_add') }}">
+                    <button type="submit" class="btn btn--secondaire">{{ icon('plus') }}Ajouter la photo</button>
+                </form>
+            {% else %}
+                <p class="discret">{{ photos_max }} photos : retirez-en une pour en ajouter une autre.</p>
+            {% endif %}
+        </div>
+    </section>
 {% endblock %}

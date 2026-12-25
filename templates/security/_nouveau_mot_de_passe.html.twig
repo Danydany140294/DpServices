@@ -1,0 +1,25 @@
+{# Lot 2 : choix d'un mot de passe (activation et réinitialisation). Les règles sont vérifiées par le serveur ;
+   la liste se coche pendant la frappe pour aider. #}
+<form method="post" class="cx-form" data-regles-mdp>
+    {% if error %}
+        <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>{{ error }}</span></p>
+    {% endif %}
+    <div class="champ">
+        <label for="password">Nouveau mot de passe</label>
+        <div class="mdp">
+            <input type="password" id="password" name="password" data-mdp="1" required minlength="{{ min_length }}" autocomplete="new-password" autofocus aria-describedby="regles-mdp"{% if error %} aria-invalid="true"{% endif %}>
+            <button class="icone-btn" type="button" data-voir-mdp aria-pressed="false" aria-label="Afficher le mot de passe" hidden><span data-etat="cache">{{ icon('oeil') }}</span><span data-etat="visible" hidden>{{ icon('oeil-barre') }}</span></button>
+        </div>
+    </div>
+    <div class="champ">
+        <label for="password_confirm">Confirmer le mot de passe</label>
+        <input type="password" id="password_confirm" name="password_confirm" data-mdp="2" required minlength="{{ min_length }}" autocomplete="new-password"{% if error %} aria-invalid="true"{% endif %}>
+    </div>
+    <ul class="regles" id="regles-mdp">
+        <li data-regle="longueur">{{ icon('coche') }}Au moins {{ min_length }} caractères</li>
+        <li data-regle="identiques">{{ icon('coche') }}Les deux mots de passe sont identiques</li>
+    </ul>
+    <input type="hidden" name="_token" value="{{ csrf_token(jeton) }}">
+    <button type="submit" class="btn btn--principal btn--grand btn--plein">{{ icon('coche') }}{{ bouton }}</button>
+    {{ pied|default('')|raw }}
+</form>

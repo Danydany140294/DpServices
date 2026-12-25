@@ -1,65 +1,35 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet"href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-    <title>Connexion — DP Services</title>
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-</head>
-<body class="login-page">
-    <div class="login-box">
-        <h1>DP Services</h1>
-        {% if demo_mode %}<div class="success" data-demo-accounts>Démonstration : connectez-vous avec admin@{{ demo_email_domain }}, proprietaire1@{{ demo_email_domain }} ou menage1@{{ demo_email_domain }} (mot de passe communiqué sur la page de présentation). Données inventées.</div>{% endif %}
+{% extends '_interface/_page_connexion.html.twig' %}
 
+{% block title %}Connexion{% endblock %}
+
+{% block formulaire %}
+    <form method="post" class="cx-form" novalidate>
+        <div><p class="surtitre">Agents, propriétaires, administrateurs</p><h1>Connexion</h1></div>
+        {% if demo_mode %}<p class="alerte alerte--info" data-demo-accounts>{{ icon('info') }}<span>Démonstration : connectez-vous avec admin@{{ demo_email_domain }}, proprietaire1@{{ demo_email_domain }} ou menage1@{{ demo_email_domain }} (mot de passe communiqué sur la page de présentation). Données inventées.</span></p>{% endif %}
         {% for message in app.flashes('success') %}
-            <div class="success">{{ message }}</div>
+            <p class="alerte alerte--ok" role="status">{{ icon('terminee') }}<span>{{ message }}</span></p>
         {% endfor %}
-
         {% if error %}
-            <div class="error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+            <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>{{ error.messageKey|trans(error.messageData, 'security') }}</span></p>
         {% endif %}
-
-        <form method="post">
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="_username" value="{{ last_username }}" required autofocus>
+        <div class="champ">
+            <label for="email">E-mail</label>
+            <input type="email" id="email" name="_username" value="{{ last_username }}" required autofocus autocomplete="username" inputmode="email"{% if error %} aria-invalid="true"{% endif %}>
+        </div>
+        <div class="champ">
+            <label for="password">Mot de passe</label>
+            <div class="mdp">
+                <input type="password" id="password" name="_password" required autocomplete="current-password"{% if error %} aria-invalid="true"{% endif %}>
+                <button class="icone-btn" type="button" data-voir-mdp aria-pressed="false" aria-label="Afficher le mot de passe" hidden><span data-etat="cache">{{ icon('oeil') }}</span><span data-etat="visible" hidden>{{ icon('oeil-barre') }}</span></button>
             </div>
-           <div class="form-group">
-    <label for="password">Mot de passe</label>
-
-    <div class="password-wrapper">
-        <input type="password" id="password" name="_password" required>
-        <i class="fa-solid fa-eye toggle-password"></i>
-    </div>
-</div>
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-            <button type="submit">Se connecter</button>
-        </form>
-        <p class="login-forgot"><a href="{{ path('app_forgot_password') }}">Mot de passe oublié ?</a></p>
+        </div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <div class="cx-liens"><a class="login-forgot" href="{{ path('app_forgot_password') }}">Mot de passe oublié ?</a></div>
+        <button type="submit" class="btn btn--principal btn--grand btn--plein">{{ icon('cle') }}Se connecter</button>
+        <p class="cx-pied">Première connexion ? Ouvrez le lien d’activation reçu par e-mail.</p>
         {# Session 4, point B11 : seulement une adresse http(s) complète, jamais sur la démo elle-même. #}
-        {% if not demo_mode and demo_url and demo_url matches '{^https?://[a-z0-9.-]+(:[0-9]+)?(/[^\\s"<>]*)?$}i' %}
-            <p class="login-demo"><a href="{{ demo_url }}" data-demo-link>Voir la démonstration</a></p>
+        {% if not demo_mode and demo_url and demo_url matches '{^https?://[a-z0-9.-]+(:[0-9]+)?(/[^\s"<>]*)?$}i' %}
+            <p class="cx-pied login-demo"><a href="{{ demo_url }}" data-demo-link>Voir la démonstration</a></p>
         {% endif %}
-    </div>
-
-
-    <script>
-        const toggle = document.querySelector(".toggle-password");
-        const password = document.querySelector("#password");
-
-        toggle.addEventListener("click", function () {
-
-            if(password.type === "password"){
-                password.type = "text";
-                this.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
-            }else{
-                password.type = "password";
-                this.innerHTML = '<i class="fa-solid fa-eye"></i>';
-            }
-
-        });
-    </script>
-</body>
-</html>
+    </form>
+{% endblock %}

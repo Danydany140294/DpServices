@@ -1,0 +1,52 @@
+{#
+    Lot 2 (retouches du 24/12) : une seule page pour entrer (agents, propriétaires, administrateur).
+    La photo remplit l'écran derrière la carte vert foncé. Photos de l'administrateur (Paramètres) si elles
+    existent, sinon photos d'ambiance libres de droits ; ordre aléatoire, fondu lent, une seule chargée au départ.
+    Aucune commande : le défilement s’arrête dès qu’on utilise le formulaire (voir interface.js).
+    Ce sont des photos d'ambiance : rien ne les présente comme des logements de l'entreprise.
+    Sans aucune photo : vert profond et arche dorée. Le formulaire ne bouge jamais.
+#}
+{% set photos = site_photos() %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    {% include '_interface/_tete.html.twig' %}
+    {% block tete %}{% endblock %}
+    <title>{% block title %}Connexion{% endblock %} — DP Services</title>
+</head>
+<body class="espace-vitrine sombre">
+{% if photos is not empty %}
+    <main class="cx cx1" id="contenu">
+        <div class="cx-fond">
+            <div class="carrousel" data-carrousel aria-hidden="true">
+                {% for photo in photos %}
+                    <figure class="carrousel__vue{{ loop.first ? ' is-active' }}">
+                        {% if loop.first %}
+                            <img src="{{ photo.moyenne }}" srcset="{{ photo.srcset }}" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" alt="" fetchpriority="high" style="object-position: {{ photo.position }}">
+                        {% else %}
+                            <img data-src="{{ photo.moyenne }}" data-srcset="{{ photo.srcset }}" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" alt="" loading="lazy" style="object-position: {{ photo.position }}">
+                        {% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="cx-colonne">
+            <a class="logo" href="{{ path('app_login') }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span></a>
+            <div class="cx-carte">
+                {{ block('formulaire') }}
+            </div>
+        </div>
+    </main>
+{% else %}
+    <main class="cx cx2" id="contenu">
+        <div class="cx-colonne">
+            <div class="cx-carte">
+                <a class="logo" href="{{ path('app_login') }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span></a>
+                {{ block('formulaire') }}
+            </div>
+        </div>
+    </main>
+{% endif %}
+{{ encore_entry_script_tags('app') }}
+</body>
+</html>

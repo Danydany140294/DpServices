@@ -1,18 +1,14 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="referrer" content="no-referrer">
-    <title>Lien invalide — DP Services</title>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-</head>
-<body class="login-page">
-    <div class="login-box">
-        <h1>DP Services</h1>
-        <div class="error">Ce lien d'activation est invalide ou expiré.</div>
-        <p>Chaque lien ne fonctionne qu'une fois et pendant 48 heures. Demandez un nouveau lien à votre administrateur.</p>
-        <p><a href="{{ path('app_login') }}">Aller à la connexion</a></p>
+{% extends '_interface/_page_connexion.html.twig' %}
+
+{% block title %}Lien invalide{% endblock %}
+
+{% block tete %}<meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block formulaire %}
+    <div class="cx-form">
+        <div><p class="surtitre">Première connexion</p><h1>Lien invalide</h1></div>
+        <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>Ce lien d’activation est invalide ou expiré.</span></p>
+        <p class="intro">Chaque lien ne fonctionne qu’une fois et pendant 48 heures. Demandez un nouveau lien à votre administrateur.</p>
+        <a class="btn btn--principal btn--grand btn--plein" href="{{ path('app_login') }}">{{ icon('cle') }}Aller à la connexion</a>
     </div>
-</body>
-</html>
+{% endblock %}

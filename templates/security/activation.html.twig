@@ -1,34 +1,15 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="referrer" content="no-referrer">
-    <title>Activation du compte — DP Services</title>
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-</head>
-<body class="login-page">
-    <div class="login-box">
-        <h1>DP Services</h1>
-        <p>Bonjour {{ firstname }}, choisissez le mot de passe de votre compte <strong>{{ email }}</strong>.</p>
+{% extends '_interface/_page_connexion.html.twig' %}
 
-        {% if error %}
-            <div class="error">{{ error }}</div>
-        {% endif %}
+{% block title %}Activation du compte{% endblock %}
 
-        <form method="post">
-            <div class="form-group">
-                <label for="password">Mot de passe ({{ min_length }} caractères minimum)</label>
-                <input type="password" id="password" name="password" required minlength="{{ min_length }}" autocomplete="new-password" autofocus>
-            </div>
-            <div class="form-group">
-                <label for="password_confirm">Confirmez le mot de passe</label>
-                <input type="password" id="password_confirm" name="password_confirm" required minlength="{{ min_length }}" autocomplete="new-password">
-            </div>
-            <input type="hidden" name="_token" value="{{ csrf_token('activation') }}">
-            <button type="submit">Activer mon compte</button>
-        </form>
+{% block tete %}<meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block formulaire %}
+    <div class="cx-form">
+        <div><p class="surtitre">Première connexion</p><h1>Bienvenue {{ firstname }}</h1></div>
+        <p class="intro">Choisissez le mot de passe de votre compte <strong>{{ email }}</strong>.</p>
     </div>
-</body>
-</html>
+    <div class="cx-suite">
+        {% include 'security/_nouveau_mot_de_passe.html.twig' with {jeton: 'activation', bouton: 'Activer mon compte', pied: '<p class="cx-pied">Ce lien ne fonctionne qu’une fois.</p>'} %}
+    </div>
+{% endblock %}
