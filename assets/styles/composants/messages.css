@@ -1,0 +1,92 @@
+/* Messages (lot 2) : agent = « discret » (1), propriétaire et admin = « cartes » (2).
+   Les messages sont DANS la page, en haut du contenu : ils ne cachent jamais un bouton,
+   la cloche ni la barre du bas. Réussite : lue par les lecteurs d'écran, disparaît seule.
+   Erreur : reste jusqu'à ce qu'on la ferme. */
+.messages { display: grid; gap: var(--e-3); }
+.messages:empty { display: none; }
+.msg { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: var(--e-3); align-items: start; padding: var(--e-3) var(--e-2) var(--e-3) var(--e-4); border-radius: 16px; overflow: hidden; }
+.msg > .i { margin-top: 1px; }
+.msg__texte { align-self: center; font-weight: 700; line-height: 1.4; }
+.msg__texte small { display: block; font-weight: 400; font-size: 15px; }
+.msg .icone-btn { margin: -10px 0 -10px 0; width: 44px; height: 44px; }
+.msg.is-partant { animation: dp-msg-part 320ms var(--courbe) forwards; }
+@keyframes dp-msg-part { to { opacity: 0; transform: translateY(-6px); } }
+
+/* 1 · Discret (agent) : bande sombre compacte */
+.espace-agent .msg { background: #10231A; color: #FFFFFF; }
+.espace-agent .msg--ok > .i { color: #6FE6B1; }
+.espace-agent .msg--erreur { background: #5E1712; }
+.espace-agent .msg--erreur > .i { color: #FFB3A6; }
+.espace-agent .msg--info > .i, .espace-agent .msg--attention > .i { color: #F4C766; }
+.espace-agent .msg .icone-btn { color: #FFFFFF; }
+
+/* 2 · Cartes (propriétaire, admin, visiteur) : carte avec liseré de couleur */
+.msg { background: var(--surface); color: var(--texte); border: 1px solid var(--ligne); border-left: 5px solid var(--st-encours-t); box-shadow: var(--ombre-1); }
+.msg--ok > .i { color: var(--st-encours-t); }
+.msg--erreur { border-left-color: var(--st-retard-t); }
+.msg--erreur > .i { color: var(--st-retard-t); }
+.msg--info { border-left-color: var(--st-confirmee-t); }
+.msg--info > .i { color: var(--st-confirmee-t); }
+.msg--attention { border-left-color: var(--st-attente-t); }
+.msg--attention > .i { color: var(--st-attente-t); }
+.espace-agent .msg { border: 0; box-shadow: none; }
+
+/* Bandeau de mode (simulation, démonstration) */
+.bandeau-mode { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: 14px; background: var(--st-confirmee-f); color: var(--st-confirmee-t); font-size: 15px; font-weight: 700; }
+
+/* ---------- Cloche ouverte ---------- */
+.cloche { position: fixed; z-index: 70; visibility: hidden; inset: 0; }
+.cloche.is-open { visibility: visible; }
+.cloche__fond { position: absolute; inset: 0; background: rgba(4, 14, 10, .45); opacity: 0; transition: opacity var(--duree); }
+.cloche.is-open .cloche__fond { opacity: 1; }
+.cloche__panneau { position: absolute; background: var(--surface); color: var(--texte); box-shadow: var(--ombre-2); display: flex; flex-direction: column; max-height: 100%; }
+.cloche__tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) var(--e-2) var(--e-2) var(--e-4); flex: none; }
+.cloche__tete h2 { font-size: 20px; }
+.cloche__tete small { font: 600 15px var(--police-texte); color: var(--texte-2); margin-left: 8px; }
+.cloche__liste { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--e-2) var(--e-3); }
+.cloche__vide { padding: var(--e-5) var(--e-4) var(--e-6); color: var(--texte-2); display: flex; gap: var(--e-3); align-items: center; }
+.notif-form { margin: 0; }
+.notif { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--e-3); width: 100%; padding: var(--e-3); border: 0; border-radius: 14px; background: none; color: inherit; text-align: left; cursor: pointer; position: relative; font: inherit; }
+.notif:hover { background: var(--surface-2); }
+.notif__icone { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-doux); color: var(--vert-texte); }
+.notif__icone .i { width: 20px; height: 20px; }
+.notif b { display: block; font-size: 15px; line-height: 1.35; padding-right: 18px; }
+.notif small { color: var(--texte-2); font-size: 14px; }
+.notif::after { content: ""; position: absolute; right: 12px; top: 18px; width: 10px; height: 10px; border-radius: 50%; background: var(--or); }
+
+/* Agent (1) : panneau du bas sur téléphone, petite carte sous la cloche ailleurs */
+.espace-agent .cloche__panneau { left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: 24px 24px 0 0; padding-bottom: var(--bas-sur); }
+@media (min-width: 768px) { .espace-agent .cloche__panneau { left: auto; right: 16px; top: calc(72px + var(--haut-sur)); bottom: auto; width: 400px; max-height: calc(100vh - 96px); border-radius: 20px; padding-bottom: 0; } .espace-agent .cloche .poignee { display: none; } }
+@media (min-width: 1024px) { .espace-agent .cloche__panneau { top: 84px; right: 32px; } }
+/* Propriétaire, admin (2) : volet à droite */
+.cloche__panneau { top: 0; bottom: 0; right: 0; width: min(100vw, 420px); padding: var(--haut-sur) 0 var(--bas-sur); }
+.espace-agent .cloche__panneau { top: auto; }
+@media (min-width: 768px) { .espace-agent .cloche__panneau { top: calc(72px + var(--haut-sur)); } }
+@media (min-width: 1024px) { .espace-agent .cloche__panneau { top: 84px; } }
+.poignee { width: 44px; height: 5px; border-radius: 3px; background: var(--ligne); margin: 10px auto 0; flex: none; }
+.espace-proprio .cloche .poignee, .espace-admin .cloche .poignee { display: none; }
+.cloche:not(.is-open) .cloche__panneau { display: none; }
+
+/* ---------- Fenêtre de confirmation (dialog natif) ---------- */
+.site-dialog { border: 0; padding: 0; background: transparent; width: min(460px, calc(100vw - 32px)); max-width: none; color: var(--texte); }
+.site-dialog::backdrop { background: rgba(4, 14, 10, .55); }
+.site-dialog__box { background: var(--surface); border-radius: 24px; box-shadow: var(--ombre-2); border-top: 3px solid var(--or); padding: var(--e-6) var(--e-6) var(--e-6); display: grid; gap: var(--e-3); }
+.site-dialog[open] .site-dialog__box { animation: dp-monte 220ms var(--courbe); }
+@keyframes dp-monte { from { transform: translateY(24px); opacity: 0; } }
+.site-dialog__icone { width: 56px; height: 56px; border-radius: 50%; display: none; place-items: center; background: var(--vert-doux); color: var(--vert-texte); }
+.site-dialog__icone .i { width: 28px; height: 28px; }
+.site-dialog.is-danger .site-dialog__icone { background: var(--danger-doux); color: var(--danger); }
+.site-dialog__title { font-size: 22px; }
+.site-dialog__text { color: var(--texte-2); white-space: pre-line; }
+.site-dialog__reason { display: grid; gap: 6px; }
+.site-dialog__reason label { font-weight: 700; font-size: 15px; }
+.site-dialog__reason textarea { min-height: 96px; padding: var(--e-3) var(--e-4); border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ); background: var(--surface); color: var(--texte); font: 400 16px var(--police-texte); resize: vertical; }
+.site-dialog__error { color: var(--danger); font-weight: 700; font-size: 15px; }
+.site-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-3); margin-top: var(--e-3); }
+/* Propriétaire, admin (cartes) : icône, et panneau du bas sur téléphone */
+.espace-proprio .site-dialog__icone, .espace-admin .site-dialog__icone { display: grid; }
+@media (max-width: 767px) {
+  .espace-proprio .site-dialog, .espace-admin .site-dialog { margin: auto 0 0; width: 100vw; max-height: 92vh; }
+  .espace-proprio .site-dialog__box, .espace-admin .site-dialog__box { border-radius: 24px 24px 0 0; padding-bottom: calc(var(--e-6) + var(--bas-sur)); }
+  .site-dialog__actions .btn { flex: 1 1 auto; }
+}

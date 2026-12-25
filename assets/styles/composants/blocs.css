@@ -1,0 +1,51 @@
+/* Logo, étiquette d'espace, cartes, sections, alertes en ligne */
+.logo { display: inline-flex; align-items: center; gap: var(--e-3); text-decoration: none; color: inherit; min-height: 44px; }
+/* Logo net : ovale déjà découpé, en 3 tailles (bin/console app:logo:tailles) ; le navigateur prend celle de l’écran. */
+.logo__ovale { display: block; height: 40px; aspect-ratio: 1.72; flex: none; background: url("/assets/images/logo-ovale-160.png") center / contain no-repeat; background-image: image-set(url("/assets/images/logo-ovale-80.png") 1x, url("/assets/images/logo-ovale-160.png") 2x, url("/assets/images/logo-ovale-240.png") 3x); }
+/* Grands logos (connexion, erreurs) : une taille au-dessus. */
+.cx .logo__ovale, .erreur-page .logo__ovale { background-image: image-set(url("/assets/images/logo-ovale-160.png") 1x, url("/assets/images/logo-ovale-240.png") 2x); }
+.logo__nom { font: 700 17px/1.15 var(--police-titre); }
+.logo__nom small { display: block; font: 500 14px/1.3 var(--police-texte); color: var(--texte-2); }
+
+.etiquette-espace { justify-self: start; width: fit-content; display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1 var(--police-texte); padding: 7px 12px; border-radius: var(--r-rond); background: var(--vert-doux); color: var(--vert-texte); white-space: nowrap; }
+.etiquette-espace::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--or); }
+
+.carte { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--r-carte); }
+.section { display: grid; gap: var(--e-3); align-content: start; }
+.section__tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-4); }
+
+/* Alerte en ligne (dans un formulaire) : couleur + icône + texte */
+.alerte { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: 14px; font-size: 15px; line-height: 1.45; border: 1px solid transparent; }
+.alerte .i { margin-top: 1px; flex: none; }
+.alerte--erreur { background: var(--st-retard-f); color: var(--st-retard-t); border-color: color-mix(in srgb, var(--st-retard-t) 35%, transparent); }
+.alerte--ok { background: var(--st-encours-f); color: var(--st-encours-t); border-color: color-mix(in srgb, var(--st-encours-t) 35%, transparent); }
+.alerte--info { background: var(--st-confirmee-f); color: var(--st-confirmee-t); border-color: color-mix(in srgb, var(--st-confirmee-t) 35%, transparent); }
+.alerte--attention { background: var(--st-attente-f); color: var(--st-attente-t); border-color: color-mix(in srgb, var(--st-attente-t) 35%, transparent); }
+
+/* Paramètres : photos du site */
+.photos-site__liste { list-style: none; margin: 0 0 var(--e-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--e-3); }
+.photos-site__photo { display: grid; gap: var(--e-2); }
+.photos-site__photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-petit); }
+.photos-site__ajout { display: grid; gap: var(--e-3); margin-top: var(--e-4); max-width: 640px; }
+.case { display: flex; gap: var(--e-3); align-items: flex-start; min-height: 44px; font-weight: 600; }
+.case input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--vert); }
+.photos-site .alerte { margin-bottom: var(--e-4); }
+
+/* Paramètres → Photos du site : vrai bouton de choix, point important, aperçu ordinateur et téléphone */
+.choix-fichier { justify-self: start; cursor: pointer; max-width: 100%; }
+.choix-fichier span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+.choix-fichier__champ { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
+.choix-fichier:has(+ .choix-fichier__champ:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.points-photo { border: 0; padding: 0; margin: 0; }
+.points-photo legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 4px; }
+.points-photo__choix { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-2); }
+.pastille-choix { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--e-4); border: 1.5px solid var(--ligne-champ); border-radius: var(--r-rond); font-weight: 600; cursor: pointer; }
+.pastille-choix:has(input:checked) { border-color: var(--vert); background: var(--vert-doux); }
+.pastille-choix input { width: 20px; height: 20px; accent-color: var(--vert); margin: 0; }
+.apercu-photo__cadres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-5); }
+.apercu-photo figure { margin: 0; display: grid; gap: 6px; justify-items: center; font-size: 14px; color: var(--texte-2); }
+.apercu-photo__ecran { overflow: hidden; border: 6px solid #1B2420; border-radius: 12px; background: #1B2420; }
+.apercu-photo__ecran img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.apercu-photo__ordi .apercu-photo__ecran { width: min(320px, 70vw); aspect-ratio: 16 / 10; }
+.apercu-photo__tel .apercu-photo__ecran { width: 96px; aspect-ratio: 9 / 19.5; border-radius: 18px; }
+.photos-site__point { font-size: 14px; color: var(--texte-2); }

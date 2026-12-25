@@ -15,7 +15,14 @@
 ###< phpunit/phpunit ###
 
 ###> symfony/asset-mapper ###
-/public/assets/
+/public/assets/*
+# Lot 2 : les 3 petites tailles du logo sont dans Git (sinon le logo manque après un clone) ;
+# le grand fichier d’origine (logologo.png) et le reste de public/assets restent hors de Git.
+!/public/assets/images/
+/public/assets/images/*
+!/public/assets/images/logo-ovale-80.png
+!/public/assets/images/logo-ovale-160.png
+!/public/assets/images/logo-ovale-240.png
 /assets/vendor/
 ###< symfony/asset-mapper ###
 

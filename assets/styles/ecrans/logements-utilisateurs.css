@@ -1,0 +1,52 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   23. PAGES : PROPRIÉTAIRE / LOGEMENTS / UTILISATEURS
+   ========================================================================== */
+
+.users-card { padding: 0; overflow: hidden; }
+.users-card__head { display: flex; align-items: center; gap: 10px; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-soft); }
+.users-card__head h2 { margin: 0; font-size: 1.1rem; color: var(--text); }
+.users-count { background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+
+.users-table { margin: 0; box-shadow: none; border-radius: 0; }
+.users-table thead tr { background: var(--card-2); }
+.users-table tbody tr { transition: background 0.15s; }
+.users-table tbody tr:hover { background: var(--card-2); }
+
+.user-cell { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.user-cell .color-swatch { width: 20px; height: 20px; flex-shrink: 0; }
+
+.user-avatar {
+    height: 32px;
+    width: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #B8862E);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.row-actions { display: flex; gap: 8px; align-items: center; }
+
+.action-btn {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    width: 34px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    transition: filter 0.15s, transform 0.15s;
+}
+
+.action-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.action-btn--edit { background: rgba(30, 58, 138, 0.6); color: #dbeafe; }
+.action-btn--enable { background: rgba(20, 83, 45, 0.6); color: #dcfce7; }
+.action-btn--disable { background: rgba(124, 45, 18, 0.6); color: #ffedd5; }
+.action-btn--delete { background: rgba(127, 29, 29, 0.6); color: #fee2e2; }

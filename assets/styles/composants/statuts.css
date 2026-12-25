@@ -1,0 +1,12 @@
+/* Statuts : couleur + icône + mot, identiques partout. */
+.statut { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border-radius: var(--r-rond); font: 700 14px/1.2 var(--police-texte); background: var(--s-f); color: var(--s-t); white-space: nowrap; }
+.statut .i { width: 17px; height: 17px; stroke-width: 2.2; }
+.statut--attente { --s-t: var(--st-attente-t); --s-f: var(--st-attente-f); }
+.statut--confirmee { --s-t: var(--st-confirmee-t); --s-f: var(--st-confirmee-f); }
+.statut--encours { --s-t: var(--st-encours-t); --s-f: var(--st-encours-f); }
+.statut--fin { --s-t: var(--st-fin-t); --s-f: var(--st-fin-f); }
+.statut--terminee { --s-t: var(--st-terminee-t); --s-f: var(--st-terminee-f); }
+.statut--annulee { --s-t: var(--st-annulee-t); --s-f: var(--st-annulee-f); }
+.statut--retard { --s-t: var(--st-retard-t); --s-f: var(--st-retard-f); }
+.statut--urgent { --s-t: var(--st-urgent-t); --s-f: var(--st-urgent-f); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }

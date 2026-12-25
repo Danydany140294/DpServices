@@ -1,0 +1,60 @@
+/* Connexion, mot de passe oublié, nouveau mot de passe, activation (lot 2, retouches du 24/12).
+   La photo remplit tout l'écran, DERRIÈRE le formulaire, sur ordinateur, iPad et téléphone.
+   Un voile léger la couvre ; la carte vert foncé (légèrement transparente) reste lisible même sur la
+   photo la plus claire. Le formulaire ne bouge jamais : seul le fond change.
+   Sans aucune photo (cas de secours) : vert profond et arche dorée. */
+.cx { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: calc(var(--e-4) + var(--haut-sur)) var(--e-3) calc(var(--e-4) + var(--bas-sur)); overflow-x: hidden; }
+.cx-colonne { position: relative; z-index: 2; width: min(440px, 100%); display: grid; gap: var(--e-4); justify-items: center; }
+.cx-colonne > .logo { min-height: 0; }
+.cx-colonne > .logo .logo__ovale { height: 64px; }
+.cx-form { display: grid; gap: var(--e-4); width: 100%; }
+.cx-form h1 { font-size: clamp(28px, 4vw, 36px); }
+.cx-form .intro { color: var(--texte-2); }
+.cx-liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e-4); }
+.cx-liens a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--vert-texte); }
+.cx-pied { font-size: 15px; color: var(--texte-2); }
+.cx-pied a { color: inherit; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+.cx-suite { margin-top: var(--e-4); }
+.login-forgot { font-weight: 700; }
+
+/* ---------- Avec photo : plein écran ---------- */
+.cx-fond { position: fixed; inset: 0; z-index: 0; background: var(--fond); }
+.cx-fond::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  /* Voile léger (dernière retouche) : on profite de la photo ; il assombrit surtout les bords. La lisibilité
+     vient de la carte, presque opaque, et ne dépend pas du voile (voir le tableau du compte rendu). */
+  background: radial-gradient(ellipse at center, rgba(6, 22, 18, 0) 35%, rgba(6, 22, 18, .34) 100%), rgba(6, 22, 18, .06); }
+.cx-carte { width: 100%; padding: var(--e-6) var(--e-5); border-radius: var(--r-carte);
+  background: rgba(10, 33, 27, .88); border: 1px solid rgba(221, 182, 94, .35); box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .cx-carte { -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
+}
+@media (min-width: 768px) { .cx-carte { padding: var(--e-7) var(--e-6); } }
+
+/* Carrousel : fondu lent et doux (1,6 s, une photo toutes les 7 s), sans commande ; il s'arrête dès qu'on utilise le formulaire. */
+.carrousel { position: absolute; inset: 0; }
+.carrousel__vue { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 1.6s ease-in-out; }
+.carrousel__vue.is-active { opacity: 1; }
+.carrousel__vue img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) { .carrousel__vue { transition: none; } }
+
+/* ---------- Sans photo : vert profond et arche dorée ---------- */
+.cx2 { background: radial-gradient(520px circle at 100% 0%, rgba(221, 182, 94, .26), rgba(221, 182, 94, 0) 70%), radial-gradient(480px circle at 0% 100%, rgba(221, 182, 94, .22), rgba(221, 182, 94, 0) 70%), var(--fond); }
+.cx2 .cx-carte { background: var(--surface); border: 1px solid var(--ligne); outline: 1.5px solid rgba(221, 182, 94, .55); outline-offset: 7px; box-shadow: none; border-radius: 28px 28px var(--r-carte) var(--r-carte); display: grid; justify-items: center; gap: var(--e-4); }
+.cx2 .cx-carte > .logo .logo__ovale { height: 60px; }
+@media (min-width: 768px) {
+  /* L'arche : le logo occupe le haut arrondi, le formulaire est centré dessous (plus de grand vide). */
+  .cx2 .cx-carte { border-radius: 220px 220px var(--r-carte) var(--r-carte); padding: 48px 48px 44px; }
+}
+
+/* ---------- Tout tient dans l'écran quand il est assez grand ---------- */
+@media (max-height: 820px) and (min-width: 768px) {
+  .cx-colonne { gap: var(--e-3); }
+  .cx-colonne > .logo .logo__ovale { height: 52px; }
+  .cx-carte { padding: var(--e-5) var(--e-6); }
+  .cx-form { gap: var(--e-3); }
+}
+@media (max-height: 700px) {
+  .cx-colonne > .logo .logo__ovale { height: 44px; }
+  .cx-form { gap: var(--e-3); }
+  .cx-form h1 { font-size: 26px; }
+}

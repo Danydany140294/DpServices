@@ -1,0 +1,37 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   6. PAGE : HISTORIQUE
+   ========================================================================== */
+
+.table-wrapper {
+    background: var(--card-alt);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.table-wrapper__empty { padding: 2rem; text-align: center; color: var(--text-dim); }
+
+.data-table {
+    width: 100%;
+    background: var(--card-alt);
+    border-radius: 8px;
+    border-collapse: collapse;
+}
+
+.data-table thead tr { background: var(--card-2); }
+.data-table th { padding: 1rem; text-align: left; color: var(--gold); }
+.data-table tbody tr { border-top: 1px solid var(--border-soft); }
+.data-table td { padding: 1rem; font-size: 16px; }
+
+.data-table__date { color: var(--text-muted); font-size: 0.875rem; white-space: nowrap; }
+.data-table__text { color: var(--text-muted); font-size: 0.875rem; }
+
+.badge-action {
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+}

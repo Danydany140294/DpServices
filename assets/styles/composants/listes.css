@@ -1,0 +1,168 @@
+/* Lot 2 (retouches du 24/12) : onglets, pagination, filtres et boutons de tableau des listes.
+   Les écrans des lots 3 à 8 gardent leurs classes ; elles prennent ici le style des maquettes validées.
+   Un seul bouton doré par écran : ici, rien n'est doré. */
+
+/* ---------- Onglets (À traiter, Aujourd'hui, À venir, Passées, Toutes) ---------- */
+.list-tabs { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: 0 0 var(--e-4); padding: 0; }
+.list-tabs__tab {
+  display: inline-flex; align-items: center; gap: var(--e-2); min-height: 44px; padding: 0 var(--e-4);
+  border-radius: var(--r-rond); border: 1.5px solid var(--ligne-champ); background: var(--surface);
+  color: var(--texte); font: 700 15px/1.2 var(--police-texte); text-decoration: none; white-space: nowrap;
+}
+.list-tabs__tab:hover { background: var(--vert-doux); }
+.list-tabs__tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.list-tabs__tab--active, .list-tabs__tab--active:hover { background: var(--vert); border-color: var(--vert); color: var(--sur-vert); }
+.list-tabs__label { color: inherit; }
+.list-tabs__count { min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-rond); display: inline-grid; place-items: center; font-size: 14px; font-weight: 800; background: var(--surface-2); color: var(--texte); }
+.list-tabs__tab--active .list-tabs__count { background: rgba(255, 255, 255, .22); color: inherit; }
+
+/* ---------- Pagination ---------- */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); margin-top: var(--e-5); }
+.pagination__page, .pagination__link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 var(--e-3);
+  border-radius: var(--r-btn); border: 1.5px solid var(--ligne-champ); background: var(--surface); color: var(--texte);
+  font: 700 15px/1 var(--police-texte); text-decoration: none;
+}
+.pagination__link { padding: 0 var(--e-4); }
+.pagination__page:hover, .pagination__link:hover { background: var(--vert-doux); color: var(--texte); border-color: var(--ligne-champ); }
+.pagination__page--active, .pagination__page--active:hover { background: var(--vert); border-color: var(--vert); color: var(--sur-vert); }
+.pagination__ellipse { min-width: 24px; text-align: center; color: var(--texte-2); }
+.pagination__total { margin-left: auto; font-size: 14px; color: var(--texte-2); }
+.pagination .i { width: 18px; height: 18px; }
+
+/* ---------- Filtres au-dessus d'une liste ---------- */
+.filters { padding: var(--e-4); border-radius: var(--r-carte); background: var(--surface); border: 1px solid var(--ligne); margin-bottom: var(--e-4); }
+.filters__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-3); width: 100%; max-width: none; }
+.filters__form select, .filters__form input[type="date"], .filters__form input[type="text"], .filters__form input[type="search"] {
+  width: auto; min-width: 200px; flex: 0 1 260px; min-height: var(--h-champ); padding: 0 var(--e-4);
+  border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ); background: var(--surface); color: var(--texte); font: 400 16px var(--police-texte);
+}
+.filters button, .filters__form button {
+  width: auto; min-height: var(--h-btn); padding: 0 var(--e-5); display: inline-flex; align-items: center; gap: var(--e-2);
+  border-radius: var(--r-btn); border: 1.5px solid var(--vert); background: var(--vert); color: var(--sur-vert); font: 700 16px var(--police-texte); cursor: pointer;
+}
+.filters__reset {
+  width: auto; min-height: var(--h-btn); padding: 0 var(--e-4); display: inline-flex; align-items: center;
+  border-radius: var(--r-btn); border: 1.5px solid var(--ligne-champ); background: transparent; color: var(--texte); font: 700 16px var(--police-texte); text-decoration: none;
+}
+.filters__reset:hover { background: var(--vert-doux); }
+/* Téléphone (dernière retouche du lot 2) : les filtres prennent toute la largeur, l'un sous l'autre. */
+.filters:has(> .filters__form) { display: block; }
+@media (max-width: 767px) {
+  .filters__form { flex-direction: column; align-items: stretch; margin: 0; }
+  .filters__form > * { width: 100%; max-width: none; margin: 0; }
+  .filters__form select, .filters__form input[type="date"], .filters__form input[type="text"], .filters__form input[type="search"], .filters__form input[type="month"], .filters__form input[type="week"] { flex: none; width: 100%; min-width: 0; }
+  .filters button, .filters__form button, .filters__reset { flex: none; width: 100%; justify-content: center; }
+}
+
+/* ---------- Boutons d'action dans un tableau (Modifier, Marquer terminée, Heures, Annuler…) ---------- */
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.row-actions .inline-form { display: contents; margin: 0; }
+.row-actions .action-btn--text, .row-actions .action-btn.action-btn--text {
+  width: auto; height: auto; min-height: 44px; padding: 0 var(--e-3); display: inline-flex; align-items: center; gap: 6px;
+  border-radius: var(--r-btn); border: 1.5px solid var(--ligne-champ); background: var(--surface); color: var(--texte);
+  font: 700 15px/1.15 var(--police-texte); white-space: nowrap; text-decoration: none; cursor: pointer; filter: none; transform: none;
+}
+.row-actions .action-btn--text:hover { background: var(--vert-doux); filter: none; transform: none; }
+.row-actions .action-btn--text.action-btn--enable { background: var(--vert); border-color: var(--vert); color: var(--sur-vert); }
+.row-actions .action-btn--text.action-btn--enable:hover { background: color-mix(in srgb, var(--vert) 88%, #000); }
+.row-actions .action-btn--text.action-btn--delete { background: transparent; border-color: var(--danger); color: var(--danger); }
+.row-actions .action-btn--text.action-btn--delete:hover { background: var(--danger-doux); }
+.row-actions .action-btn--text .i, .row-actions .action-btn--text i { width: 18px; height: 18px; font-size: 16px; flex: none; }
+.row-actions .action-btn--text:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* La colonne Actions garde la place de ses boutons, sur deux lignes au besoin, sans chevauchement. */
+.data-table td[data-label="Actions"] { min-width: 180px; }
+@media (min-width: 769px) and (max-width: 1439px) {
+  .data-table .row-actions { flex-direction: column; align-items: stretch; }
+  .data-table .row-actions > *, .data-table .row-actions form, .data-table .row-actions form > * { width: 100%; justify-content: flex-start; }
+  .data-table td, .data-table th { padding-inline: 8px; }
+}
+@media (min-width: 769px) { .data-table td[data-label="Actions"] .row-actions { max-width: 360px; } }
+
+/* ---------- Tableau de bord admin (lot 2, retouches) ---------- */
+/* Aperçu de la semaine : heures sur une ligne, missions du soir entières, fond clair et net. */
+.dash-cal-grid { --bas-cal: 52px; height: 320px; background: var(--surface-2); border: 1px solid var(--ligne); }
+.dash-cal-days { grid-template-columns: 64px repeat(7, minmax(0, 1fr)); }
+.dash-hour-line .h { width: 64px; flex: none; padding-left: 10px; white-space: nowrap; font-size: 14px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.dash-hour-line .l { border-top: 1px dashed var(--ligne); }
+.dash-cal-cols { inset: 0 0 var(--bas-cal) 0; padding-left: 64px; }
+.dash-cal-col + .dash-cal-col { border-left: 1px solid color-mix(in srgb, var(--ligne) 60%, transparent); }
+.dash-event { box-shadow: 0 2px 6px rgba(15, 34, 31, .14); }
+.dash-event .p { opacity: 1; }
+
+/* Statuts des demandes : couleur + icône + mot du lot 2 */
+.statuts-demandes { list-style: none; margin: var(--e-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-3); }
+.statuts-demandes__carte { display: grid; justify-items: start; gap: 2px; padding: var(--e-3) var(--e-4); border-radius: var(--r-carte); background: var(--s-f); color: var(--s-t); }
+.statuts-demandes__carte .i { width: 22px; height: 22px; }
+.statuts-demandes__carte strong { font: 800 26px/1.1 var(--police-titre); font-variant-numeric: tabular-nums; }
+.statuts-demandes__carte span { font: 700 15px/1.25 var(--police-texte); }
+@media (max-width: 600px) { .statuts-demandes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Une seule colonne sur téléphone */
+@media (max-width: 767px) {
+  .dash-row, .dash-row--3, .dash-row--3-2, .dash-row--legacy { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ---------- Grands écrans : le contenu occupe la largeur, sans lignes de texte interminables ---------- */
+@media (min-width: 1600px) {
+  .dash-row--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-row--legacy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 2200px) {
+  .dash-row--3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Formulaires : un peu plus larges ; Paramètres sur deux colonnes en grand écran (réglages | photos du site). */
+.form-card { max-width: 880px; }
+@media (min-width: 1440px) {
+  .contenu:has(> .photos-site) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+  .contenu:has(> .photos-site) > * { margin-top: 0; max-width: none; }
+  .contenu:has(> .photos-site) > .photos-site { position: sticky; top: var(--e-6); }
+  .contenu:has(> .photos-site) > :not(.form-card) { grid-column: 1 / -1; }
+}
+
+/* Tableau de bord : un seul bouton doré par écran, « Valider » devient vert ; pastilles lisibles. */
+.dash-btn-validate { min-height: 44px; padding: 0 var(--e-4); display: inline-flex; align-items: center; background: var(--vert); color: var(--sur-vert); border: 1.5px solid var(--vert); border-radius: var(--r-btn); font: 700 15px var(--police-texte); text-decoration: none; filter: none; }
+.dash-btn-validate:hover { background: color-mix(in srgb, var(--vert) 88%, #000); filter: none; }
+.dash-pill.gold { background: var(--st-confirmee-f); color: var(--st-confirmee-t); font-weight: 700; }
+.dash-pill.muted { background: var(--surface-2); color: var(--texte-2); }
+.dash-list-item { background: var(--surface-2); border-color: var(--ligne); }
+
+@media (min-width: 1600px) { .row-actions { flex-wrap: nowrap; } }
+.heure-zone { display: block; font-size: 14px; color: var(--texte-2); }
+.heure-zone:empty { display: none; }
+.owner-cancel-deadline { font-size: 15px; color: var(--texte-2); margin: var(--e-2) 0 0; }
+
+/* Grands écrans : un formulaire seul reste à sa largeur de lecture, centré (pas de carte géante, pas de vide d’un seul côté). */
+@media (min-width: 1600px) { .contenu > .form-card { margin-inline: auto; } }
+
+/* Cibles tactiles : petits boutons des tableaux et lignes à 44 px au minimum. */
+.table-action-btn, .notif-read-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding-inline: 14px; border-radius: var(--r-btn); font-size: 15px; }
+.table-action-btn--danger { background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger); }
+.table-action-btn--danger:hover { background: var(--danger-doux); }
+
+/* Grands écrans : listes de missions sur deux colonnes plutôt que des lignes de 1 500 px. */
+@media (min-width: 1600px) { .mission-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); } .mission-list > .mission-row { margin: 0; } }
+@media (min-width: 2300px) { .mission-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.action-btn { min-width: 44px; min-height: 44px; }
+.action-btn--text, .row-actions .btn { flex-shrink: 0; }
+.btn--petit { white-space: nowrap; }
+input[type=month], input[type=week] { min-height: var(--h-champ); padding: 0 var(--e-3); font: 16px var(--police-texte); color: var(--texte); background: var(--surface); border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ); }
+.form-card__actions { flex-wrap: wrap; } .form-card__actions .btn { white-space: nowrap; }
+
+/* Tableau de bord, téléphone (dernière retouche du lot 2) : la grille de la semaine devient une liste par jour. */
+.dash-cal-liste { display: none; list-style: none; margin: 0; padding: 0; gap: var(--e-3); }
+.dash-cal-liste__jour { padding: var(--e-3) 0; border-top: 1px solid var(--ligne); }
+.dash-cal-liste__jour:first-child { border-top: 0; padding-top: 0; }
+.dash-cal-liste__jour h4 { margin: 0 0 var(--e-2); font: 700 17px var(--police-texte); color: var(--texte); display: flex; align-items: center; gap: var(--e-2); }
+.dash-cal-liste__auj { font: 700 14px var(--police-texte); padding: 2px 10px; border-radius: 999px; background: var(--vert); color: var(--sur-vert); }
+.dash-cal-liste__vide { margin: 0; font-size: 16px; color: var(--texte-2); }
+.dash-cal-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.dash-cal-liste ul li { display: grid; grid-template-columns: 52px 12px minmax(0, 1fr); align-items: start; gap: var(--e-2); font-size: 16px; color: var(--texte); }
+.dash-cal-liste__heure { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dash-cal-liste__pastille { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 2.5px var(--ligne-champ); }
+.dash-cal-liste__texte span { display: block; color: var(--texte-2); }
+@media (max-width: 767px) {
+  .dash-cal-days, .dash-cal-grid, .dash-cal-debord { display: none !important; }
+  .dash-cal-liste { display: grid; }
+}

@@ -1,0 +1,510 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   29. RESPONSIVE MOBILE (<768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+
+    .app-layout { flex-direction: column; }
+    .sidebar { display: none; }
+    .desktop-only { display: none !important; }
+    .main { padding-top: 0; padding-bottom: 70px; }
+
+    .requests-actions {
+    flex-direction:row;
+}
+    .requests-actions .btn { width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px; }
+
+    .acq-hero { padding: 2rem 1.25rem; }
+    .acq-hero__title { font-size: 1.2rem; }
+    .acq-grid { grid-template-columns: 1fr; }
+
+    .content { padding: 1rem; }
+
+    #calendar .fc-mission-event {
+    margin-left: 2px !important;
+    margin-right: 2px !important;
+}
+#calendar { padding: 0.6rem; max-width: 100%; }
+
+    /* -- Cases du calendrier : hauteur libre au lieu d'une hauteur figée,
+       pour laisser le texte des events respirer -- */
+
+    /* -- Events : texte lisible, centré, plus de coupure brutale -- */
+    #calendar .fc-mission-event {
+        margin-left: 2px !important;
+        margin-right: 2px !important;
+    }
+
+    .form-card { max-width: 100%; }
+    .form-grid-2 { grid-template-columns: 1fr !important; }
+
+    .users-table thead { display: none; }
+    .users-table,
+.users-table tbody,
+.users-table tr,
+.users-table td { display: block; width: 100%; }
+    .users-table tbody tr { background: var(--card-2); border-radius: 12px; padding: 2px 10px; margin: 0 48px 25px 48px; width: calc(100% - 96px); border: 1px solid var(--border-soft); }
+    .users-table td { padding: 4px 0; border: none; font-size: 14px; text-align: center; }
+    .users-table td::before { content: attr(data-label); display: block; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 2px; text-align: center; }
+    .users-table td[data-label="Nom"]::before { display: none; }
+    .users-table td[data-label="Actions"] { padding-top: 8px; }
+    .row-actions { justify-content: center; }
+    .user-cell { justify-content: center; }
+
+    .mobile-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border-soft);
+        position: sticky;
+        top: 0;
+        z-index: 300;
+        box-shadow: var(--shadow-soft);
+    }
+
+    .mobile-topbar-logo img { height: 36px; width: auto; border-radius: 6px; object-fit: contain; }
+    .mobile-topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+    .mobile-topbar-btn {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        background: var(--card-2);
+        border: 1px solid var(--border-soft);
+        border-radius: 50%;
+        color: var(--text);
+        font-size: 15px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .mobile-topbar-avatar {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--gold), #B8862E);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .topbar { flex-wrap: wrap; padding: 12px 16px; gap: 10px; }
+    .topbar-search { order: 3; flex-basis: 100%; max-width: 100%; margin: 0; }
+    .topbar-actions { gap: 8px; }
+    .topbar-user-info,
+.topbar-cta,
+#notif-dropdown-desktop { display: none !important; }
+
+    .topbar-notif-dropdown,
+.mobile-topbar .topbar-notif-dropdown { position: fixed; top: 64px; left: 8px; right: 8px; width: auto; z-index: 400; }
+
+    .legend-panel { position: fixed; top: 64px; left: 8px; right: 8px; width: auto; }
+    .pagination__total { margin-left: 0; width: 100%; text-align: center; }
+
+    .mobile-bottom-nav {
+        display: flex;
+        align-items: stretch;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 64px;
+        background: var(--card);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, .2);
+        z-index: 300;
+    }
+
+    .mobile-bottom-nav a,
+.mobile-bottom-nav button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 4px;
+        background: none;
+        border: none;
+        color: var(--text-dim);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        transition: color .2s;
+        position: relative;
+    }
+
+    .mobile-bottom-nav a i,
+.mobile-bottom-nav button i { font-size: 18px; margin-bottom: 1px; }
+
+    .mobile-bottom-nav a.active,
+.mobile-bottom-nav a.active i { color: var(--gold); }
+
+    .mobile-bottom-nav a.active::after {
+        content: "";
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--or);
+    }
+
+    .data-table,
+.devis-table,
+.table-wrapper,
+.devis-table-wrapper { display: block; overflow-x: auto; white-space: nowrap; }
+
+    .info-grid,
+.lead-detail__grid,
+.cards,
+.card-grid { grid-template-columns: 1fr !important; }
+
+    .dash-kpis,
+.grid-auto,
+.dash-row--3 { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+    .dash-row--legacy { grid-template-columns: 1fr !important; gap: 10px !important; }
+
+    .dash-kpi { padding: 14px 12px; }
+    .dash-kpi-icon { height: 34px; width: 34px; margin-bottom: 10px; font-size: 15px; }
+    .dash-kpi-value { font-size: 22px; }
+    .dash-kpi-label { font-size: 14px; }
+
+    .status-pill { padding: 0.6rem; }
+    .status-pill__value { font-size: 1.3rem; }
+    .status-pill__label { font-size: 14px; }
+
+    .status-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+    .status-grid .status-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.75rem 0.4rem; min-height: 78px; text-align: center; }
+    .status-grid .status-pill__value { font-size: 1.15rem; line-height: 1.2; }
+    .status-grid .status-pill__label { font-size: 14px; line-height: 1.3; margin-top: 4px; }
+
+    .dash-row--3 .dash-ri-time,
+.dash-row--3 .dash-pill,
+.dash-row--3 .dash-unread { display: none; }
+
+    .dash-row--3 .dash-ri-name,
+.dash-row--3 .dash-ri-sub { white-space: normal; }
+
+    .dash-row--3 .dash-li-time,
+.dash-row--3 .dash-btn-validate { display: none; }
+
+    .dash-tl-title { font-size: 14px; }
+    .dash-tl-desc,
+.dash-tl-time { font-size: 14px; }
+
+    .lead-detail__timeline { grid-column: auto; }
+
+    .filters,
+.filters__form { flex-direction: column; align-items: stretch; }
+    .filters select,
+.filters button,
+.filters__reset { width: 100%; }
+
+    .mission-modal { max-width: calc(100% - 32px); max-height: 85vh; padding: 18px; overflow-y: auto; }
+
+    .dash-cal-days { grid-template-columns: 36px repeat(7, minmax(28px, 1fr)); font-size: 14px; }
+
+    .dash-cal-grid { height: 200px; }
+
+     /* -- En-têtes des jours (LUN, MAR...) -- */
+    .dash-cal-days {
+        overflow-x: visible;
+    }
+
+    /* -- La colonne du jour devient un conteneur flex vertical :
+       les events se placent les uns en dessous des autres,
+       dans l'ordre, au lieu d'être positionnés en absolu. -- */
+    .dash-cal-col {
+        position: static;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        height: auto;
+        padding: 2px;
+    }
+
+.dash-event,
+.dash-event--stacked {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    padding: 5px 6px;
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+    .dash-event .t,
+.dash-event--stacked .t {
+        font-weight: 600;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        word-break: normal;
+    }
+
+    .dash-event .p,
+.dash-event--stacked .p {
+        display: none; /* le "lieu" disparaît sur mobile, trop de bruit visuel */
+    }
+
+    /* -- Lignes d'heures : passent en arrière-plan, ne gênent plus les events -- */
+    .dash-hour-line {
+        z-index: 0;
+    }
+
+    .dash-hour-line .h {
+        font-size: 14px;
+    }
+
+    .dash-cal-cols {
+        position: relative;
+        z-index: 1;
+    }
+
+     .dash-row--3-2 .card {
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .dash-cal-cols {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    .dash-cal-col {
+        box-sizing: border-box;
+        min-width: 0; /* évite que le flex force une largeur trop grande */
+    }
+
+    .card > h2 + *,
+.card > h3 + *,
+.card-header + *,
+.card-header--spaced + *,
+.card-title + *,
+.card-title--spaced + *,
+.section-title + *,
+[class*="card__head"] + *,
+[class*="-header"] + ul,
+[class*="-header"] + table,
+[class*="-header"] + div {
+    margin-top: 24px;
+}
+
+.dash-list,
+.data-table,
+.devis-table,
+.devis-table-wrapper,
+.kanban-cards,
+.checkbox-list,
+.timeline,
+.action-list,
+.recipient-list {
+    margin-top: 42px;
+}
+} /* fin du bloc « téléphone » (section 29 de l’ancien app.css) : sa fermeture avait été perdue au découpage du lot 2 */
+
+/* Notifications : formulaire POST qui garde l'apparence d'un lien (correction CSRF). */
+.notif-read-form { display: contents; }
+:where(.notif-read-btn) { background: none; border: 0; font: inherit; color: inherit; text-align: left; width: 100%; cursor: pointer; }
+
+/* Bouton d'action avec libellé visible (liste des demandes). */
+.action-btn--text { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; white-space: nowrap; font-weight: 600; }
+
+/* Tableau de bord admin : bloc « À traiter ». */
+.dash-todo { margin-bottom: 16px; border-left: 4px solid var(--gold, #c9a227); }
+.dash-todo p { margin: 6px 0; }
+
+/* Calendrier, vue mois : bloc de mission sur toute la largeur du jour, titre sur plusieurs lignes
+   (les marges de 35 px rendaient le bloc trop étroit et coupaient le titre). */
+.row-actions { flex-wrap: wrap; }
+@media (max-width: 768px) { .row-actions .action-btn--text { white-space: normal; height: auto; min-height: 34px; padding: 6px 10px; } }
+
+/* Déconnexion en formulaire POST (B19) : le bouton garde l'apparence de l'ancien lien. */
+.logout-form { display: inline-flex; margin: 0; }
+.logout-form button { border: none; cursor: pointer; font: inherit; }
+.logout-form button.btn--block { width: 100%; }
+.logout-form:has(.btn--block) { display: flex; width: 100%; }
+
+/* Session 2 : règles écrites d’abord dans assets/styles/app.scss, qui n’est pas
+   chargé par les pages (base.html.twig sert css/app.css). Recopiées ici. */
+/* E29 : détail du score, replié par défaut */
+.score-detail { margin-top: 0.5rem; font-size: 14px; text-align: left; min-width: 17rem; }
+.score-detail summary { cursor: pointer; text-align: right; color: var(--text-muted); }
+.score-detail__table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; }
+.score-detail__table td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border-soft); }
+.score-detail__stale { margin-top: 0.4rem; font-size: 14px; color: var(--text-muted); max-width: 17rem; }
+
+/* Partie 2 e : heures réelles. */
+.mission-row__start-btn { background: linear-gradient(135deg, #60A5FA, #2563EB); }
+.mission-real-times { display: inline-block; font-size: 14px; color: var(--text-muted); }
+
+/* Partie 2 c : consignes et codes d'accès. */
+.property-access { margin-top: 0.4rem; font-size: 14px; }
+.property-access summary { cursor: pointer; color: var(--gold, #d4af37); }
+.property-access__text,
+.property-access__codes { margin: 0.35rem 0 0; white-space: normal; }
+.property-access__codes { font-family: monospace; font-size: 0.95rem; }
+.property-access__error { margin: 0.35rem 0 0; color: #fca5a5; }
+
+/* Partie 2 f : signalement de problèmes. */
+.mission-row__incident-link { display: inline-block; margin-top: 0.35rem; font-size: 14px; color: var(--text); }
+.incident-status-form { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.incident-status-form input[type="text"] { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.incident-status-form select { max-width: 100%; }
+.incident-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+@media (max-width: 768px) { .incident-status-form { flex-direction: column; align-items: stretch; } .incident-status-form input[type="text"] { flex: none; } }
+
+/* Partie 2 g : valeurs avant / après dans l'historique. */
+.log-changes { margin: 0.25rem 0 0; padding-left: 0; list-style: none; font-size: 14px; }
+.log-changes__old { color: var(--text-muted); text-decoration: line-through; }
+.log-changes__new { font-weight: 600; }
+/* Historique et problèmes en cartes sur téléphone : le texte long revient à la ligne. */
+@media (max-width: 768px) { .users-table td[data-label="Détail"],
+.users-table td[data-label="Problème"],
+.users-table td[data-label="Mission"],
+.users-table td[data-label="Objet"] { white-space: normal; overflow-wrap: anywhere; } }
+
+/* Session 3, point 1 : adresse et lien Itinéraire sur chaque mission de l'agent. */
+.mission-row__address { margin-top: 0.3rem; font-size: 14px; color: var(--text-dim); overflow-wrap: anywhere; }
+.mission-row__address i { color: var(--gold, #d4af37); }
+.mission-row__address--missing { color: var(--text); }
+.mission-row__itinerary { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: 0.4rem; font-weight: 600; color: var(--text); white-space: nowrap; }
+
+/* Session 3, point 2 : « Commencer » et « Terminer » côte à côte, retour à la ligne si la place manque. */
+.mission-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.mission-row__actions .inline-form { margin: 0; }
+@media (max-width: 768px) {
+    .mission-row { flex-wrap: wrap; }
+    .mission-row__side { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .mission-row__actions { flex: 1 1 auto; }
+}
+
+/* Session 3, point 3 : consignes (non chiffrées) et codes d'accès (chiffrés) séparés. */
+.form-section { border: 1px solid var(--border, rgba(255,255,255,0.15)); border-radius: 12px; padding: 0.9rem 1rem 0.4rem; margin: 0 0 1rem; min-width: 0; }
+.form-section legend { padding: 0 0.4rem; font-weight: 700; color: var(--text); }
+.form-section--codes { border-color: var(--gold, #d4af37); background: var(--surface-2); }
+.form-section__warning { margin: 0 0 0.6rem; font-size: 14px; color: #fde68a; }
+.form-section__alert { margin: -0.2rem 0 0.8rem; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: 14px; background: #fef3c7; color: #78350f; }
+.property-access__title { margin: 0.5rem 0 0; font-weight: 700; font-size: 14px; color: var(--text); }
+
+/* Session 3 : textes d'aide des champs (le thème ne les affichait pas). */
+.help-text { margin-top: 0.3rem; font-size: 14px; color: var(--text-dim); }
+
+/* Session 3, point 9 : message remplaçant « Annuler » à moins de 24 h. */
+.owner-cancel-late { margin: 8px 0 0; font-size: 14px; color: var(--text); }
+.owner-cancel-late a { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+
+/* Session 3, point 12 : onglets des listes de demandes et ligne mise en évidence. */
+.list-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 1rem; }
+.list-tabs__tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; background: var(--card-alt, rgba(255,255,255,0.05)); }
+.list-tabs__tab:hover { border-color: var(--gold, #d4af37); }
+.list-tabs__tab--active { background: var(--or); border-color: var(--or); color: var(--or-encre); }
+.list-tabs__count { min-width: 1.6em; padding: 0 6px; border-radius: 999px; text-align: center; font-size: 14px; background: var(--surface-2); color: inherit; }
+.list-tabs__tab--active .list-tabs__count { background: var(--surface-2); color: #1f2937; }
+.is-highlighted,
+tr.is-highlighted > td { outline: 2px solid var(--gold, #d4af37); outline-offset: -2px; background: rgba(212, 175, 55, 0.14) !important; }
+
+/* Fenêtre de confirmation : voir composants/messages.css (lot 2). */
+
+/* Session 3, point 27 : fiche mission de l'agent, lien « Voir la fiche ». */
+.mission-sheet { padding: 1.25rem; border-left: 4px solid var(--mission-color, var(--gold)); }
+.mission-sheet__title { margin: 0 0 0.4rem; font-size: 1.3rem; color: var(--text); }
+.mission-sheet__when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 0.4rem; color: var(--text-muted); }
+.mission-sheet__service { margin: 0 0 0.4rem; color: var(--text-dim); }
+.mission-sheet__comment { margin: 0 0 0.8rem; overflow-wrap: anywhere; }
+.next-mission-card__link { display: inline-flex; align-items: center; gap: 6px; margin: 0.6rem 0; font-weight: 600; color: var(--text); }
+
+/* Session 3, point 20 : résultats de la recherche admin. */
+.search-results { list-style: none; margin: 0; padding: 0.5rem 1.5rem 1rem; }
+.search-results li { padding: 0.5rem 0; border-top: 1px solid var(--border-soft); overflow-wrap: anywhere; }
+.search-results li:first-child { border-top: none; }
+.search-results a { color: var(--text); font-weight: 600; }
+
+/* Session 3, point 21 : messages du tableau de bord. */
+.dash-ri-name--wrap { white-space: normal; overflow-wrap: anywhere; }
+.dash-ri-link { color: var(--text); text-decoration: none; }
+.dash-ri-link:hover { text-decoration: underline; }
+
+/* Session 3, point 22 : photo d un problème dans la page. */
+.photo-viewer { max-width: min(94vw, 760px); }
+.photo-viewer__img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 10px; object-fit: contain; background: var(--surface-2); }
+
+/* Session 3, point 28 : petit écran d'ordinateur (769 à 1279 px), la colonne Actions n'est plus coupée.
+   Cellules plus serrées, actions empilées ; en dernier recours la carte défile horizontalement. */
+@media (min-width: 769px) and (max-width: 1279px) {
+    .users-table th,
+.users-table td { padding: 0.6rem 0.5rem; font-size: 14px; }
+    .users-table .row-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+    .users-table .row-actions .inline-form,
+.users-table .row-actions form { display: block; }
+    .users-table .row-actions .action-btn--text { width: 100%; justify-content: flex-start; }
+}
+@media (min-width: 769px) {
+    .users-card { overflow-x: auto; }
+}
+
+/* Session 3, point 28 : calendrier sur téléphone, boutons plus grands (cible tactile de 44 px). */
+
+/* Session 3, point 29 : filtres de l historique. */
+.log-filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 0 1.25rem 1rem; }
+.log-filters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 180px; color: var(--text); font-weight: 600; font-size: 14px; }
+.log-filters__buttons { display: flex; gap: 8px; }
+
+/* Session 3, point 35 : colonne Kanban vide. */
+.kanban-empty { color: var(--text-dim); font-size: 14px; text-align: center; padding: 12px 8px; margin: 0; }
+
+/* Session 4, point A1 : rapports mensuels. */
+.report-card { padding: 1.25rem; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
+.report { background: #fff; color: #1e293b; border-radius: 10px; padding: 1.25rem; overflow-x: auto; }
+.report h2,
+.report h3 { color: #14474A; }
+.report h3 { margin: 1rem 0 0.5rem; font-size: 1.05rem; }
+.report__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-bottom: 2px solid #14474A; padding-bottom: 0.75rem; }
+.report__company { font-weight: 700; color: #14474A; }
+.report__title { text-align: right; }
+.report__table,
+.report__totals { width: 100%; border-collapse: collapse; font-size: 14px; }
+.report__table th,
+.report__table td,
+.report__totals th,
+.report__totals td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; color: #1e293b; }
+.report__table th,
+.report__totals th { background: #e2e8f0; }
+.report__totals { max-width: 360px; }
+.report__note { color: #475569; font-size: 14px; }
+.report__empty { font-weight: 700; }
+.report-intro { padding: 0 1.25rem; }
+.report-months { list-style: none; margin: 0; padding: 0 1.25rem 1rem; }
+.report-months__item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.report-months__label { font-weight: 600; color: var(--text); min-width: 150px; }
+.report-months__count { color: var(--text-dim); flex: 1; }
+.owner-reports-link { margin: 0 0 1rem; }
+@media (max-width: 768px) { .report__title { text-align: left; } .report { padding: 0.75rem; } }
+
+/* Session 4, point A2 : relances des devis. */
+.quote-reminders__title { font-size: 1.05rem; color: var(--text); margin: 0 0 0.5rem; }
+.quote-reminders__list { margin: 0 0 0.75rem; padding-left: 1.2rem; color: var(--text); line-height: 1.7; }
+.quote-reminders__stopped { color: var(--text-dim); margin: 0; }

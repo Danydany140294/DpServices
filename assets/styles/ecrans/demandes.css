@@ -1,0 +1,106 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   10. PAGE : DEMANDES
+   ========================================================================== */
+
+.property-dot--square { border-radius: 2px; width: 12px; height: 12px; }
+
+.status-badge { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; font-size: 1.1rem; font-weight: bold; }
+
+.status-badge--lg { }
+.status-badge--sm { padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 14px; font-weight: normal; }
+
+.status-badge--pending { background: #fef3c7; color: #92400e; }
+.status-badge--validated { background: #d1fae5; color: #065f46; }
+.status-badge--completed { background: #dbeafe; color: #1e40af; }
+.status-badge--cancelled { background: #fee2e2; color: #991b1b; }
+.status-badge--danger { background: #fee2e2; color: #991b1b; }
+.status-badge--warning { background: #ffedd5; color: #9a3412; }
+.status-badge--caution { background: #fef3c7; color: #92400e; }
+.status-badge--neutral { background: #f1f5f9; color: #475569; }
+.status-badge--info { background: #dbeafe; color: #1e40af; }
+.status-badge--purple { background: #f3e8ff; color: #6b21a8; }
+.status-badge--success { background: #d1fae5; color: #065f46; }
+
+.table-action-link {
+    background:var(--vert);
+    color:#fff;
+    border-radius:8px;
+    padding:5px 5px 5px 5px;
+    font-size:0.875rem;
+    font-weight:600;
+}
+
+.table-action-link:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+.table-action-btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+
+    padding:6px 12px;
+
+    border:none;
+    border-radius:999px;
+
+    cursor:pointer;
+
+    font-size:0.875rem;
+    font-weight:600;
+
+    min-width:auto;
+    margin:0;
+}
+
+.table-action-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.table-action-btn--danger {
+    background:#DC2626;
+    color:#fff;
+    border-radius:8px;
+    padding:5px 5px 5px 5px;
+    font-size:0.875rem;
+    font-weight:600;
+}
+
+.inline-form { display: inline; }
+.table-empty-cell { padding: 1rem; text-align: center; color: var(--text-dim); }
+
+.u-mb-1 { margin-bottom: 1rem; }
+.u-mt-1 { margin-top: 1rem; }
+
+.requests-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.pending-value { color: var(--gold-strong); }
+
+.request-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 1.25rem 1.5rem;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.request-summary__row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--text); }
+.request-summary__row i { color: var(--gold); width: 16px; text-align: center; }
+
+/* ==========================================================================
+   11. PAGE : NOUVELLE DEMANDE
+   ========================================================================== */
+
+.btn-submit {
+    margin-top: 1rem;
+    padding: 0.75rem 2rem;
+    background: var(--or);
+    color: var(--or-encre);
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-cancel-link { margin-left: 1rem; color: var(--text-muted); }
+
+/* ==========================================================================
+   12. PAGE : VALIDER DEMANDE
+   ========================================================================== */

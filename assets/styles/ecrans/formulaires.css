@@ -1,0 +1,53 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   25. FORMULAIRES NATIFS SYMFONY
+   ========================================================================== */
+
+form label { display: block; margin-bottom: 0.4rem; color: var(--text); font-weight: 500; font-size: 0.875rem; }
+
+form input[type="text"],
+form input[type="email"],
+form input[type="password"],
+form input[type="tel"],
+form input[type="number"],
+form input[type="date"],
+form input[type="time"],
+form input[type="color"],
+form select,
+form textarea {
+    width: 100%;
+    min-height: var(--h-champ);
+    padding: 0.625rem var(--e-4);
+    border: 1.5px solid var(--ligne-champ);
+    border-radius: var(--r-champ);
+    font: 400 16px var(--police-texte);
+    color: var(--texte);
+    background: var(--surface);
+    transition: border-color 0.2s;
+}
+form textarea { min-height: 120px; }
+
+/* Lot 2 : même champ partout (plus de beige carré en 14 px) ; le contour de focus reste visible. */
+form input:focus-visible,
+form select:focus-visible,
+form textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; border-color: var(--ligne-champ); }
+
+#property_color { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+#property_color > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+#property_color input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    background-color: var(--swatch-color, #888);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+#property_color input[type="radio"]:hover { transform: scale(1.08); }
+#property_color input[type="radio"]:checked { border-color: var(--card-alt); box-shadow: 0 0 0 2px var(--gold); }
+#property_color label { font-size: 14px; color: var(--text-dim); text-align: center; }

@@ -1,0 +1,39 @@
+/* =====================================================================
+   DP Services — feuille de style unique, construite par Webpack Encore
+   (npm run build) vers public/build/. Ordre : socle, anciens écrans,
+   puis composants du lot 2 (ils gagnent en cas de conflit).
+   ===================================================================== */
+@import "./socle/polices.css";
+@import "./socle/jetons.css";
+
+/* Écrans des lots 3 à 8, pas encore refaits */
+@import "./ecrans/jetons-anciens.css";
+@import "./ecrans/composants-anciens.css";
+@import "./ecrans/formulaires.css";
+@import "./ecrans/tableau-admin.css";
+@import "./ecrans/demandes.css";
+@import "./ecrans/prestations.css";
+@import "./ecrans/logements-utilisateurs.css";
+@import "./ecrans/calendrier.css";
+@import "./ecrans/agent.css";
+@import "./ecrans/historique.css";
+@import "./ecrans/acquisition.css";
+@import "./ecrans/tableau-acquisition.css";
+@import "./ecrans/ajustements-ecrans.css";
+@import "./ecrans/restaurees.css";
+@import "./ecrans/lisibilite.css";
+
+/* Système de design du lot 2 */
+@import "./socle/base.css";
+@import "./composants/icones.css";
+@import "./composants/icones-anciennes.css";
+@import "./composants/boutons.css";
+@import "./composants/champs.css";
+@import "./composants/statuts.css";
+@import "./composants/blocs.css";
+@import "./composants/messages.css";
+@import "./composants/etats.css";
+@import "./composants/listes.css";
+@import "./mise-en-page/navigation.css";
+@import "./pages/connexion.css";
+@import "./pages/erreurs.css";

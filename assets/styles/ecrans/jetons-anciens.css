@@ -1,0 +1,24 @@
+/* Les écrans des lots 3 à 8 utilisent encore les anciennes variables (--bg, --card, --text…).
+   Elles pointent maintenant vers les jetons de l'espace : ces écrans prennent les couleurs du lot 2
+   sans être refaits. À supprimer quand le dernier écran aura été refait. */
+body {
+  --bg: var(--fond);
+  --bg-2: var(--fond-2);
+  --sidebar: var(--menu-f);
+  --card: var(--surface);
+  --card-2: var(--surface-2);
+  --card-alt: var(--surface-2);
+  --border: var(--ligne);
+  --border-soft: var(--ligne);
+  --text: var(--texte);
+  --text-muted: var(--texte-2);
+  --text-dim: var(--texte-2);
+  --gold: var(--or-texte);
+  --gold-soft: color-mix(in srgb, var(--or) 18%, transparent);
+  --gold-strong: var(--or-texte);
+  --teal-accent: var(--vert-texte);
+  --shadow-soft: var(--ombre-1);
+  --shadow-gold: 0 6px 18px -8px rgba(160, 120, 30, .5);
+  --radius: 16px;
+  --radius-lg: 20px;
+}

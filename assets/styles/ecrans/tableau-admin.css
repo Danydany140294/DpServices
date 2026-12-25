@@ -1,0 +1,235 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   7. PAGE : ADMIN DASHBOARD (version simple)
+   ========================================================================== */
+
+.section-title {
+    margin-bottom: 1.5rem;
+    color: var(--text);
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.status-pill { text-align: center; padding: 1rem; border-radius: 8px; }
+
+.status-pill--pending { background: #fef3c7; }
+.status-pill--validated { background: #d1fae5; }
+.status-pill--completed { background: #dbeafe; }
+.status-pill--cancelled { background: #fee2e2; }
+
+.status-pill__value { font-size: 1.75rem; font-weight: bold; }
+
+.status-pill--pending   .status-pill__value { color: #92400e; }
+.status-pill--validated .status-pill__value { color: #065f46; }
+.status-pill--completed .status-pill__value { color: #1e40af; }
+.status-pill--cancelled .status-pill__value { color: #991b1b; }
+
+.status-pill__label { font-size: 0.875rem; margin-top: 0.25rem; }
+
+.status-pill--pending   .status-pill__label { color: #92400e; }
+.status-pill--validated .status-pill__label { color: #065f46; }
+.status-pill--completed .status-pill__label { color: #1e40af; }
+.status-pill--cancelled .status-pill__label { color: #991b1b; }
+
+.quick-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+.btn-quick { padding: 0.75rem 1.5rem; color: white; border-radius: 6px; text-decoration: none; }
+
+.btn-quick--blue { background: #1d4ed8; }
+.btn-quick--green { background: #047857; }
+.btn-quick--orange { background: #b45309; }
+.btn-quick--purple { background: #6d28d9; }
+.btn-quick--cyan { background: #0369a1; }
+.btn-quick--emerald { background: #047857; }
+
+/* Grille "Statuts des demandes" : 4 colonnes cote à cote sur desktop */
+.grid-auto:has(.status-pill) {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 0.6rem;
+}
+
+.grid-auto:has(.status-pill) .status-pill { padding: 0.6rem 0.4rem; text-align: center; }
+.grid-auto:has(.status-pill) .status-pill__value { font-size: 1.1rem; }
+.grid-auto:has(.status-pill) .status-pill__label { font-size: 14px; margin-top: 0.15rem; }
+
+/*    27. PAGE : DASHBOARD ADMIN ENRICHI
+   ========================================================================== */
+
+.dash-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 0.8rem; }
+
+.dash-kpi {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 10px 16px;
+    box-shadow: var(--shadow-soft);
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.dash-kpi:hover { border-color: rgba(232, 184, 74, 0.45); transform: translateY(-2px); }
+
+.dash-kpi-icon { height: 30px; width: 30px; border-radius: 9px; display: grid; place-items: center; margin-bottom: 6px; font-size: 14px; }
+.dash-kpi-icon--gold { background: var(--gold-soft); color: var(--gold); }
+.dash-kpi-icon--teal { background: rgba(45, 212, 191, 0.15); color: var(--teal-accent); }
+
+.dash-kpi-value { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+.dash-kpi-label { font-size: 14px; color: var(--text-muted); margin-top: 1px; }
+
+.dash-row { display: grid; gap: 12px; margin-bottom: 10px; }
+.dash-row--3-2 { grid-template-columns: 1fr; }
+.dash-row--3 { grid-template-columns: repeat(2, 1fr); }
+
+@media (max-width: 1200px) {
+    .dash-row--3-2,
+.dash-row--3 { grid-template-columns: 1fr; }
+}
+
+.dash-row .card { padding: 1rem; margin-bottom: 0; }
+
+.dash-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.dash-card-head h3 { font-size: 15px; font-weight: 600; color: var(--text); margin: 0; }
+.dash-card-head h3 .dim { color: var(--text-dim); font-weight: 400; }
+
+.dash-link { font-size: 14px; color: var(--text); text-decoration: none; }
+.dash-link:hover { text-decoration: underline; }
+
+.dash-cal-days { display: grid; grid-template-columns: 44px repeat(7, 1fr); gap: 4px; text-align: center; }
+.dash-cal-day { padding: 2px 0; }
+.dash-cal-day .dn { font-size: 14px; letter-spacing: 1.5px; color: var(--text-dim); }
+.dash-cal-day .num { margin: 4px auto 0; height: 22px; width: 22px; display: grid; place-items: center; border-radius: 50%; font-size: 14px; color: var(--text); }
+.dash-cal-day.active .num { background: var(--or); color: var(--or-encre); font-weight: 600; }
+
+.dash-cal-grid {
+    position: relative;
+    margin-top: 6px;
+    height: 250px;
+    border-radius: 12px;
+    border: 1px solid var(--border-soft);
+    background: var(--surface-2);
+    overflow: hidden;
+    
+}
+
+.dash-hour-line { position: absolute; left: 0; right: 0; display: flex; align-items: center; }
+.dash-hour-line .h { width: 44px; font-size: 14px; color: var(--text-dim); padding-left: 10px; }
+.dash-hour-line .l { flex: 1; border-top: 1px solid var(--border-soft); }
+
+.dash-cal-cols {
+    position: absolute;
+    inset: 0;
+    padding-left: 36px;
+    padding-right: 2px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+.dash-cal-col { position: relative; }
+
+.dash-event { position: absolute; left:2px; right:2px; text-align: center; padding: 5px 8px; border-radius: 6px; font-size: 14px; line-height: 1.3; border: 1px solid; overflow: hidden; box-sizing: border-box; ;}
+.dash-event .t { font-weight: 600; }
+.dash-event .p { opacity: 0.75; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dash-event--stacked {
+    height: auto;
+    min-height: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3px 8px;
+}
+.dash-event--stacked .t { font-size: 14px; }
+.dash-event--stacked .p {
+    font-size: 14px;
+    opacity: 0.75;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-event--stacked .t {
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dash-event.gold { background: rgba(232, 184, 74, 0.2); border-color: rgba(232, 184, 74, 0.45); color: var(--gold-strong); }
+
+.dash-event.teal { background: rgba(45, 212, 191, 0.2); border-color: rgba(45, 212, 191, 0.45); color: var(--teal-accent); }
+
+.dash-list { list-style: none; margin: 0; padding: 0; }
+
+.dash-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    margin-bottom: 4px;
+}
+
+.dash-list-item:last-child { margin-bottom: 0; }
+
+.dash-li-icon { height: 26px; width: 26px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; flex-shrink: 0; font-size: 14px; }
+.dash-li-body { flex: 1; min-width: 0; }
+.dash-li-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.dash-li-sub { font-size: 14px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.dash-li-time { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+
+.dash-btn-validate { padding: 7px 14px; background: var(--or); color: var(--or-encre); border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: filter 0.15s; }
+.dash-btn-validate:hover { filter: brightness(1.08); }
+
+.dash-row-item { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.dash-row-item + .dash-row-item { border-top: 1px solid var(--border-soft); }
+
+.dash-ri-avatar {
+    height: 26px;
+    width: 26px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.dash-ri-body { flex: 1; min-width: 0; }
+.dash-ri-line1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dash-ri-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-ri-time { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+.dash-ri-sub { font-size: 14px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dash-pill { padding: 4px 9px; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dash-pill.gold { background: var(--surface-2); color: var(--text); }
+.dash-pill.muted { background: var(--surface-2); color: var(--text-muted); }
+
+.dash-unread { height: 20px; min-width: 20px; background: var(--or); color: var(--or-encre); border-radius: 999px; font-size: 14px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
+
+.dash-timeline { position: relative; padding-left: 6px; list-style: none; margin: 0; }
+.dash-timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--border-soft); }
+
+.dash-tl-item { position: relative; padding: 4px 0 16px 22px; }
+.dash-tl-item:last-child { padding-bottom: 0; }
+.dash-tl-item::before { content: ""; position: absolute; left: 0; top: 7px; height: 12px; width: 12px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 3px var(--card-alt); }
+
+.dash-tl-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.dash-tl-desc { font-size: 14px; color: var(--text-dim); margin-top: 2px; }
+.dash-tl-time { font-size: 14px; color: var(--text-dim); opacity: 0.7; margin-top: 2px; }
+
+/* Statuts des demandes + Accès rapides, en bas du dashboard */
+.dash-row--legacy { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+@media (max-width: 1024px) {
+    .dash-row--legacy { grid-template-columns: 1fr; }
+}
+
+.dash-row--legacy .card { margin-bottom: 0; }
+.dash-row--legacy .grid-auto { margin-bottom: 0; gap: 0.75rem; }
+.dash-row--legacy .quick-links { gap: 0.6rem; }
+.dash-row--legacy .btn-quick { padding: 0.6rem 1rem; font-size: 14px; }

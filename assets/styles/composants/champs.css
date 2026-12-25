@@ -1,0 +1,40 @@
+/* Champs : 16 px (pas de zoom sur iPhone), 52 px de haut, contour lisible (3:1). */
+.champ { display: grid; gap: 6px; }
+.champ > label, .champ__libelle { font-weight: 700; font-size: 15px; }
+.champ input, .champ select, .champ textarea, .champ-saisie {
+  width: 100%; min-height: var(--h-champ); padding: 0 var(--e-4);
+  border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ);
+  background: var(--surface); color: var(--texte); font: 400 16px var(--police-texte);
+}
+.champ textarea { padding: var(--e-3) var(--e-4); min-height: 120px; resize: vertical; }
+.champ input:focus-visible, .champ select:focus-visible, .champ textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.champ input[aria-invalid="true"] { border-color: var(--danger); }
+.champ__aide { font-size: 14px; color: var(--texte-2); }
+.champ__erreur { font-size: 15px; font-weight: 700; color: var(--danger); }
+.mdp { position: relative; }
+.mdp input { padding-right: 56px; }
+.mdp .icone-btn { position: absolute; right: 2px; top: 2px; color: var(--texte-2); }
+.regles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 15px; }
+.regles li { display: flex; gap: var(--e-2); align-items: center; color: var(--texte-2); }
+.regles li .i { width: 20px; height: 20px; }
+.regles li.ok { color: var(--st-encours-t); }
+
+/* Remplissage automatique de Chrome, Edge et Safari : ils posent leur propre fond (jaune ou bleu clair)
+   et leur couleur de texte. On garde le fond et le texte du champ, dans tous les espaces. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus,
+textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--texte);
+  caret-color: var(--texte);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+input:autofill { background: var(--surface); color: var(--texte); }
+
+/* Œil du mot de passe : bien visible, 48 px, change d'icône et d'aspect quand le mot de passe est affiché. */
+.mdp input { padding-right: 60px; }
+.mdp .icone-btn { top: 50%; right: 4px; transform: translateY(-50%); width: 48px; height: 44px; border-radius: calc(var(--r-champ) - 4px); color: var(--texte); background: transparent; border: 1.5px solid transparent; }
+.mdp .icone-btn .i { width: 24px; height: 24px; stroke-width: 2; }
+.mdp .icone-btn:hover { background: var(--vert-doux); }
+.mdp .icone-btn[aria-pressed="true"] { background: var(--or); color: var(--or-encre); border-color: var(--or); }
+.mdp .icone-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

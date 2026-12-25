@@ -1,0 +1,39 @@
+/* Boutons : mêmes tailles et formes partout. Un seul bouton principal (doré) par écran. */
+.btn {
+  --b-f: transparent; --b-t: var(--texte); --b-l: var(--ligne-champ);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2);
+  min-height: var(--h-btn); padding: 0 var(--e-5); border-radius: var(--r-btn);
+  border: 1.5px solid var(--b-l); background: var(--b-f); color: var(--b-t);
+  font: 700 16px/1.2 var(--police-texte); text-decoration: none; cursor: pointer; text-align: center;
+  transition: background var(--duree) var(--courbe), transform 90ms, box-shadow var(--duree), border-color var(--duree);
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:hover { background: color-mix(in srgb, var(--texte) 7%, var(--b-f)); }
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn--principal, .btn--primary { --b-f: var(--or); --b-t: var(--or-encre); --b-l: var(--or); box-shadow: 0 6px 18px -8px rgba(160, 120, 30, .7); }
+.btn--principal:hover, .btn--primary:hover { background: var(--or-survol); border-color: var(--or-survol); }
+.btn--principal:active, .btn--primary:active { background: var(--or-presse); border-color: var(--or-presse); }
+.btn--secondaire, .btn--secondary { --b-f: transparent; }
+.btn--vert { --b-f: var(--vert); --b-t: var(--sur-vert); --b-l: var(--vert); }
+.btn--vert:hover { background: color-mix(in srgb, var(--vert) 88%, #000); }
+.btn--danger { --b-t: var(--danger); --b-l: var(--danger); }
+.btn--danger:hover { background: var(--danger-doux); }
+.btn--danger-plein { --b-f: var(--danger-fort); --b-t: var(--sur-danger); --b-l: var(--danger-fort); }
+.btn--danger-plein:hover { background: #8E2A23; border-color: #8E2A23; }
+.btn--discret { --b-l: transparent; }
+.btn--petit { min-height: var(--h-btn-petit); padding: 0 var(--e-4); font-size: 15px; }
+.btn--grand, .btn--lg { min-height: var(--h-btn-grand); font-size: 17px; padding: 0 var(--e-6); }
+.btn--plein, .btn--block { width: 100%; }
+.btn:disabled, .btn[aria-disabled="true"] { --b-f: var(--desactive-f); --b-t: var(--desactive-t); --b-l: transparent; box-shadow: none; cursor: not-allowed; transform: none; }
+.btn.is-loading { cursor: progress; }
+.btn.is-loading .i { animation: dp-tourne .8s linear infinite; }
+@keyframes dp-tourne { to { transform: rotate(360deg); } }
+
+.icone-btn { display: inline-grid; place-items: center; position: relative; width: 48px; height: 48px; flex: none; border-radius: var(--r-btn); border: 0; background: transparent; color: inherit; cursor: pointer; text-decoration: none; }
+.icone-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.pastille { position: absolute; top: 4px; right: 4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--or); color: var(--or-encre); font: 800 14px/22px var(--police-texte); text-align: center; }
+.lien { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 700; color: var(--vert-texte); text-decoration: underline; text-underline-offset: 3px; }
+.lien:hover { text-decoration-thickness: 2px; }
+
+/* Formulaire de déconnexion (POST protégé) : le bouton garde l'apparence voulue */
+.logout-form { display: contents; }

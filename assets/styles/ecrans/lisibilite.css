@@ -1,0 +1,26 @@
+/* Lot 2 : corrections de lisibilité des écrans des lots 3 à 8 (pas encore refaits), relevées par les
+   captures du vrai site (contraste AA, cibles de 44 px sur téléphone, débordement). Rien d'autre ne change. */
+.users-count, .kanban-column__count, .dash-ri-avatar { background: var(--or); color: var(--or-encre); }
+.mission-status-done { background: var(--st-terminee-f); color: var(--st-terminee-t); }
+.action-btn--text.action-btn--edit, .action-btn--text.action-btn--enable { color: var(--texte); }
+.action-btn--delete, .action-btn--text.action-btn--delete { background: var(--danger-doux, transparent); color: var(--danger); }
+.sombre .action-btn--delete, .sombre .action-btn--text.action-btn--delete { background: transparent; }
+a.table-action-link, .requests-actions a.table-action-link { background: #067A50; color: #FFFFFF; }
+.btn-quick { color: #FFFFFF; }
+.list-tabs__label { color: inherit; }
+.list-tabs__tab--active { background: var(--or); border-color: var(--or); color: var(--or-encre); }
+.list-tabs__tab:not(.list-tabs__tab--active) { color: var(--texte); }
+.form-section__warning { color: var(--texte); }
+#calendar .fc-daygrid-day-number, #calendar .fc-day-today .fc-daygrid-day-number { color: var(--texte); }
+.help-text, small.text-muted { color: var(--texte-2); font-size: 14px; }
+.card-title { font-size: max(1em, 14px); }
+.table.task-monitor { display: block; max-width: 100%; overflow-x: auto; }
+@media (max-width: 767px) {
+  .action-btn, .row-actions .btn, .row-actions button, .row-actions .action-btn--text, .filters button, .notif-read-btn, .inline-form button, .list-tabs__tab { min-height: 44px; min-width: 44px; }
+}
+a.btn-quick:not([class*="btn-quick--"]) { background: #067A50; }
+@media (max-width: 420px) {
+  .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .status-grid > *, .grid-auto > * { min-width: 0; overflow-wrap: anywhere; }
+  .grid-auto { grid-template-columns: minmax(0, 1fr); } /* 4 colonnes débordaient à 360 px (14 px minimum) */
+}

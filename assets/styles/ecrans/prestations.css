@@ -1,0 +1,7 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   13-15. PRESTATIONS / MODIFIER / NOUVELLE PRESTATION
+   Réutilisent .data-table, .btn-link, .table-action-link, .card,
+   .btn-submit, .btn-cancel-link — aucune classe propre.
+   ========================================================================== */

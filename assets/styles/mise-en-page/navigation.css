@@ -1,0 +1,108 @@
+/* Navigation des 3 rôles (maquettes validées du lot 1 bis, menu 2 du lot 2).
+   Téléphone (< 768) : en-tête + barre du bas + volet latéral.
+   iPad portrait (768–1023) : rail à gauche + même volet latéral.
+   iPad paysage et ordinateur (≥ 1024) : menu latéral ouvert, avec tous les noms. */
+.app { min-height: 100vh; min-height: 100dvh; }
+.app__principal { min-width: 0; }
+
+/* ---------- En-tête (téléphone et iPad portrait) ---------- */
+.entete {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--e-2);
+  min-height: calc(var(--entete-h) + var(--haut-sur));
+  padding: calc(var(--e-2) + var(--haut-sur)) var(--e-3) var(--e-2) var(--e-4);
+  background: var(--entete-f); color: var(--entete-t);
+}
+.entete .logo__ovale { height: 38px; }
+.entete__espace { font: 700 15px/1.2 var(--police-texte); color: var(--entete-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.entete__vide { flex: 1; }
+.entete .icone-btn { color: var(--entete-t); }
+
+/* ---------- Barre du haut (ordinateur) ---------- */
+.barre-haut { display: none; }
+
+/* ---------- Contenu ---------- */
+/* Lot 2 (retouches) : le contenu prend toute la largeur disponible jusqu’à 2080 px, centré au-delà
+   (plus de grand vide à droite en 1920 et 2560 px) ; les textes longs gardent leur propre largeur de lecture. */
+.contenu { padding: var(--e-5) var(--e-4) calc(var(--nav-bas-h) + var(--e-6) + var(--bas-sur)); display: block; width: 100%; max-width: 2080px; margin-inline: auto; outline: none; }
+.contenu p, .contenu .help-text, .contenu .champ__aide { max-width: 80ch; }
+.contenu > * + * { margin-top: var(--e-5); }
+
+/* ---------- Rail et menu latéral : cachés sur téléphone ---------- */
+.rail, .menu { display: none; }
+
+/* ---------- Barre du bas (téléphone) : 4 actions + Menu ---------- */
+.nav-bas { position: fixed; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .7fr); }
+.nav-bas a, .nav-bas button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; background: none; color: var(--nav-t); font: 700 14px/1.1 var(--police-texte); letter-spacing: -.01em; text-decoration: none; cursor: pointer; border-radius: 16px; min-width: 0; position: relative; }
+.nav-bas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-bas [aria-current="page"] { color: var(--menu-actif-t); background: var(--menu-actif-f); }
+.nav-bas .pastille { top: 2px; right: calc(50% - 26px); }
+.nav-bas--pilule { left: 8px; right: 8px; bottom: calc(8px + var(--bas-sur)); padding: 4px; background: var(--nav-f); border-radius: 24px; box-shadow: 0 10px 30px -6px rgba(6, 50, 32, .28), 0 0 0 1px var(--ligne); }
+.nav-bas--ancree { left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + var(--bas-sur)); background: var(--nav-f); border-top: 1px solid var(--ligne); }
+
+/* ---------- Volet latéral (menu ouvert, téléphone et iPad) ---------- */
+.volet { position: fixed; inset: 0; z-index: 60; visibility: hidden; }
+.volet.is-open, .volet:target { visibility: visible; }
+.volet__fond { position: absolute; inset: 0; background: rgba(4, 14, 10, .5); opacity: 0; transition: opacity var(--duree); }
+.volet.is-open .volet__fond, .volet:target .volet__fond { opacity: 1; }
+.volet__panneau {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(86vw, 340px);
+  display: flex; flex-direction: column;
+  background: var(--menu-f); color: var(--menu-t); box-shadow: var(--ombre-2);
+  transform: translateX(-100%); transition: transform 240ms var(--courbe);
+}
+.volet.is-open .volet__panneau, .volet:target .volet__panneau { transform: none; }
+.volet__haut { display: flex; align-items: center; gap: var(--e-2); padding: calc(var(--e-4) + var(--haut-sur)) var(--e-3) var(--e-3) var(--e-4); }
+.volet__haut .logo__nom { color: var(--texte); }
+.volet__haut .icone-btn { margin-left: auto; }
+.volet .etiquette-espace { margin: 0 var(--e-4) var(--e-3); }
+/* Seule la liste défile : « Se déconnecter » reste toujours visible en bas */
+.volet__liste { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--e-3) var(--e-3); display: grid; align-content: start; gap: 2px; }
+.volet__bas { flex: none; padding: var(--e-3) var(--e-4) calc(var(--e-4) + var(--bas-sur)); border-top: 1px solid var(--ligne); display: grid; gap: var(--e-3); background: var(--menu-f); }
+
+/* Liens de menu (volet et menu latéral) */
+.m-groupe { font: 700 14px var(--police-texte); color: var(--menu-t); opacity: .85; padding: var(--e-3) var(--e-3) 2px; margin: 0; }
+.m-lien { display: flex; align-items: center; gap: var(--e-3); min-height: 48px; padding: 0 var(--e-3); border-radius: var(--r-btn); color: var(--menu-t); text-decoration: none; font-weight: 700; font-size: 15px; }
+.m-lien:hover { background: color-mix(in srgb, var(--menu-t) 10%, transparent); }
+.m-lien[aria-current="page"] { background: var(--menu-actif-f); color: var(--menu-actif-t); }
+.m-lien .compte { margin-left: auto; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--or); color: var(--or-encre); font: 800 14px/24px var(--police-texte); text-align: center; }
+.m-compte { display: flex; align-items: center; gap: var(--e-3); min-width: 0; }
+.m-compte .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--vert-doux); color: var(--vert-texte); font: 800 16px var(--police-texte); flex: none; }
+.m-compte b { display: block; font-size: 16px; color: var(--texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-quitter { justify-content: flex-start; color: var(--menu-t); --b-t: var(--menu-t); }
+
+@media (min-width: 768px) {
+  .nav-bas { display: none; }
+  .app { display: grid; grid-template-columns: var(--rail-l) minmax(0, 1fr); }
+  .rail { display: flex; flex-direction: column; align-items: stretch; gap: 4px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; padding: var(--e-3) var(--e-2) calc(var(--e-3) + var(--bas-sur)); background: var(--menu-f); border-right: 1px solid var(--ligne); }
+  .rail .logo { justify-content: center; margin-bottom: var(--e-2); }
+  .rail .logo__ovale { height: 36px; }
+  .rail__lien { display: grid; justify-items: center; gap: 4px; padding: 10px 2px; border-radius: 16px; border: 0; background: none; color: var(--menu-t); text-decoration: none; font: 700 14px/1.15 var(--police-texte); text-align: center; cursor: pointer; position: relative; width: 100%; }
+  .rail__lien:hover { background: color-mix(in srgb, var(--menu-t) 10%, transparent); }
+  .rail__lien[aria-current="page"] { background: var(--menu-actif-f); color: var(--menu-actif-t); }
+  .rail__lien .pastille { top: 2px; right: 10px; }
+  .rail__bas { margin-top: auto; }
+  .contenu { padding: var(--e-6) var(--e-6) var(--e-8); }
+  .contenu > * + * { margin-top: var(--e-6); }
+  .entete { padding-left: var(--e-6); }
+  .entete > .logo { display: none; }
+}
+@media (min-width: 1024px) {
+  .app { grid-template-columns: var(--menu-l) minmax(0, 1fr); }
+  .rail, .entete, .volet { display: none; }
+  .menu { display: flex; flex-direction: column; gap: var(--e-4); position: sticky; top: 0; height: 100vh; height: 100dvh; padding: var(--e-5) var(--e-4) 0; background: var(--menu-f); color: var(--menu-t); border-right: 1px solid var(--ligne); }
+  .menu .logo__nom { color: var(--texte); }
+  .menu .logo__nom small { color: var(--texte-2); }
+  .menu__liste { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 2px; margin: 0 calc(-1 * var(--e-2)); padding: 0 var(--e-2) var(--e-3); }
+  .menu__bas { flex: none; padding: var(--e-3) 0 var(--e-5); border-top: 1px solid var(--ligne); }
+  .barre-haut { display: flex; align-items: center; gap: var(--e-4); position: sticky; top: 0; z-index: 20; min-height: 76px; padding: var(--e-3) var(--e-7); background: color-mix(in srgb, var(--fond) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ligne); }
+  .barre-haut__titre { font-size: 22px; min-width: 0; margin-right: auto; }
+  .barre-haut .recherche { width: min(380px, 32vw); }
+  .contenu { padding: var(--e-7) var(--e-7) var(--e-8); }
+}
+.espace-admin .menu { background: linear-gradient(180deg, #0B2327 0%, #0A1E22 100%); }
+
+/* Recherche (admin) */
+.recherche { position: relative; display: flex; align-items: center; }
+.recherche .i { position: absolute; left: 14px; color: var(--texte-2); pointer-events: none; }
+.recherche input { width: 100%; min-height: var(--h-btn); padding: 0 var(--e-4) 0 46px; border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ); background: var(--surface); color: var(--texte); font: 400 16px var(--police-texte); }
+.recherche input::placeholder { color: var(--texte-2); }

@@ -1,0 +1,72 @@
+/* Anciennes icônes (classes fa-*) des écrans pas encore refaits : dessinées avec NOTRE famille d'icônes
+   (assets/icons), sans Font Awesome ni appel extérieur. Une icône manquante ici = carré vide : test IconsTest. */
+.fa-solid, .fa-regular, .fa-brands, .fas, .far {
+  display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; flex: none;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+  -webkit-mask-size: contain; mask-size: contain;
+  font-style: normal;
+}
+.fa-arrow-left { -webkit-mask-image: url("../../icons/fleche-gauche.svg"); mask-image: url("../../icons/fleche-gauche.svg"); }
+.fa-arrow-right { -webkit-mask-image: url("../../icons/fleche.svg"); mask-image: url("../../icons/fleche.svg"); }
+.fa-arrow-right-from-bracket { -webkit-mask-image: url("../../icons/sortie.svg"); mask-image: url("../../icons/sortie.svg"); }
+.fa-arrow-up-right-from-square { -webkit-mask-image: url("../../icons/lien-externe.svg"); mask-image: url("../../icons/lien-externe.svg"); }
+.fa-bars { -webkit-mask-image: url("../../icons/menu.svg"); mask-image: url("../../icons/menu.svg"); }
+.fa-bell { -webkit-mask-image: url("../../icons/cloche.svg"); mask-image: url("../../icons/cloche.svg"); }
+.fa-bell-slash { -webkit-mask-image: url("../../icons/cloche-barre.svg"); mask-image: url("../../icons/cloche-barre.svg"); }
+.fa-broom { -webkit-mask-image: url("../../icons/balai.svg"); mask-image: url("../../icons/balai.svg"); }
+.fa-building { -webkit-mask-image: url("../../icons/batiment.svg"); mask-image: url("../../icons/batiment.svg"); }
+.fa-bullseye { -webkit-mask-image: url("../../icons/cible.svg"); mask-image: url("../../icons/cible.svg"); }
+.fa-calendar { -webkit-mask-image: url("../../icons/calendrier.svg"); mask-image: url("../../icons/calendrier.svg"); }
+.fa-calendar-check { -webkit-mask-image: url("../../icons/calendrier-coche.svg"); mask-image: url("../../icons/calendrier-coche.svg"); }
+.fa-calendar-day { -webkit-mask-image: url("../../icons/calendrier.svg"); mask-image: url("../../icons/calendrier.svg"); }
+.fa-calendar-days { -webkit-mask-image: url("../../icons/calendrier.svg"); mask-image: url("../../icons/calendrier.svg"); }
+.fa-chart-line { -webkit-mask-image: url("../../icons/courbe.svg"); mask-image: url("../../icons/courbe.svg"); }
+.fa-check { -webkit-mask-image: url("../../icons/coche.svg"); mask-image: url("../../icons/coche.svg"); }
+.fa-circle-check { -webkit-mask-image: url("../../icons/terminee.svg"); mask-image: url("../../icons/terminee.svg"); }
+.fa-clipboard-check { -webkit-mask-image: url("../../icons/liste-coche.svg"); mask-image: url("../../icons/liste-coche.svg"); }
+.fa-clipboard-list { -webkit-mask-image: url("../../icons/liste.svg"); mask-image: url("../../icons/liste.svg"); }
+.fa-clock { -webkit-mask-image: url("../../icons/horloge.svg"); mask-image: url("../../icons/horloge.svg"); }
+.fa-clock-rotate-left { -webkit-mask-image: url("../../icons/historique.svg"); mask-image: url("../../icons/historique.svg"); }
+.fa-download { -webkit-mask-image: url("../../icons/telecharger.svg"); mask-image: url("../../icons/telecharger.svg"); }
+.fa-envelope { -webkit-mask-image: url("../../icons/message.svg"); mask-image: url("../../icons/message.svg"); }
+.fa-eye { -webkit-mask-image: url("../../icons/oeil.svg"); mask-image: url("../../icons/oeil.svg"); }
+.fa-eye-slash { -webkit-mask-image: url("../../icons/oeil-barre.svg"); mask-image: url("../../icons/oeil-barre.svg"); }
+.fa-file-export { -webkit-mask-image: url("../../icons/exporter.svg"); mask-image: url("../../icons/exporter.svg"); }
+.fa-file-lines { -webkit-mask-image: url("../../icons/document.svg"); mask-image: url("../../icons/document.svg"); }
+.fa-file-pdf { -webkit-mask-image: url("../../icons/document.svg"); mask-image: url("../../icons/document.svg"); }
+.fa-filter { -webkit-mask-image: url("../../icons/filtre.svg"); mask-image: url("../../icons/filtre.svg"); }
+.fa-flag-checkered { -webkit-mask-image: url("../../icons/drapeau.svg"); mask-image: url("../../icons/drapeau.svg"); }
+.fa-floppy-disk { -webkit-mask-image: url("../../icons/enregistrer.svg"); mask-image: url("../../icons/enregistrer.svg"); }
+.fa-gauge { -webkit-mask-image: url("../../icons/graphique.svg"); mask-image: url("../../icons/graphique.svg"); }
+.fa-home { -webkit-mask-image: url("../../icons/maison.svg"); mask-image: url("../../icons/maison.svg"); }
+.fa-hourglass-half { -webkit-mask-image: url("../../icons/sablier.svg"); mask-image: url("../../icons/sablier.svg"); }
+.fa-house { -webkit-mask-image: url("../../icons/maison.svg"); mask-image: url("../../icons/maison.svg"); }
+.fa-house-chimney { -webkit-mask-image: url("../../icons/maison.svg"); mask-image: url("../../icons/maison.svg"); }
+.fa-house-circle-check { -webkit-mask-image: url("../../icons/maison-coche.svg"); mask-image: url("../../icons/maison-coche.svg"); }
+.fa-key { -webkit-mask-image: url("../../icons/cle.svg"); mask-image: url("../../icons/cle.svg"); }
+.fa-location-arrow { -webkit-mask-image: url("../../icons/itineraire.svg"); mask-image: url("../../icons/itineraire.svg"); }
+.fa-location-dot { -webkit-mask-image: url("../../icons/lieu.svg"); mask-image: url("../../icons/lieu.svg"); }
+.fa-lock { -webkit-mask-image: url("../../icons/cadenas.svg"); mask-image: url("../../icons/cadenas.svg"); }
+.fa-lock-open { -webkit-mask-image: url("../../icons/cadenas-ouvert.svg"); mask-image: url("../../icons/cadenas-ouvert.svg"); }
+.fa-magnifying-glass { -webkit-mask-image: url("../../icons/recherche.svg"); mask-image: url("../../icons/recherche.svg"); }
+.fa-note-sticky { -webkit-mask-image: url("../../icons/note.svg"); mask-image: url("../../icons/note.svg"); }
+.fa-paper-plane { -webkit-mask-image: url("../../icons/envoi.svg"); mask-image: url("../../icons/envoi.svg"); }
+.fa-pen { -webkit-mask-image: url("../../icons/crayon.svg"); mask-image: url("../../icons/crayon.svg"); }
+.fa-phone { -webkit-mask-image: url("../../icons/telephone.svg"); mask-image: url("../../icons/telephone.svg"); }
+.fa-play { -webkit-mask-image: url("../../icons/lecture.svg"); mask-image: url("../../icons/lecture.svg"); }
+.fa-plus { -webkit-mask-image: url("../../icons/plus.svg"); mask-image: url("../../icons/plus.svg"); }
+.fa-rotate-left { -webkit-mask-image: url("../../icons/annuler.svg"); mask-image: url("../../icons/annuler.svg"); }
+.fa-stopwatch { -webkit-mask-image: url("../../icons/horloge.svg"); mask-image: url("../../icons/horloge.svg"); }
+.fa-times { -webkit-mask-image: url("../../icons/croix.svg"); mask-image: url("../../icons/croix.svg"); }
+.fa-toggle-off { -webkit-mask-image: url("../../icons/interrupteur-off.svg"); mask-image: url("../../icons/interrupteur-off.svg"); }
+.fa-toggle-on { -webkit-mask-image: url("../../icons/interrupteur-on.svg"); mask-image: url("../../icons/interrupteur-on.svg"); }
+.fa-trash { -webkit-mask-image: url("../../icons/poubelle.svg"); mask-image: url("../../icons/poubelle.svg"); }
+.fa-triangle-exclamation { -webkit-mask-image: url("../../icons/alerte.svg"); mask-image: url("../../icons/alerte.svg"); }
+.fa-user { -webkit-mask-image: url("../../icons/utilisateur.svg"); mask-image: url("../../icons/utilisateur.svg"); }
+.fa-user-pen { -webkit-mask-image: url("../../icons/crayon.svg"); mask-image: url("../../icons/crayon.svg"); }
+.fa-user-plus { -webkit-mask-image: url("../../icons/utilisateur-plus.svg"); mask-image: url("../../icons/utilisateur-plus.svg"); }
+.fa-user-slash { -webkit-mask-image: url("../../icons/utilisateur-barre.svg"); mask-image: url("../../icons/utilisateur-barre.svg"); }
+.fa-users { -webkit-mask-image: url("../../icons/utilisateurs.svg"); mask-image: url("../../icons/utilisateurs.svg"); }
+.fa-xmark { -webkit-mask-image: url("../../icons/croix.svg"); mask-image: url("../../icons/croix.svg"); }

@@ -11,6 +11,8 @@ Encore
     .enableBuildNotifications()
     .enableSourceMaps(!Encore.isProduction())
     .enableVersioning(Encore.isProduction())
+    // Lot 2 : les adresses absolues (/assets/images/logologo.png, hors de Git) restent servies telles quelles.
+    .configureCssLoader((options) => { options.url = { filter: (url) => !url.startsWith('/') }; })
 ;
 
 module.exports = Encore.getWebpackConfig();

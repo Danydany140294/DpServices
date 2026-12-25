@@ -1,0 +1,584 @@
+/* Écrans des lots 3 à 8 (pas encore refaits) : ancien style, recoloré par les jetons du lot 2.
+   Repris de public/css/app.css ; règles sans classe utilisée retirées. */
+/* ==========================================================================
+   9. PAGES MOBILES CLEANER (Missions + Historique)
+   ========================================================================== */
+
+.mission-card {
+    background: var(--card-alt);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    border-left: 5px solid #2563eb;
+}
+
+.mission-card.today { border-left-color: #059669; }
+
+.mission-card .mission-date {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 0.5rem;
+}
+
+.mission-card .mission-property { font-size: 1.1rem; font-weight: bold; color: var(--text); margin-bottom: 0.25rem; }
+.mission-card .mission-service { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.75rem; }
+.mission-card .mission-time { font-size: 0.875rem; color: var(--text); font-weight: bold; margin-bottom: 0.75rem; }
+
+.empty-state .emoji { font-size: 3rem; margin-bottom: 1rem; }
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--card-alt);
+    border-top: 1px solid var(--border-soft);
+    display: none;  
+    z-index: 100;
+}
+
+.bottom-nav a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.75rem 0.5rem;
+    text-decoration: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    gap: 0.25rem;
+}
+
+.bottom-nav a.active { color: var(--text); }
+.bottom-nav a .icon { font-size: 1.4rem; }
+
+.property-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.mission-card--done { border-left-color: #059669; opacity: 0.8; }
+
+.mission-status-done { text-align: center; color: #99f6e4; font-weight: bold; margin-top: 0.5rem; }
+
+.mission-comment { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.75rem; font-style: italic; }
+
+.mission-status-pending { text-align: center; color: #d97706; font-size: 0.875rem; }
+
+.missions-count-card {
+    flex-wrap: wrap;
+}
+
+.missions-count-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.missions-count-card__progress {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.missions-count-card__progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.missions-count-card__progress-label strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.missions-count-card__progress-track {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.missions-count-card__progress-fill {
+    height: 100%;
+    background: var(--or);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+/* -- Statut visuel (icône + couleur), remplace .mission-badge* -- */
+.mission-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mission-status i { font-size: 14px; }
+
+.mission-status--done { background: var(--surface-2); color: #99f6e4; }
+.mission-status--upcoming { background: var(--surface-2); color: var(--text); }
+.mission-status--pending { background: rgba(124, 45, 18, 0.6); color: #ffedd5; }
+
+/* -- Bouton "Terminer" : pilule icône + texte, touch-friendly -- */
+.mission-row__complete-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    background: linear-gradient(135deg, #2DD4BF, #059669);
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -8px rgba(5, 150, 105, 0.55);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.mission-row__complete-btn i {
+    font-size: 15px;
+}
+
+.mission-row__complete-btn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -8px rgba(5, 150, 105, 0.65);
+}
+.mission-row__complete-btn:active {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 4px 12px -6px rgba(5, 150, 105, 0.5);
+}
+
+.pagination__total { margin-left: auto; font-size: 14px; color: var(--text-dim); }
+
+/* ====== PHOSPHOR ICONS ====== */
+
+.next-mission-card i {
+    color:var(--gold); /* session 3, point 23 : couleur du site (était violet) */
+}
+
+/* Session 3, point 2 : ancien bouton rond 42 px retiré (il écrasait la pilule « Terminer »). */
+
+.next-mission-card__cta i {
+    margin-right:8px;
+}
+
+.bottom-nav a.active i {
+    color:#4DFF88;
+    text-shadow:
+        0 0 6px rgba(77,255,136,.7),
+        0 0 14px rgba(77,255,136,.6),
+        0 0 28px rgba(77,255,136,.4);
+}
+
+.bottom-nav i {
+    font-size:26px;
+    margin-bottom:4px;
+}
+
+.owner-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+}
+
+.owner-kpi {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 10px;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+}
+
+.owner-kpi__icon {
+    height: 34px;
+    width: 34px;
+    margin: 0 auto 8px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+}
+
+.owner-kpi__icon--gold { background: var(--gold-soft); color: var(--gold); }
+.owner-kpi__icon--teal { background: rgba(45, 212, 191, 0.15); color: var(--teal-accent); }
+.owner-kpi__icon--blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+
+.owner-kpi__value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.owner-kpi__label {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.owner-property-card {
+    transition: transform 0.15s;
+}
+
+.owner-property-card:hover {
+    transform: translateY(-2px);
+}
+
+.requests-actions {
+    display:flex;
+    gap:.5rem;
+    flex-wrap:wrap;
+    align-items:center;
+}
+
+.requests-actions .table-action-link,
+.requests-actions .table-action-btn {
+    margin-right:0;
+}
+
+.form-control,
+input[type="date"],
+input[type="time"],
+select,
+textarea {
+    width:100%;
+    box-sizing:border-box;
+}
+
+.mission-row {
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    background:var(--card-alt);
+    border-radius:12px;
+    padding:14px 16px;
+    border-left:4px solid var(--mission-color);
+}
+
+.mission-row__time {
+    width:48px;
+    flex-shrink:0;
+    text-align:left;
+    font-weight:700;
+    color:var(--text);
+    line-height:1.35;
+}
+
+.mission-row__main {
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+}
+
+.mission-row__property {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-weight:600;
+    margin-bottom:3px;
+}
+
+.mission-row__service {
+    margin-bottom:6px;
+}
+
+.mission-row__comment {
+    margin-top:2px;
+}
+
+.requests-actions {
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+    flex-wrap:nowrap;
+}
+
+.requests-actions .inline-form {
+    margin:0;
+}
+
+.table-action-link,
+.table-action-btn {
+    margin:0;
+    white-space:nowrap;
+}
+
+.mission-badge {
+    margin-left:12px;
+    flex-shrink:0;
+}
+
+.password-wrapper {
+    position:relative;
+}
+
+.password-wrapper input {
+    padding-right:52px;
+}
+
+.password-wrapper {
+    position:relative;
+}
+
+.password-wrapper input {
+    width:100%;
+    padding-right:50px;
+}
+
+.password-wrapper .toggle-password {
+    position:absolute;
+    top:50%;
+    right:16px;
+    transform:translateY(-50%);
+    cursor:pointer;
+    color:#7a7a7a;
+    font-size:18px;
+    transition:.2s;
+    user-select:none;
+}
+
+.password-wrapper .toggle-password:hover {
+    color:var(--gold);
+}
+
+.property-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.property-thumb--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-2);
+    color: var(--text-dim);
+}
+
+.property-thumb--lg {
+    width: 120px;
+    height: 120px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.form-card__current-photo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+/* -- Carte "Missions du jour" -- */
+.missions-count-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.missions-count-card__label {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.missions-count-card__value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold-strong);
+}
+
+.missions-count-card__icon {
+    height: 44px;
+    width: 44px;
+    display: grid;
+    place-items: center;
+    background: var(--gold-soft);
+    color: var(--gold);
+    border-radius: 12px;
+    font-size: 18px;
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: background 0.2s;
+}
+
+.missions-count-card__icon:hover { background: var(--or); color: var(--or-encre); }
+
+/* -- Carte "Prochaine mission" -- */
+.next-mission-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.next-mission-card__label {
+    font-size: 14px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.75rem;
+}
+
+.next-mission-card__body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1rem;
+}
+
+.next-mission-card__photo {
+    height: 64px;
+    width: 64px;
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.next-mission-card__photo--placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--card-2);
+    color: var(--text-dim);
+    font-size: 22px;
+}
+
+.next-mission-card__info { flex: 1; min-width: 0; }
+
+.next-mission-card__time {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+}
+
+.next-mission-card__address {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.next-mission-card__address i { color: var(--gold); }
+
+.next-mission-card__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--or);
+    color: var(--or-encre);
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    text-decoration: none;
+    transition: filter 0.2s;
+}
+
+.next-mission-card__cta:hover { filter: brightness(1.08); }
+
+/* -- Liste condensée des missions -- */
+.mission-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.mission-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-alt);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    padding: 0.9rem 1rem;
+    border-left: 4px solid var(--mission-color, var(--gold));
+}
+
+.mission-row__time {
+    flex-shrink: 0;
+    width: 42px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.mission-row__main { flex: 1; min-width: 0; }
+
+.mission-row__property {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mission-row__service {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.mission-row__comment {
+    font-size: 14px;
+    color: var(--text-dim);
+    font-style: italic;
+    margin-top: 4px;
+}
+
+.mission-row__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.mission-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mission-badge--done { background: var(--surface-2); color: #99f6e4; }
+.mission-badge--upcoming { background: var(--surface-2); color: var(--text); }
+.mission-badge--pending { background: rgba(124, 45, 18, 0.6); color: #ffedd5; }
+
+/* Session 3, point 2 : ancien bouton rond 30 px retiré (le texte « Terminer » débordait sur « Commencer »). */

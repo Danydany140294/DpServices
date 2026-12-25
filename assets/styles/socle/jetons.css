@@ -1,0 +1,108 @@
+/* =====================================================================
+   DP Services — jetons du système de design (lot 2).
+   UN SEUL jeu de composants : polices, icônes, boutons, champs, statuts,
+   espacements et or identiques partout. Ce qui change selon l'espace
+   (classe sur <body>) : fond, teinte de vert, composition.
+   ===================================================================== */
+:root {
+  --police-titre: "DP Titre", Georgia, serif;
+  --police-texte: "DP Texte", "Segoe UI", system-ui, sans-serif;
+  --titre-poids: 600;
+  --titre-approche: -0.01em;
+
+  /* l'or : un seul or pour la marque */
+  --or: #CDA349;
+  --or-encre: #1C1606;
+  --or-survol: #DDB65E;
+  --or-presse: #B88F36;
+
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px; --e-7: 32px; --e-8: 48px;
+  --r-btn: 14px; --r-champ: 12px; --r-carte: 20px; --r-petit: 10px; --r-rond: 999px;
+  --h-btn: 48px; --h-btn-petit: 44px; --h-btn-grand: 56px; --h-champ: 52px;
+  --menu-l: 256px; --rail-l: 88px; --entete-h: 64px; --nav-bas-h: 76px;
+  --ombre-1: 0 1px 2px rgba(10, 30, 24, .08), 0 4px 14px rgba(10, 30, 24, .06);
+  --ombre-2: 0 12px 40px rgba(6, 22, 18, .22);
+  --duree: 180ms;
+  --courbe: cubic-bezier(.2, .7, .2, 1);
+  --haut-sur: env(safe-area-inset-top, 0px);
+  --bas-sur: env(safe-area-inset-bottom, 0px);
+}
+
+/* ---------- Contexte clair / contexte foncé (statuts, danger, focus) ---------- */
+.clair {
+  --st-attente-t: #8A5A00; --st-attente-f: #FBEBC8;
+  --st-confirmee-t: #1F5480; --st-confirmee-f: #DEEAF5;
+  --st-encours-t: #07683F; --st-encours-f: #D5EFE1;
+  --st-fin-t: #6B3F8C; --st-fin-f: #EEE3F5;
+  --st-terminee-t: #3F5246; --st-terminee-f: #E4E9E4;
+  --st-annulee-t: #7A3A33; --st-annulee-f: #F2E1DD;
+  --st-retard-t: #A3322A; --st-retard-f: #F9E2DE;
+  --st-urgent-t: #FFFFFF; --st-urgent-f: #A3322A;
+  --danger: #A3322A; --danger-doux: #F9E2DE; --danger-fort: #A3322A; --sur-danger: #FFFFFF;
+  --or-texte: #7A5912;
+  --focus: #7A5912;
+  --desactive-t: #5A6560; --desactive-f: #E4EAE6;
+  color-scheme: light;
+}
+.sombre {
+  --st-attente-t: #F4C766; --st-attente-f: rgba(244, 199, 102, .16);
+  --st-confirmee-t: #9CCBF7; --st-confirmee-f: rgba(156, 203, 247, .15);
+  --st-encours-t: #6FE6B1; --st-encours-f: rgba(111, 230, 177, .15);
+  --st-fin-t: #DCC6F7; --st-fin-f: rgba(220, 198, 247, .15);
+  --st-terminee-t: #C3D2CB; --st-terminee-f: rgba(195, 210, 203, .13);
+  --st-annulee-t: #F3C0B8; --st-annulee-f: rgba(243, 192, 184, .13);
+  --st-retard-t: #FFB3A6; --st-retard-f: rgba(255, 162, 148, .15);
+  --st-urgent-t: #1E0804; --st-urgent-f: #F08A78;
+  --danger: #FFA799; --danger-doux: rgba(240, 122, 106, .16); --danger-fort: #A3322A; --sur-danger: #FFFFFF;
+  --or-texte: #E8C878;
+  --focus: #EBCB7C;
+  --desactive-t: #A3B3AC; --desactive-f: rgba(255, 255, 255, .07);
+  color-scheme: dark;
+}
+
+/* ---------- Variables par espace ---------- */
+/* Agent : clair, blanc légèrement vert, émeraude vive */
+.espace-agent {
+  --fond: #F0F7F2; --fond-2: #E5F2EA; --surface: #FFFFFF; --surface-2: #EAF4EE;
+  --ligne: #D2E3D9; --ligne-champ: #6F877A;
+  --texte: #10231A; --texte-2: #405349;
+  --vert: #067A50; --vert-vif: #10A86C; --vert-texte: #056440; --vert-doux: #D5EFE1; --sur-vert: #FFFFFF;
+  --entete-f: #067A50; --entete-t: #FFFFFF; --entete-t2: #DDF5E8;
+  --menu-f: #FFFFFF; --menu-t: #2C4037; --menu-actif-f: #067A50; --menu-actif-t: #FFFFFF;
+  --nav-f: #FFFFFF; --nav-t: #3A4D44;
+}
+/* Propriétaire : foncé, sauge verte et lumineuse */
+.espace-proprio {
+  --fond: #1B3026; --fond-2: #22392D; --surface: #284435; --surface-2: #30503F;
+  --ligne: #47695A; --ligne-champ: #86AB93;
+  --texte: #F3F8F4; --texte-2: #D4E7DA;
+  --vert: #9FD3AE; --vert-vif: #9FD3AE; --vert-texte: #B5E2C1; --vert-doux: rgba(159, 211, 174, .17); --sur-vert: #0B1F13;
+  --entete-f: #2C5A40; --entete-t: #FFFFFF; --entete-t2: #D8F0DF;
+  --menu-f: #1F382B; --menu-t: #D4E7DA; --menu-actif-f: #9FD3AE; --menu-actif-t: #0B1F13;
+  --nav-f: #213B2E; --nav-t: #D4E7DA;
+}
+/* Administrateur : menu pétrole profond, contenu clair et reposant */
+.espace-admin {
+  --fond: #EEF4F2; --fond-2: #E4EDEA; --surface: #FFFFFF; --surface-2: #F2F7F5;
+  --ligne: #D3E0DC; --ligne-champ: #6D8580;
+  --texte: #0F221F; --texte-2: #435652;
+  --vert: #0E4A50; --vert-vif: #1F7F86; --vert-texte: #0E4A50; --vert-doux: #DAEAE8; --sur-vert: #FFFFFF;
+  --entete-f: #0D2B30; --entete-t: #FFFFFF; --entete-t2: #BFD8D6;
+  --menu-f: #0B2327; --menu-t: #C6D8D6; --menu-actif-f: #CDA349; --menu-actif-t: #1C1606;
+  --nav-f: #0D2629; --nav-t: #C6D8D6;
+}
+/* Les zones pétrole de l'admin (menu, rail, en-tête, barre du bas, volet) */
+.espace-admin .zone-petrole {
+  --texte: #EEF5F4; --texte-2: #BACCCA; --ligne: #27464C; --surface: #11292E; --surface-2: #173439;
+  --vert-doux: rgba(138, 212, 216, .14); --vert-texte: #8AD4D8; --focus: #EBCB7C; --or-texte: #E8C878; --ligne-champ: #6F9196;
+  --desactive-t: #A3B3AC; --danger: #FFA799;
+  color-scheme: dark;
+}
+/* Visiteur (connexion, erreurs) : vert profond de la vitrine, lueurs dorées */
+.espace-vitrine {
+  --fond: #0A211B; --fond-2: #0F2C24; --surface: #12332A; --surface-2: #184036;
+  --ligne: #2D5247; --ligne-champ: #7F9F93;
+  --texte: #F5F2E8; --texte-2: #CCD8CF;
+  --vert: #1C6B52; --vert-vif: #2E9C76; --vert-texte: #9FDCC2; --vert-doux: rgba(159, 220, 194, .12); --sur-vert: #FFFFFF;
+  --menu-actif-f: #CDA349; --menu-actif-t: #1C1606;
+}

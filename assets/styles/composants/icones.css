@@ -1,0 +1,6 @@
+/* Icônes : une seule famille, dessinée pour DP Services (trait arrondi, grille 24 px).
+   Nouvelles pages : {{ icon('maison') }} (SVG en ligne). */
+.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.i--s { width: 18px; height: 18px; }
+.i--l { width: 32px; height: 32px; }
+.i--xl { width: 40px; height: 40px; stroke-width: 1.5; }

@@ -1,0 +1,16 @@
+/* Polices libres hébergées dans le projet (licence SIL OFL 1.1, fichiers OFL-*.txt dans assets/fonts).
+   Source : dépôt officiel github.com/google/fonts. Aucun appel à un service extérieur. */
+@font-face {
+  font-family: "DP Titre";
+  src: url("../../fonts/Fraunces.woff") format("woff");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DP Texte";
+  src: url("../../fonts/Mulish.woff") format("woff");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
