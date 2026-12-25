@@ -5,6 +5,8 @@ namespace App\Twig;
 use App\Entity\CleaningRequest;
 use App\Service\Color\ReadableTextColor;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\Mission\OwnerCancellationPolicy;
+use App\Service\Time\LocalTime;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -20,6 +22,7 @@ final class MissionExtension extends AbstractExtension
     public function __construct(
         private readonly MissionWorkflow $workflow,
         private readonly Security $security,
+        private readonly LocalTime $localTime,
     ) {
     }
 
@@ -38,6 +41,10 @@ final class MissionExtension extends AbstractExtension
             new TwigFunction('mission_can', fn (string $action, CleaningRequest $m) => $this->workflow->can($action, $m, $this->security->getUser())),
             new TwigFunction('mission_action_label', MissionWorkflow::label(...)),
             new TwigFunction('mission_owner_cancel_too_late', fn (CleaningRequest $m) => $this->workflow->ownerCancelTooLate($m, $this->security->getUser())),
+            // Lot 2 (fuseaux) : « (heure de La Réunion) » après une heure de mission hors métropole, rien pour Paris.
+            new TwigFunction('mission_zone_suffix', fn (CleaningRequest $m) => LocalTime::zoneSuffix($this->localTime->zoneForMission($m))),
+            // Heure limite d'annulation en ligne par le propriétaire, dans le fuseau du logement.
+            new TwigFunction('mission_cancel_deadline', fn (CleaningRequest $m) => $this->localTime->scheduledAt($m)?->modify(sprintf('-%d hours', OwnerCancellationPolicy::MIN_HOURS))),
             // Statuts proposés dans les filtres (sans l'ancien statut technique).
             new TwigFunction('mission_status_labels', fn () => array_diff_key(CleaningRequest::STATUS_LABELS, [CleaningRequest::STATUS_PENDING_MODIFICATION => true])),
         ];

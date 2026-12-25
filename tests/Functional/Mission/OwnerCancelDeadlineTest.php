@@ -37,7 +37,7 @@ final class OwnerCancelDeadlineTest extends AppWebTestCase
         $this->client->request('POST', '/owner/requests/'.$near->getId().'/cancel', ['_token' => $this->csrf('owner_cancel'.$near->getId())]);
         self::assertResponseRedirects('/owner/requests');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--danger', 'moins de 24 h');
+        self::assertSelectorTextContains('.msg--erreur', 'moins de 24 h');
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->reload($near)->getStatus());
 
         $this->client->request('POST', '/owner/requests/'.$far->getId().'/cancel', ['_token' => $this->csrf('owner_cancel'.$far->getId())]);

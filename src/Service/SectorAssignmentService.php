@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Property;
 use App\Entity\User;
+use App\Repository\SectorRepository;
 use App\Repository\UserRepository;
 use Psr\Log\LoggerInterface;
 
@@ -11,7 +12,8 @@ use Psr\Log\LoggerInterface;
  * Service d'affectation automatique d'un salarié à une mission,
  * basé sur le secteur géographique du bien (Property).
  *
- * Règle métier : 1 salarié fixe par secteur (Nimes / Montpellier).
+ * Règle métier : 1 salarié fixe par secteur. Lot 2 : les secteurs (Nimes, Montpellier au départ)
+ * sont gérés dans l'administration (table sector) ; si la table est vide, les deux secteurs d'origine servent.
  *
  * Logique de résolution du secteur d'un bien :
  *   1. Si Property.sector est renseigné, on l'utilise directement.
@@ -26,18 +28,13 @@ use Psr\Log\LoggerInterface;
  */
 class SectorAssignmentService
 {
-    private const SECTOR_NIMES = 'Nimes';
-    private const SECTOR_MONTPELLIER = 'Montpellier';
-
-    /** @var array<string, string> Mapping ville/mot-clé (normalisé) => secteur canonique */
-    private const KEYWORD_TO_SECTOR = [
-        'nimes' => self::SECTOR_NIMES,
-        'montpellier' => self::SECTOR_MONTPELLIER,
-    ];
+    /** Secteurs d'origine, utilisés seulement si aucun secteur n'est enregistré. */
+    private const DEFAULT_SECTORS = ['nimes' => 'Nimes', 'montpellier' => 'Montpellier'];
 
     public function __construct(
         private readonly UserRepository $userRepository,
         private readonly LoggerInterface $logger,
+        private readonly SectorRepository $sectors,
     ) {
     }
 
@@ -69,7 +66,7 @@ class SectorAssignmentService
     {
         $normalized = $this->normalize($text);
 
-        foreach (self::KEYWORD_TO_SECTOR as $keyword => $sector) {
+        foreach ($this->keywordToSector() as $keyword => $sector) {
             if (str_contains($normalized, $keyword)) {
                 return $sector;
             }
@@ -86,7 +83,7 @@ class SectorAssignmentService
     {
         $normalized = $this->normalize($sector);
 
-        return self::KEYWORD_TO_SECTOR[$normalized] ?? $sector;
+        return $this->keywordToSector()[$normalized] ?? $sector;
     }
 
     /**
@@ -158,6 +155,17 @@ class SectorAssignmentService
         }
 
         return $this->findCleanerForSector($sector);
+    }
+
+    /** @return array<string, string> nom normalisé => nom du secteur */
+    private function keywordToSector(): array
+    {
+        $map = [];
+        foreach ($this->sectors->byNormalizedName() as $key => $sector) {
+            $map[$key] = $sector->getName();
+        }
+
+        return [] === $map ? self::DEFAULT_SECTORS : $map;
     }
 
     /**

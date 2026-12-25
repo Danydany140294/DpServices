@@ -5,6 +5,7 @@ namespace App\Command;
 use App\Entity\CleaningRequest;
 use App\Repository\CleaningRequestRepository;
 use App\Service\NotificationService;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -28,6 +29,7 @@ class NotifyPendingMissionsCommand extends Command
         private readonly CleaningRequestRepository $repo,
         private readonly NotificationService $notificationService,
         private readonly EntityManagerInterface $em,
+        private readonly LocalTime $localTime,
     ) {
         parent::__construct();
     }
@@ -50,12 +52,16 @@ class NotifyPendingMissionsCommand extends Command
             ->andWhere('u.active = true')
             ->setParameter('threshold', $threshold)
             ->setParameter('validated', CleaningRequest::STATUS_VALIDATED)
-            ->setParameter('today', new \DateTime('today'))
+            ->setParameter('today', $this->localTime->earliestTodayForQuery())
             ->getQuery()
             ->getResult();
 
         $count = 0;
         foreach ($candidates as $cleaningRequest) {
+            // Lot 2 : « déjà passée » se juge à l'heure du logement (La Réunion a deux à trois heures d'avance).
+            if ($this->localTime->isPastDayForProperty($cleaningRequest->getScheduledDate(), $cleaningRequest->getProperty())) {
+                continue;
+            }
             $this->notificationService->notifyMissionReminder(
                 $cleaningRequest->getAssignedCleaner(),
                 $cleaningRequest

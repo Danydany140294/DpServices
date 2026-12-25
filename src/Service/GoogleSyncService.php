@@ -15,6 +15,7 @@ use App\Service\Google\GoogleAuthState;
 use App\Service\Google\GoogleEventTime;
 use App\Service\Google\GoogleEventTitle;
 use App\Service\Google\PropertyMatcher;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Google\Service\Calendar\Event as GoogleEvent;
 use Psr\Log\LoggerInterface;
@@ -67,6 +68,7 @@ class GoogleSyncService
         private readonly NotificationService $notificationService,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly GoogleAuthState $authState,
+        private readonly LocalTime $localTime,
     ) {
     }
 
@@ -117,7 +119,7 @@ class GoogleSyncService
             } else {
                 $this->googleCalendarService->updateGoogleEvent($mission);
                 $this->markSynced($mission);
-                $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_APP, sprintf('Événement Google mis à jour pour la mission #%d (%s)', $mission->getId(), GoogleEventTime::format(GoogleEventTime::missionStart($mission))));
+                $this->log($mission, SyncLog::ACTION_UPDATE, SyncLog::SOURCE_APP, sprintf('Événement Google mis à jour pour la mission #%d (%s)', $mission->getId(), GoogleEventTime::format(GoogleEventTime::missionStart($mission, $this->localTime->zoneForMission($mission)))));
             }
             $ok = true;
         } catch (\Throwable $e) {
@@ -248,6 +250,7 @@ class GoogleSyncService
             return;
         }
 
+        // Lot 2 : lu d'abord en heure de Paris (rapprochement), puis ramené au fuseau du logement reconnu.
         $start = GoogleEventTime::startInParis($event);
         if (null === $start) {
             $this->recordUnmatched($event, null, 'Événement « journée entière » ou sans heure : non transformé en mission');
@@ -270,6 +273,8 @@ class GoogleSyncService
 
             return;
         }
+
+        $start = GoogleEventTime::start($event, $this->localTime->zoneForProperty($match['property'])) ?? $start;
 
         $mission = new CleaningRequest();
         $mission->setProperty($match['property']);
@@ -305,8 +310,10 @@ class GoogleSyncService
      */
     private function reconcile(CleaningRequest $mission, GoogleEvent $event): bool
     {
-        $googleStart = GoogleEventTime::startInParis($event);
-        $appStart = GoogleEventTime::missionStart($mission);
+        // Lot 2 : les deux heures dans le fuseau du logement (10 h à La Réunion reste 10 h à La Réunion).
+        $zone = $this->localTime->zoneForMission($mission);
+        $googleStart = GoogleEventTime::start($event, $zone);
+        $appStart = GoogleEventTime::missionStart($mission, $zone);
         $googleUpdated = GoogleEventTime::updatedAt($event);
         $pendingLocal = self::SYNC_ERROR === $mission->getSyncStatus();
 
@@ -404,7 +411,7 @@ class GoogleSyncService
         if (in_array($mission->getStatus(), [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
             if (null === $mission->getLastSyncAt() || $mission->getLastSyncAt() < new \DateTime('-1 hour')) {
                 $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_GOOGLE, sprintf('Événement supprimé dans Google, mission #%d conservée (terminée ou en attente de validation)', $mission->getId()));
-                $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, sprintf('Google : l\'événement de %s du %s a été supprimé, mais la mission est terminée ou en attente de validation : elle est conservée.', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission))), '/admin/requests');
+                $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, sprintf('Google : l\'événement de %s du %s a été supprimé, mais la mission est terminée ou en attente de validation : elle est conservée.', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission, $this->localTime->zoneForMission($mission)))), '/admin/requests');
                 $mission->setLastSyncAt(new \DateTime());
             }
 
@@ -414,7 +421,7 @@ class GoogleSyncService
         $mission->setStatus(CleaningRequest::STATUS_CANCELLED);
         $mission->setNeedsConfirmation(false);
         $this->markSynced($mission);
-        $label = sprintf('%s du %s', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission)));
+        $label = sprintf('%s du %s', $mission->getProperty()->getName(), GoogleEventTime::format(GoogleEventTime::missionStart($mission, $this->localTime->zoneForMission($mission))));
         $this->log($mission, SyncLog::ACTION_DELETE, SyncLog::SOURCE_GOOGLE, sprintf('Événement supprimé dans Google : mission #%d annulée (%s)', $mission->getId(), $label));
         $this->notificationService->notifyAdmins(Notification::TYPE_GOOGLE_CHANGE, 'Supprimé dans Google Agenda — mission annulée : '.$label, '/admin/requests');
         if (null !== ($agent = $mission->getAssignedCleaner()) && $agent->isActive()) {

@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Secteur {{ sector.name }} — DP Services{% endblock %}
+{% block page_title %}Secteur {{ sector.name }}{% endblock %}
+
+{% block body %}
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon">{{ icon('horloge') }}</div>
+            <div><h2>Fuseau horaire de « {{ sector.name }} »</h2><p>Le changement s’applique tout de suite à tous les logements de ce secteur.</p></div>
+        </div>
+        {{ form_start(form, {attr: {class: 'form-card__body'}}) }}
+            {{ form_row(form.timezone) }}
+            <div class="form-card__actions">
+                <a href="{{ path('app_sectors') }}" class="btn">{{ icon('gauche') }}Retour</a>
+                <button type="submit" class="btn btn--principal">{{ icon('coche') }}Enregistrer</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

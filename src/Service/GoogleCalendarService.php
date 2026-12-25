@@ -5,10 +5,11 @@ namespace App\Service;
 use App\Entity\CleaningRequest;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\Google\GoogleAuthRevokedException;
+use App\Service\Google\GoogleEventTime;
+use App\Service\Time\LocalTime;
 use Google\Client as GoogleClient;
 use Google\Service\Calendar as GoogleCalendar;
 use Google\Service\Calendar\Event as GoogleEvent;
-use Google\Service\Calendar\EventDateTime;
 use GuzzleHttp\Client as GuzzleHttpClient;
 use Psr\Log\LoggerInterface;
 
@@ -46,6 +47,7 @@ class GoogleCalendarService implements CalendarGatewayInterface
         private readonly string $googleCalendarId,
         private readonly ?string $googleRefreshToken,
         private readonly LoggerInterface $logger,
+        private readonly LocalTime $localTime,
     ) {
         $this->client = new GoogleClient();
         $this->client->setClientId($this->googleClientId);
@@ -285,19 +287,6 @@ class GoogleCalendarService implements CalendarGatewayInterface
      */
     private function buildGoogleEvent(CleaningRequest $cleaningRequest): GoogleEvent
     {
-        $scheduledDate = $cleaningRequest->getScheduledDate();
-        $scheduledTime = $cleaningRequest->getScheduledTime();
-
-        $parisTimezone = new \DateTimeZone('Europe/Paris');
-
-        $start = new \DateTime(
-            $scheduledDate->format('Y-m-d').' '.$scheduledTime->format('H:i:s'),
-            $parisTimezone
-        );
-
-        $durationMinutes = $cleaningRequest->getService()?->getDuration() ?? 60;
-        $end = (clone $start)->modify(sprintf('+%d minutes', $durationMinutes));
-
         $event = new GoogleEvent();
         $event->setSummary($this->buildEventTitle($cleaningRequest));
         $event->setDescription($cleaningRequest->getComment() ?? '');
@@ -315,14 +304,9 @@ class GoogleCalendarService implements CalendarGatewayInterface
             $event->setExtendedProperties($extended);
         }
 
-        $eventStart = new EventDateTime();
-        $eventStart->setDateTime($start->format(\DateTime::RFC3339));
-        $eventStart->setTimeZone('Europe/Paris');
+        // Lot 2 : heure locale du logement, avec son fuseau (Europe/Paris ou Indian/Reunion).
+        [$eventStart, $eventEnd] = GoogleEventTime::eventTimes($cleaningRequest, $this->localTime->zoneForMission($cleaningRequest));
         $event->setStart($eventStart);
-
-        $eventEnd = new EventDateTime();
-        $eventEnd->setDateTime($end->format(\DateTime::RFC3339));
-        $eventEnd->setTimeZone('Europe/Paris');
         $event->setEnd($eventEnd);
 
         return $event;

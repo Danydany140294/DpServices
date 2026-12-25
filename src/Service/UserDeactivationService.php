@@ -7,6 +7,7 @@ use App\Entity\Notification;
 use App\Entity\User;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\UserRepository;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,6 +22,7 @@ final class UserDeactivationService
         private readonly UserRepository $users,
         private readonly NotificationService $notifications,
         private readonly ActivityLogService $activityLog,
+        private readonly LocalTime $localTime,
     ) {
     }
 
@@ -36,10 +38,12 @@ final class UserDeactivationService
             ->andWhere('m.scheduledDate >= :today')
             ->andWhere('m.status NOT IN (:closed)')
             ->setParameter('user', $user)
-            ->setParameter('today', new \DateTime('today'))
+            ->setParameter('today', $this->localTime->earliestTodayForQuery())
             ->setParameter('closed', [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_CANCELLED, CleaningRequest::STATUS_AWAITING_VALIDATION])
             ->getQuery()
             ->getResult();
+        // Lot 2 : « à venir » se juge à l'heure du logement de chaque mission.
+        $upcoming = array_values(array_filter($upcoming, fn (CleaningRequest $m) => !$this->localTime->isPastDayForProperty($m->getScheduledDate(), $m->getProperty())));
 
         foreach ($upcoming as $mission) {
             $mission->setAssignedCleaner(null);

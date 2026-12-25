@@ -5,6 +5,7 @@ namespace App\Service\Property;
 use App\Entity\CleaningRequest;
 use App\Entity\Property;
 use App\Entity\User;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,7 +21,7 @@ final class AccessCodePolicy
 {
     public const DAYS_AROUND = 0;
 
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(private readonly EntityManagerInterface $em, private readonly LocalTime $time)
     {
     }
 
@@ -39,7 +40,8 @@ final class AccessCodePolicy
         if (!in_array('ROLE_CLEANER', $roles, true)) {
             return false;
         }
-        $today = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Paris'));
+        // « Aujourd'hui » à l'heure locale du logement (lot 2 : fuseau de son secteur).
+        $today = $this->time->today($this->time->zoneForProperty($property));
         $count = (int) $this->em->createQueryBuilder()
             ->select('COUNT(m.id)')
             ->from(CleaningRequest::class, 'm')

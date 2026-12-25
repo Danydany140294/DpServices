@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\CleaningRequest;
 use App\Entity\Notification;
 use App\Entity\User;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -19,7 +20,14 @@ class NotificationService
         private readonly CleanerSmsService $cleanerSmsService,
         private readonly LoggerInterface $logger,
         private readonly ActivityLogService $journal,
+        private readonly LocalTime $localTime,
     ) {
+    }
+
+    /** Lot 2 (fuseaux) : « 10:00 (heure de La Réunion) » pour un logement hors métropole, « 10:00 » sinon. */
+    private function heure(CleaningRequest $m): string
+    {
+        return $m->getScheduledTime()->format('H:i').LocalTime::zoneSuffix($this->localTime->zoneForMission($m));
     }
 
     /**
@@ -97,7 +105,7 @@ class NotificationService
             'Nouvelle mission : %s le %s à %s',
             $cleaningRequest->getProperty()->getName(),
             $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-            $cleaningRequest->getScheduledTime()->format('H:i')
+            $this->heure($cleaningRequest)
         );
 
         $this->notify($cleaner, Notification::TYPE_MISSION_ASSIGNED, $message, $calendarUrl);
@@ -115,7 +123,7 @@ class NotificationService
             'Mission annulée : %s le %s à %s',
             $cleaningRequest->getProperty()->getName(),
             $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-            $cleaningRequest->getScheduledTime()->format('H:i')
+            $this->heure($cleaningRequest)
         );
 
         $this->notify($cleaner, Notification::TYPE_MISSION_CANCELLED, $message);
@@ -133,7 +141,7 @@ class NotificationService
             'Rappel : mission non consultée — %s le %s à %s',
             $cleaningRequest->getProperty()->getName(),
             $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-            $cleaningRequest->getScheduledTime()->format('H:i')
+            $this->heure($cleaningRequest)
         );
 
         $this->notify($cleaner, Notification::TYPE_MISSION_REMINDER, $message);
@@ -157,7 +165,7 @@ class NotificationService
             'Ménage terminé : %s le %s à %s',
             $cleaningRequest->getProperty()->getName(),
             $cleaningRequest->getScheduledDate()->format('d/m/Y'),
-            $cleaningRequest->getScheduledTime()->format('H:i')
+            $this->heure($cleaningRequest)
         );
 
         $this->notify($owner, Notification::TYPE_MISSION_COMPLETED, $message);

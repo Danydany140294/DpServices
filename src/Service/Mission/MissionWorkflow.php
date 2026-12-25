@@ -9,6 +9,7 @@ use App\Service\ActivityLogService;
 use App\Service\EmailService;
 use App\Service\GoogleSyncService;
 use App\Service\NotificationService;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -85,6 +86,7 @@ final class MissionWorkflow
         private readonly ActivityLogService $journal,
         private readonly EmailService $emails,
         private readonly LoggerInterface $logger,
+        private readonly LocalTime $time,
     ) {
     }
 
@@ -99,15 +101,15 @@ final class MissionWorkflow
         if (!in_array($m->getStatus(), $rule['from'], true)) {
             return false;
         }
-        if (self::AGENT_START === $action && (null !== $m->getStartedAt() || $m->getScheduledDate()?->format('Y-m-d') > $this->today())) {
+        if (self::AGENT_START === $action && (null !== $m->getStartedAt() || $m->getScheduledDate()?->format('Y-m-d') > $this->today($m))) {
             return false;
         }
         // Session 3, point 9 (décision) : le propriétaire annule jusqu'à 24 h avant l'heure prévue.
-        if (self::OWNER_CANCEL === $action && !OwnerCancellationPolicy::allows($m->getScheduledAt(), $this->now())) {
+        if (self::OWNER_CANCEL === $action && !OwnerCancellationPolicy::allows($this->time->scheduledAt($m), $this->now())) {
             return false;
         }
         // Session 3, point 7 (décision) : l'agent ne termine pas une mission avant le jour prévu.
-        if (self::AGENT_COMPLETE === $action && (null === $m->getScheduledDate() || $m->getScheduledDate()->format('Y-m-d') > $this->today())) {
+        if (self::AGENT_COMPLETE === $action && (null === $m->getScheduledDate() || $m->getScheduledDate()->format('Y-m-d') > $this->today($m))) {
             return false;
         }
 
@@ -125,7 +127,7 @@ final class MissionWorkflow
             && in_array('ROLE_OWNER', $actor->getRoles(), true)
             && $m->getProperty()?->getOwner()?->getId() === $actor->getId()
             && in_array($m->getStatus(), self::RULES[self::OWNER_CANCEL]['from'], true)
-            && !OwnerCancellationPolicy::allows($m->getScheduledAt(), $this->now());
+            && !OwnerCancellationPolicy::allows($this->time->scheduledAt($m), $this->now());
     }
 
     public function assertCan(string $action, CleaningRequest $m, ?UserInterface $actor): void
@@ -245,7 +247,7 @@ final class MissionWorkflow
         if (!$scheduleChanged && !$cleanerChanged) {
             return;
         }
-        $sms = self::V === $m->getStatus() && ($this->isUpcoming($m) || ($before['date'] && $this->isUpcomingAt($before['date'], $before['time'])));
+        $sms = self::V === $m->getStatus() && ($this->isUpcoming($m) || ($before['date'] && $this->isUpcomingAt($before['date'], $before['time'], $m)));
         $place = (string) $m->getProperty()?->getName();
         $scheduleText = $scheduleChanged ? sprintf(' : %s → %s', $oldWhen, $newWhen) : ' le '.$newWhen;
 
@@ -405,26 +407,27 @@ final class MissionWorkflow
 
     private function now(): \DateTimeImmutable
     {
-        return new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        return $this->time->now();
     }
 
-    private function today(): string
+    /** Date du jour à l'heure locale du logement de la mission (lot 2 : fuseau de son secteur). */
+    private function today(CleaningRequest $m): string
     {
-        return $this->now()->format('Y-m-d');
+        return $this->time->todayString($this->time->zoneForMission($m));
     }
 
     // ------------------------------------------------------------- outils
 
     public function isUpcoming(CleaningRequest $m): bool
     {
-        $at = $m->getScheduledAt();
+        $at = $this->time->scheduledAt($m);
 
-        return null !== $at && $at >= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        return null !== $at && $at >= $this->now();
     }
 
-    private function isUpcomingAt(string $date, ?string $time): bool
+    private function isUpcomingAt(string $date, ?string $time, CleaningRequest $m): bool
     {
-        return new \DateTimeImmutable($date.' '.($time ?? '00:00'), new \DateTimeZone('Europe/Paris')) >= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        return new \DateTimeImmutable($date.' '.($time ?? '00:00'), $this->time->zoneForMission($m)) >= $this->now();
     }
 
     private function notifyOwner(CleaningRequest $m, User $actor, string $type, string $message): void

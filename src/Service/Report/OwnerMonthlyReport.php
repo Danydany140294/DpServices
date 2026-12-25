@@ -7,6 +7,7 @@ use App\Entity\Property;
 use App\Entity\User;
 use App\Service\Company\CompanySettingsProvider;
 use App\Service\DevisPdfService;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Dompdf\Dompdf;
 use Twig\Environment;
@@ -28,6 +29,7 @@ final class OwnerMonthlyReport
         private readonly CompanySettingsProvider $company,
         private readonly DevisPdfService $pdf,
         private readonly Environment $twig,
+        private readonly LocalTime $localTime,
     ) {
     }
 
@@ -99,7 +101,7 @@ final class OwnerMonthlyReport
             /** @var CleaningRequest $m */
             $row = [
                 'date' => $m->getScheduledDate()?->format('d/m/Y'),
-                'time' => $m->getScheduledTime()?->format('H:i'),
+                'time' => $m->getScheduledTime()?->format('H:i').LocalTime::zoneSuffix($this->localTime->zoneForMission($m)),
                 'property' => $m->getProperty()?->getName(),
                 'service' => $m->getService()?->getName(),
             ];
@@ -121,7 +123,8 @@ final class OwnerMonthlyReport
             $done[] = $row + [
                 // Prénom seulement : jamais le nom de famille de l'agent.
                 'agent' => $m->getAssignedCleaner()?->getFirstname(),
-                'hours' => $real ? sprintf('%s – %s', $start->format('H:i'), $end->format('H:i')) : null,
+                // Heures réelles ramenées au fuseau du logement (début et fin sont enregistrés en heure du serveur).
+                'hours' => $real ? sprintf('%s – %s', \DateTimeImmutable::createFromInterface($start)->setTimezone($this->localTime->zoneForMission($m))->format('H:i'), \DateTimeImmutable::createFromInterface($end)->setTimezone($this->localTime->zoneForMission($m))->format('H:i')) : null,
                 'duration' => self::minutes($minutes),
                 'real' => $real,
             ];

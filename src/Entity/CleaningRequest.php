@@ -41,14 +41,17 @@ class CleaningRequest
         return self::statusLabel($this->status);
     }
 
-    /** Date et heure prévues, en heure de Paris. */
-    public function getScheduledAt(): ?\DateTimeImmutable
+    /**
+     * Date et heure prévues, à l'heure locale du logement. Le fuseau vient de son secteur
+     * (voir App\Service\Time\LocalTime::scheduledAt) ; sans précision : Europe/Paris.
+     */
+    public function getScheduledAt(?\DateTimeZone $zone = null): ?\DateTimeImmutable
     {
         if (null === $this->scheduledDate) {
             return null;
         }
 
-        return new \DateTimeImmutable($this->scheduledDate->format('Y-m-d').' '.($this->scheduledTime?->format('H:i:s') ?? '00:00:00'), new \DateTimeZone('Europe/Paris'));
+        return new \DateTimeImmutable($this->scheduledDate->format('Y-m-d').' '.($this->scheduledTime?->format('H:i:s') ?? '00:00:00'), $zone ?? new \DateTimeZone('Europe/Paris'));
     }
 
     public const STATUSES = [
