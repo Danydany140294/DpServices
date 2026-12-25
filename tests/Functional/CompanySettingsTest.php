@@ -20,6 +20,15 @@ final class CompanySettingsTest extends AppWebTestCase
         return static::getContainer()->get(Environment::class)->render('devis/pdf.html.twig', ['devis' => $devis, 'company' => $company]);
     }
 
+    public function testNoPhoneInCodeAndEmptyPhoneIsNotShown(): void
+    {
+        self::assertNull(CompanySettings::DEFAULTS['phone'], 'le téléphone se règle seulement dans Paramètres');
+        $html = $this->pdfHtml();
+        self::assertStringNotContainsString('<br><br>', preg_replace('/\s+/', '', $html) ?? '');
+        self::assertStringNotContainsString(' ·  · ', $html);
+        self::assertStringNotContainsString('tel:', $html);
+    }
+
     public function testDefaultsKeepThePreviousQuote(): void
     {
         $html = $this->pdfHtml();
@@ -51,7 +60,6 @@ final class CompanySettingsTest extends AppWebTestCase
         self::assertStringContainsString('06 39 98 00 01', $html);
         self::assertStringContainsString('SIRET 123 456 789 00012', $html);
         self::assertStringContainsString('Devis valable 45 jours', $html);
-        self::assertStringNotContainsString('06 08 12 81 03', $html);
 
         static::getContainer()->get(EmailService::class)->sendDevis('client@example.test', 'Client', '%PDF-1.4', 7);
         $email = self::getMailerMessage();

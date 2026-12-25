@@ -19,7 +19,8 @@ class CompanySettings
     /** Valeurs utilisées tant que l'admin n'a rien enregistré (celles d'avant la partie 2 a). */
     public const DEFAULTS = [
         'name' => 'DP Services Sud',
-        'phone' => '06 08 12 81 03',
+        // Aucun numéro dans le code : il se règle seulement dans Paramètres (vide = rien ne s'affiche).
+        'phone' => null,
         'email' => 'Dpservicesud@gmail.com',
         'address' => null,
         'siret' => null,
