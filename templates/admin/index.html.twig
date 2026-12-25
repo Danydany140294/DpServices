@@ -28,68 +28,86 @@
        du mois précédent (ex: compter les pendingRequests d'il y a 7
        jours). Retiré pour l'instant pour ne pas afficher un chiffre
        inventé qui n'aurait pas de sens métier réel. -- #}
-    {# -- Fins de mission à valider + missions oubliées (point A5) -- #}
-    {% if finsAValider|length > 0 or missionsOubliees > 0 or missionsSansAgent > 0 or tachesEnEchec > 0 or problemesOuverts > 0 or logementsSansAdresse > 0 or demandesPassees > 0 or missionsProprietaireInactif > 0 %}
-        <div class="card dash-todo">
-            <div class="dash-card-head">
-                <h3>À traiter</h3>
+    {# Lot 2 (dernière retouche, couleurs en essai) : bandeau en tête, repère = maquette admin 2 « Bandeau pétrole ».
+       Les chiffres importants en grand, puis « À traiter » avec de vrais boutons. Seules des données réelles. #}
+    {% set jours_fr = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] %}
+    {% set mois_fr = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+    {% set maintenant = 'now'|date('U') %}
+    {% set nb_a_traiter = (finsAValider|length > 0 ? 1 : 0) + (demandesPassees > 0 ? 1 : 0) + (missionsProprietaireInactif > 0 ? 1 : 0) + (missionsSansAgent > 0 ? 1 : 0) + (problemesOuverts > 0 ? 1 : 0) + (logementsSansAdresse > 0 ? 1 : 0) + (tachesEnEchec > 0 ? 1 : 0) + (missionsOubliees > 0 ? 1 : 0) %}
+    <section class="bandeau-admin" aria-labelledby="titre-bandeau">
+        <div class="bandeau-admin__tete">
+            <div>
+                <p class="bandeau-admin__date">{{ jours_fr[maintenant|date('w')] }} {{ maintenant|date('j') }} {{ mois_fr[maintenant|date('n') - 1] }}</p>
+                <h2 id="titre-bandeau">Votre journée</h2>
             </div>
-            {% if finsAValider|length > 0 %}
-                <p><strong>{{ finsAValider|length }}</strong> fin{{ finsAValider|length > 1 ? 's' : '' }} de mission à valider
-                    — <a href="{{ path('app_requests', {status: 'AWAITING_VALIDATION'}) }}" class="dash-link">Valider ou renvoyer</a></p>
-                <ul class="dash-list">
-                    {% for m in finsAValider|slice(0, 5) %}
-                        <li class="dash-li-sub">{{ m.scheduledDate|date('d/m') }} — {{ m.property.name }}{% if m.assignedCleaner %} ({{ m.assignedCleaner.firstname }}){% endif %}</li>
-                    {% endfor %}
+        </div>
+
+        <ul class="chiffres-admin dash-kpis" aria-label="Chiffres du jour">
+            <li class="dash-kpi"><a href="{{ path('app_requests', {status: 'PENDING'}) }}"{% if pendingRequests > 0 %} class="a-voir"{% endif %}><strong class="dash-kpi-value">{{ pendingRequests }}</strong><span class="dash-kpi-label">Demandes en attente</span></a></li>
+            <li class="dash-kpi"><a href="{{ path('app_calendar') }}"><strong class="dash-kpi-value">{{ missionsAujourdhuiCount }}</strong><span class="dash-kpi-label">Missions du jour</span></a></li>
+            <li class="dash-kpi"><a href="{{ path('app_requests', {status: 'AWAITING_VALIDATION'}) }}"{% if finsAValider|length > 0 %} class="a-voir"{% endif %}><strong class="dash-kpi-value">{{ finsAValider|length }}</strong><span class="dash-kpi-label">Fins de mission à valider</span></a></li>
+            <li class="dash-kpi"><a href="{{ path('app_incidents') }}"{% if problemesOuverts > 0 %} class="a-voir"{% endif %}><strong class="dash-kpi-value">{{ problemesOuverts }}</strong><span class="dash-kpi-label">Problèmes ouverts</span></a></li>
+        </ul>
+
+        <div class="a-traiter dash-todo">
+            <h3>{{ icon('alerte') }}À traiter{% if nb_a_traiter > 0 %} <span class="a-traiter__compte">({{ nb_a_traiter }})</span>{% endif %}</h3>
+            {% if nb_a_traiter == 0 %}
+                <p class="a-traiter__rien">Rien à traiter pour le moment.</p>
+            {% else %}
+                <ul class="a-traiter__liste">
+                    {% if finsAValider|length > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ finsAValider|length }}</strong> fin{{ finsAValider|length > 1 ? 's' : '' }} de mission à valider
+                                <small>{% for m in finsAValider|slice(0, 3) %}{{ m.scheduledDate|date('d/m') }} — {{ m.property.name }}{% if m.assignedCleaner %} ({{ m.assignedCleaner.firstname }}){% endif %}{{ not loop.last ? ' · ' }}{% endfor %}{% if finsAValider|length > 3 %} …{% endif %}</small></p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_requests', {status: 'AWAITING_VALIDATION'}) }}" class="btn btn--petit">Valider ou renvoyer</a></span>
+                        </li>
+                    {% endif %}
+                    {% if demandesPassees > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ demandesPassees }}</strong> demande{{ demandesPassees > 1 ? 's' : '' }} à valider dont la date est passée</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_requests', {pastPending: 1}) }}" class="btn btn--petit">Valider, déplacer ou annuler</a></span>
+                        </li>
+                    {% endif %}
+                    {% if missionsProprietaireInactif > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ missionsProprietaireInactif }}</strong> mission{{ missionsProprietaireInactif > 1 ? 's' : '' }} à venir d'un propriétaire désactivé : rien n'a été annulé</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_requests', {inactiveOwner: 1}) }}" class="btn btn--petit">Voir</a></span>
+                        </li>
+                    {% endif %}
+                    {% if missionsSansAgent > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ missionsSansAgent }}</strong> mission{{ missionsSansAgent > 1 ? 's' : '' }} validée{{ missionsSansAgent > 1 ? 's' : '' }} à venir sans agent</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_requests', {unassigned: 1}) }}" class="btn btn--petit">Assigner</a></span>
+                        </li>
+                    {% endif %}
+                    {% if problemesOuverts > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ problemesOuverts }}</strong> problème{{ problemesOuverts > 1 ? 's' : '' }} signalé{{ problemesOuverts > 1 ? 's' : '' }} non résolu{{ problemesOuverts > 1 ? 's' : '' }}</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_incidents') }}" class="btn btn--petit">Voir</a></span>
+                        </li>
+                    {% endif %}
+                    {% if logementsSansAdresse > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ logementsSansAdresse }}</strong> logement{{ logementsSansAdresse > 1 ? 's' : '' }} sans adresse : l'agent ne peut pas s'y rendre</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_properties') }}" class="btn btn--petit">Compléter</a></span>
+                        </li>
+                    {% endif %}
+                    {% if tachesEnEchec > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ tachesEnEchec }}</strong> tâche{{ tachesEnEchec > 1 ? 's' : '' }} planifiée{{ tachesEnEchec > 1 ? 's' : '' }} en échec</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_sync_status') }}" class="btn btn--petit">Voir</a></span>
+                        </li>
+                    {% endif %}
+                    {% if missionsOubliees > 0 %}
+                        <li class="a-traiter__item">
+                            <p class="a-traiter__texte"><strong>{{ missionsOubliees }}</strong> mission{{ missionsOubliees > 1 ? 's' : '' }} passée{{ missionsOubliees > 1 ? 's' : '' }} jamais terminée{{ missionsOubliees > 1 ? 's' : '' }}</p>
+                            <span class="a-traiter__actions"><a href="{{ path('app_requests', {overdue: 1}) }}" class="btn btn--petit">Voir</a></span>
+                        </li>
+                    {% endif %}
                 </ul>
             {% endif %}
-            {% if demandesPassees > 0 %}
-                <p><strong>{{ demandesPassees }}</strong> demande{{ demandesPassees > 1 ? 's' : '' }} à valider dont la date est passée
-                    — <a href="{{ path('app_requests', {pastPending: 1}) }}" class="dash-link">Valider, déplacer ou annuler</a></p>
-            {% endif %}
-            {% if missionsProprietaireInactif > 0 %}
-                <p><strong>{{ missionsProprietaireInactif }}</strong> mission{{ missionsProprietaireInactif > 1 ? 's' : '' }} à venir d'un propriétaire désactivé : rien n'a été annulé
-                    — <a href="{{ path('app_requests', {inactiveOwner: 1}) }}" class="dash-link">Voir</a></p>
-            {% endif %}
-            {% if missionsSansAgent > 0 %}
-                <p><strong>{{ missionsSansAgent }}</strong> mission{{ missionsSansAgent > 1 ? 's' : '' }} validée{{ missionsSansAgent > 1 ? 's' : '' }} à venir sans agent
-                    — <a href="{{ path('app_requests', {unassigned: 1}) }}" class="dash-link">Assigner</a></p>
-            {% endif %}
-            {% if problemesOuverts > 0 %}
-                <p><strong>{{ problemesOuverts }}</strong> problème{{ problemesOuverts > 1 ? 's' : '' }} signalé{{ problemesOuverts > 1 ? 's' : '' }} non résolu{{ problemesOuverts > 1 ? 's' : '' }}
-                    — <a href="{{ path('app_incidents') }}" class="dash-link">Voir</a></p>
-            {% endif %}
-            {% if logementsSansAdresse > 0 %}
-                <p><strong>{{ logementsSansAdresse }}</strong> logement{{ logementsSansAdresse > 1 ? 's' : '' }} sans adresse : l'agent ne peut pas s'y rendre
-                    — <a href="{{ path('app_properties') }}" class="dash-link">Compléter</a></p>
-            {% endif %}
-            {% if tachesEnEchec > 0 %}
-                <p><strong>{{ tachesEnEchec }}</strong> tâche{{ tachesEnEchec > 1 ? 's' : '' }} planifiée{{ tachesEnEchec > 1 ? 's' : '' }} en échec
-                    — <a href="{{ path('app_sync_status') }}" class="dash-link">Voir</a></p>
-            {% endif %}
-            {% if missionsOubliees > 0 %}
-                <p><strong>{{ missionsOubliees }}</strong> mission{{ missionsOubliees > 1 ? 's' : '' }} passée{{ missionsOubliees > 1 ? 's' : '' }} jamais terminée{{ missionsOubliees > 1 ? 's' : '' }}
-                    — <a href="{{ path('app_requests', {overdue: 1}) }}" class="dash-link">Voir</a></p>
-            {% endif %}
         </div>
-    {% endif %}
-
-    <div class="dash-kpis">
-
-        <div class="dash-kpi">
-            <div class="dash-kpi-icon dash-kpi-icon--gold"><i class="fa-solid fa-clipboard-list"></i></div>
-            <div class="dash-kpi-value">{{ pendingRequests }}</div>
-            <div class="dash-kpi-label">Demandes en attente</div>
-        </div>
-
-        <div class="dash-kpi">
-            <div class="dash-kpi-icon dash-kpi-icon--teal"><i class="fa-solid fa-calendar-day"></i></div>
-            <div class="dash-kpi-value">{{ missionsAujourdhuiCount }}</div>
-            <div class="dash-kpi-label">Missions du jour</div>
-        </div>
-
-        {# Session 3, point 11 : cartes « Revenus » et « Taux de satisfaction » retirées (aucune donnée réelle). #}
-    </div>
+    </section>
 
     {# ════════════════════════════════════════════════════════════════
        CALENDRIER (semaine) + DEMANDES À VALIDER
@@ -144,15 +162,19 @@
                     {% set evenementsList = evenements|default([]) %}
                     {% for col in 0..6 %}
                         <div class="dash-cal-col">
+                            {# Essai couleurs : les missions d'un même jour sont empilées l'une sous l'autre (pleine largeur, nom du logement lisible). #}
+                            {% set n_empile = evenementsList|filter(x => x.day == col and x.mode == 'stacked')|length %}
+                            {% set k_empile = 0 %}
                             {% for e in evenementsList %}
                                 {% if e.day == col %}
                                     {% if e.mode == 'stacked' %}
-    <div class="dash-event dash-event--stacked" style="top:{{ e.top }}%; left:{{ e.left }}%; width:{{ e.width }}%; right:auto; background:{{ e.color }}; border-color:{{ e.color }}; color:{{ e.color|text_on }};">
-        <div class="t">{{ e.title }}</div>
-        <div class="p">{{ e.place }}</div>
+    <div class="dash-event dash-event--stacked dash-event--empile" title="{{ e.place }} — {{ e.title }}" style="--c:{{ e.color }}; top:min(calc({{ e.top }}% + {{ k_empile * 48 }}px), calc(100% - {{ (n_empile - k_empile) * 48 }}px)); left:{{ e.left }}%; width:{{ e.width }}%; right:auto; background:{{ e.color }}; border-color:{{ e.color }}; color:{{ e.color|text_on }};">
+        <div class="t">{{ e.place ?: e.title }}</div>
+        <div class="p">{{ e.title }}</div>
     </div>
+    {% set k_empile = k_empile + 1 %}
 {% else %}
-                                        <div class="dash-event" style="top:{{ e.top }}%; background:{{ e.color }}; border-color:{{ e.color }}; color:{{ e.color|text_on }};">
+                                        <div class="dash-event" title="{{ e.place }} — {{ e.title }}" style="--c:{{ e.color }}; top:{{ e.top }}%; background:{{ e.color }}; border-color:{{ e.color }}; color:{{ e.color|text_on }};">
                                             <div class="t">{{ e.title }}</div>
                                             <div class="p">{{ e.place }}</div>
                                         </div>

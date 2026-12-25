@@ -37,3 +37,5 @@
 @import "./mise-en-page/navigation.css";
 @import "./pages/connexion.css";
 @import "./pages/erreurs.css";
+/* Couleurs de l’admin : « Eucalyptus » (chargées en dernier : elles priment sur les jetons communs). */
+@import "./ecrans/admin-couleurs.css";

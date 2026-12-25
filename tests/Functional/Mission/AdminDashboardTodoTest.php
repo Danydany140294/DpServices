@@ -60,7 +60,11 @@ final class AdminDashboardTodoTest extends AppWebTestCase
         $kpis = $crawler->filter('.dash-kpis')->text();
         self::assertStringNotContainsString('Revenus', $kpis);
         self::assertStringNotContainsString('satisfaction', $kpis);
-        self::assertCount(2, $crawler->filter('.dash-kpis .dash-kpi'));
+        // Lot 2 (couleurs en essai) : 4 chiffres, tous issus de vraies données.
+        self::assertCount(4, $crawler->filter('.dash-kpis .dash-kpi'));
+        foreach (['Demandes en attente', 'Missions du jour', 'Fins de mission à valider', 'Problèmes ouverts'] as $libelle) {
+            self::assertStringContainsString($libelle, $kpis);
+        }
     }
 
     public function testInvalidDateFilterDoesNotCrash(): void

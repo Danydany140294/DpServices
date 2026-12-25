@@ -1,0 +1,135 @@
+/* =====================================================================
+   Couleurs de l'admin — proposition 1 « Eucalyptus » (choisie le 25/12/2026).
+   Fond eucalyptus, blocs vert très clair, touches de pêche pour ce qui demande l'attention.
+
+   Règles :
+   - aucun blanc pur : cartes, champs, tableaux et en-tête sont teintés ;
+   - chaque bloc se détache par sa couleur ET un contour à 3 : 1 au moins ;
+   - textes courants à 7 : 1 au moins, textes secondaires à 4,5 : 1 au moins ;
+   - la pêche a UN rôle : « ce qui demande mon attention » (bloc À traiter et ses chiffres).
+     Elle n'est jamais utilisée pour un statut : « En retard », « Annulée » et « Fin à valider »
+     gardent leur pastille, leur icône et leur mot.
+   ===================================================================== */
+
+.espace-admin {
+  --fond: #D9E6E0; --fond-2: #CFDFD8; --surface: #ECF4EF; --surface-2: #E1EDE6;
+  --ligne: #AFC5BC; --ligne-carte: #6A857B; --ligne-champ: #58776D; --champ-f: #F3F8F5;
+  --texte: #0B1F1A; --texte-2: #2F4741;
+  --vert-doux: #D0E4DB;
+  --ombre-carte: 0 1px 2px rgba(11, 31, 26, .10), 0 6px 18px rgba(11, 31, 26, .07);
+  --bandeau-fond: #C9DDD4; --bandeau-uni: #C9DDD4; --bandeau-t: #0B1F1A; --bandeau-t2: #28403A; --bandeau-ligne: #6A857B;
+  --chiffre-f: #ECF4EF; --chiffre-t: #0B1F1A;
+  --pastel-f: #FADDC6; --pastel-t: #4A2208; --pastel-ligne: #A4592A;
+}
+
+/* =====================================================================
+   Lisibilité (contenu de l'admin seulement)
+   ===================================================================== */
+.espace-admin .contenu { font-size: 16px; color: var(--texte); }
+.espace-admin .barre-haut { background: color-mix(in srgb, var(--fond) 94%, transparent); border-bottom: 1px solid var(--ligne-carte); }
+
+/* Blocs : couleur + contour visible + légère ombre */
+.espace-admin .contenu .card,
+.espace-admin .contenu .dash-kpi,
+.espace-admin .contenu .form-card,
+.espace-admin .contenu .filters,
+.espace-admin .contenu .table-container,
+.espace-admin .contenu .data-table,
+.espace-admin .contenu .statuts-demandes-bloc,
+.espace-admin .contenu .mission-card,
+.espace-admin .contenu .empty-state {
+  background: var(--surface); border: 1px solid var(--ligne-carte); box-shadow: var(--ombre-carte);
+}
+.espace-admin .contenu .dash-list-item { background: var(--surface-2); border: 1px solid var(--ligne); }
+
+/* Titres de blocs plus grands, textes foncés, plus de gris pâle */
+.espace-admin .contenu .dash-card-head h3,
+.espace-admin .contenu .card > h3,
+.espace-admin .contenu .card-title { font: var(--titre-poids) 22px/1.25 var(--police-titre); color: var(--texte); }
+.espace-admin .contenu .dash-card-head h3 .dim { font: 400 16px var(--police-texte); color: var(--texte-2); }
+.espace-admin .contenu .dash-link { font-size: 16px; font-weight: 700; color: var(--vert-texte); }
+.espace-admin .contenu .dim,
+.espace-admin .contenu .dash-li-sub,
+.espace-admin .contenu .dash-kpi-label,
+.espace-admin .contenu .text-muted,
+.espace-admin .contenu small { color: var(--texte-2); }
+.espace-admin .contenu .dash-li-sub,
+.espace-admin .contenu .dash-kpi-label { font-size: 16px; }
+
+/* Champs et tableaux : teintés, jamais blancs */
+.espace-admin .contenu input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="hidden"]),
+.espace-admin .contenu select,
+.espace-admin .contenu textarea,
+.espace-admin .barre-haut input { background-color: var(--champ-f); border-color: var(--ligne-champ); color: var(--texte); }
+.espace-admin .contenu table { background: var(--surface); }
+.espace-admin .contenu thead th { background: var(--surface-2); color: var(--texte); font-size: 15px; }
+.espace-admin .contenu tbody tr { background: var(--surface); }
+.espace-admin .contenu tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.espace-admin .contenu td, .espace-admin .contenu th { border-color: var(--ligne); }
+.espace-admin .report, .espace-admin .contenu .card-lg { background: var(--surface); }
+
+/* =====================================================================
+   Tableau de bord : bandeau (repère : maquette admin 2 « Bandeau pétrole »)
+   ===================================================================== */
+.bandeau-admin { display: grid; gap: var(--e-5); padding: var(--e-5); border-radius: var(--r-carte); background: var(--bandeau-fond); background-color: var(--bandeau-uni); color: var(--bandeau-t); margin-bottom: var(--e-5); border: 1px solid var(--bandeau-ligne); }
+.bandeau-admin__tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-2) var(--e-4); }
+.bandeau-admin__date { margin: 0; font: 700 15px var(--police-texte); letter-spacing: .08em; text-transform: uppercase; color: var(--bandeau-t2); }
+.bandeau-admin h2 { margin: 0; font: var(--titre-poids) clamp(26px, 3vw, 34px)/1.15 var(--police-titre); color: var(--bandeau-t); }
+.chiffres-admin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1024px) { .chiffres-admin { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.chiffres-admin a { display: grid; gap: 2px; min-height: 96px; padding: var(--e-4); border-radius: 16px; background: var(--chiffre-f); border: 1px solid var(--bandeau-ligne); color: var(--chiffre-t); text-decoration: none; }
+.chiffres-admin a:hover { border-color: var(--bandeau-t); }
+.chiffres-admin a:focus-visible { outline: 3px solid var(--or); outline-offset: 2px; }
+.chiffres-admin strong { font: 700 44px/1 var(--police-titre); font-variant-numeric: tabular-nums; }
+.chiffres-admin span { font: 600 16px/1.3 var(--police-texte); color: var(--bandeau-t2); }
+.chiffres-admin .a-voir { background: var(--pastel-f); border-color: var(--pastel-ligne); color: var(--pastel-t); }
+.chiffres-admin .a-voir span { color: var(--pastel-t); }
+
+/* À traiter : la couleur pastel signale ce qui demande votre attention, avec de vrais boutons */
+.a-traiter { display: grid; gap: var(--e-3); }
+.a-traiter h3 { margin: 0; font: var(--titre-poids) 24px/1.2 var(--police-titre); color: var(--bandeau-t); display: flex; align-items: center; gap: var(--e-2); }
+.a-traiter__liste { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1440px) { .a-traiter__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.a-traiter__item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-3) var(--e-4); border-radius: 14px; background: var(--pastel-f); color: var(--pastel-t); border: 1px solid var(--pastel-ligne); }
+.a-traiter__texte { min-width: 0; flex: 1 1 260px; font-size: 16px; line-height: 1.4; }
+.a-traiter__texte strong { font-size: 18px; }
+.a-traiter__texte small { display: block; color: var(--pastel-t); font-size: 15px; opacity: 1; }
+.a-traiter__actions { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.espace-admin .contenu .a-traiter__actions .btn { min-height: 44px; white-space: nowrap; background: var(--vert); border-color: var(--vert); color: var(--sur-vert); }
+.espace-admin .contenu .a-traiter__actions .btn:hover { background: var(--vert-vif); border-color: var(--vert-vif); }
+.a-traiter__rien { margin: 0; font-size: 16px; color: var(--bandeau-t2); }
+
+/* Calendrier : chaque mission sur une teinte claire de la couleur du logement (texte toujours foncé,
+   lisible quelle que soit la couleur choisie) avec un liseré de la couleur pleine à gauche. */
+.espace-admin .dash-event { background: color-mix(in srgb, var(--c, #039be5) 24%, var(--surface)) !important; color: var(--texte) !important; border: 1px solid color-mix(in srgb, var(--c, #039be5) 70%, var(--texte)) !important; border-left: 6px solid var(--c, #039be5) !important; text-align: left; }
+.espace-admin .dash-event .t, .espace-admin .dash-event .p { color: var(--texte); opacity: 1; }
+.espace-admin .dash-event--empile { left: 3px !important; right: 3px !important; width: auto !important; padding: 4px 6px; }
+.espace-admin .dash-event--empile .t { font-weight: 700; line-height: 1.25; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; text-overflow: clip; overflow-wrap: anywhere; }
+.espace-admin .dash-event--empile .p { display: none; }
+.espace-admin .dash-cal-grid { background: var(--surface-2); border: 1px solid var(--ligne); }
+.espace-admin .dash-hour-line .h { color: var(--texte-2); font-size: 14px; }
+.espace-admin .dash-cal-day .dn { color: var(--texte-2); font-weight: 700; }
+.espace-admin .dash-cal-day .num { color: var(--texte); font-weight: 700; }
+
+/* Le bandeau remplace l'ancien bloc « À traiter » et les anciennes cartes de chiffres : on neutralise leurs cadres. */
+.espace-admin .contenu .chiffres-admin .dash-kpi { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; display: block; }
+.espace-admin .contenu .a-traiter.dash-todo { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
+.espace-admin .contenu .chiffres-admin .dash-kpi-value { color: inherit; font: 700 44px/1 var(--police-titre); }
+.espace-admin .contenu .chiffres-admin .dash-kpi-label { color: inherit; font-size: 16px; }
+.a-traiter__compte { font-family: var(--police-texte); font-size: 18px; font-weight: 700; color: var(--bandeau-t2); }
+.a-traiter h3 .icone, .a-traiter h3 svg { width: 24px; height: 24px; color: var(--pastel-ligne); }
+
+/* iPad (portrait et paysage) : 7 colonnes de 80 à 90 px coupaient les noms. La liste par jour (celle du
+   téléphone) s'affiche jusqu'à 1279 px, sur deux colonnes ; la grille revient sur ordinateur. */
+@media (max-width: 1279px) {
+  .espace-admin .dash-cal-days, .espace-admin .dash-cal-grid, .espace-admin .dash-cal-debord { display: none !important; }
+  .espace-admin .dash-cal-liste { display: grid; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .espace-admin .dash-cal-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-5); align-items: start; }
+  .espace-admin .dash-cal-liste__jour:nth-child(2) { border-top: 0; padding-top: 0; }
+}
+/* Liste par jour : la pastille de couleur du logement + une teinte claire, texte toujours foncé */
+.espace-admin .dash-cal-liste__pastille { width: 14px; height: 14px; }
+.espace-admin .dash-cal-liste__jour.is-aujourdhui { background: var(--vert-doux); border-radius: 14px; padding: var(--e-3); border: 1px solid var(--ligne-carte); }
+.espace-admin .dash-cal-liste__jour.is-aujourdhui + .dash-cal-liste__jour { border-top: 0; }
