@@ -1,0 +1,33 @@
+{#
+    Lot 2 : messages après une action (anciens « flash »). Dans la page, en haut du contenu :
+    ils ne cachent jamais un bouton, la cloche ni la barre du bas.
+    Réussite et information : role="status" (lues par les lecteurs d'écran), disparaissent seules.
+    Erreur et avertissement : role="alert", restent jusqu'à ce qu'on les ferme.
+#}
+{% set styles = {
+    success: ['ok', 'terminee', 'auto'],
+    info: ['info', 'info', 'auto'],
+    warning: ['attention', 'alerte', 'garde'],
+} %}
+<div class="messages" id="messages">
+    {%- for type, liste in app.flashes -%}
+        {%- for message in liste -%}
+            {%- if type == 'ai_suggestions' -%}
+                {# Donnée technique lue par la page devis, jamais affichée. #}
+            {%- elseif type == 'ai_summary' -%}
+                <div class="msg msg--info" role="status" data-message="garde">
+                    {{ icon('eclat') }}
+                    <p class="msg__texte">Résumé IA<small>{{ message|replace({'**': ''})|nl2br }}</small></p>
+                    <button type="button" class="icone-btn" data-message-fermer aria-label="Fermer le message">{{ icon('croix') }}</button>
+                </div>
+            {%- else -%}
+                {%- set s = styles[type] ?? ['erreur', 'alerte', 'garde'] -%}
+                <div class="msg msg--{{ s[0] }}" role="{{ s[2] == 'auto' ? 'status' : 'alert' }}" data-message="{{ s[2] }}">
+                    {{ icon(s[1]) }}
+                    <p class="msg__texte">{{ message }}</p>
+                    <button type="button" class="icone-btn" data-message-fermer aria-label="Fermer le message">{{ icon('croix') }}</button>
+                </div>
+            {%- endif -%}
+        {%- endfor -%}
+    {%- endfor -%}
+</div>

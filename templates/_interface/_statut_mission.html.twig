@@ -1,0 +1,10 @@
+{# Lot 2 : statut d'une mission = couleur + icône + mot (composant .statut). Variable attendue : statut (code). #}
+{% set st = {
+    PENDING: ['attente', 'sablier'],
+    PENDING_MODIFICATION: ['attente', 'sablier'],
+    VALIDATED: ['confirmee', 'calendrier-coche'],
+    AWAITING_VALIDATION: ['fin', 'drapeau'],
+    COMPLETED: ['terminee', 'terminee'],
+    CANCELLED: ['annulee', 'annuler'],
+}[statut] ?? ['attente', 'sablier'] %}
+<span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ statut|mission_status }}</span>

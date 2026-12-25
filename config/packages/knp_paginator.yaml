@@ -1,0 +1,4 @@
+# Lot 2 : la pagination par défaut de KnpPaginator n'avait aucun style (texte collé « 1 2 3 > >> »).
+knp_paginator:
+    template:
+        pagination: '_pagination.html.twig'

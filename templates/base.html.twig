@@ -1,470 +1,166 @@
+{#
+    Lot 2 : gabarit des espaces connectés (agent, propriétaire, administrateur).
+    Un seul jeu de composants ; l'espace (classe sur <body>) change les couleurs.
+    Téléphone : en-tête + barre du bas + volet du menu. iPad portrait : rail + même volet.
+    iPad paysage et ordinateur : menu latéral ouvert.
+#}
+{% set nav = navigation() %}
+{% set nb_non_lues = app.user ? unread_notifications_count(app.user) : 0 %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include '_interface/_tete.html.twig' with {couleur_theme: nav and nav.espace == 'proprio' ? '#2C5A40' : (nav and nav.espace == 'admin' ? '#0D2B30' : '#067A50')} %}
     <title>{% block title %}DP Services{% endblock %}</title>
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="{{ asset('assets/images/icons/icon-192.png') }}">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@600&display=swap" rel="stylesheet">
-    <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <meta name="theme-color" content="#14474A">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     {% block stylesheets %}{% endblock %}
-    {# {{ encore_entry_link_tags('app') }} #}
 </head>
-<body>
+<body class="{{ nav ? nav.classe : 'espace-vitrine sombre' }}">
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
-
-
-{# ── TOPBAR MOBILE (visible uniquement sur mobile <768px) ── #}
-    <header class="mobile-topbar">
-        {% if is_granted('ROLE_ADMIN') %}
-            {# ADMIN: Logo + Burger menu uniquement #}
-            <div class="mobile-topbar-logo">
-                <a href="{{ path('app_admin') }}" style="text-decoration: none;">
-                    <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services">
-                </a>
-            </div>
-            <button type="button" class="mobile-topbar-menu-btn" onclick="document.getElementById('mobile-drawer').classList.toggle('is-open')" aria-label="Menu">
-                <i class="fa-solid fa-bars"></i>
-            </button>
-        {% else %}
-            {# OWNER & CLEANER: Logo + Notifications + Avatar + Logout #}
-            <div class="mobile-topbar-logo">
-                <a href="{{ is_granted('ROLE_OWNER') ? path('app_owner') : path('app_cleaner') }}" style="text-decoration: none;">
-                    <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services">
-                </a>
-            </div>
-            <div class="mobile-topbar-actions">
-                {# Notifications #}
-                <div class="topbar-notif-wrapper">
-                    <button class="mobile-topbar-btn" type="button" aria-label="Notifications"
-                            onclick="document.getElementById('notif-dropdown').classList.toggle('is-open')">
-                        <i class="fa-solid fa-bell"></i>
-                        {% set unreadCount = unread_notifications_count(app.user) %}
-                        {% if unreadCount > 0 %}
-                            <span class="topbar-badge">{{ unreadCount }}</span>
-                        {% endif %}
-                    </button>
-                    <div id="notif-dropdown" class="topbar-notif-dropdown">
-                        {% set recentNotifs = recent_notifications(app.user, 8) %}
-                        {% if recentNotifs is empty %}
-                            <div class="topbar-notif-empty">Aucune notification</div>
-                        {% else %}
-                            {% for notif in recentNotifs %}
-                                <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
-                                    <button type="submit" class="topbar-notif-item topbar-notif-item--unread notif-read-btn">
-                                    <span class="topbar-notif-message">{{ notif.message }}</span>
-                                    <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                                    </button>
-                                </form>
-                            {% endfor %}
-                        {% endif %}
-                    </div>
-                </div>
-                {# Avatar + logout #}
-                {% if app.user %}
-                    <span class="mobile-topbar-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</span>
-                    {% include '_logout_form.html.twig' with {css: 'mobile-topbar-btn'} %}
-                {% endif %}
-            </div>
-        {% endif %}
-    </header>
-
-<div class="app-layout">
-
-    {# ── SIDEBAR DESKTOP (cachée sur mobile) ── #}
-    <aside class="sidebar">
-        <div class="sidebar-logo">
-    <a href="{{ is_granted('ROLE_ADMIN') ? path('app_admin') : (is_granted('ROLE_OWNER') ? path('app_owner') : path('app_cleaner')) }}">
-        <img src="{{ asset('assets/images/logologo.png') }}" alt="DP Services Sud">
-    </a>
-</div>
-
-        {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_admin') }}" {% if app.request.attributes.get('_route') == 'app_admin' %}class="active"{% endif %}><i class="fa-solid fa-gauge"></i> Dashboard</a>
-            <a href="{{ path('app_users') }}" {% if app.request.attributes.get('_route') starts with 'app_user' %}class="active"{% endif %}><i class="fa-solid fa-users"></i> Utilisateurs</a>
-            <a href="{{ path('app_properties') }}" {% if app.request.attributes.get('_route') starts with 'app_propert' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Logements</a>
-            <a href="{{ path('app_services') }}" {% if app.request.attributes.get('_route') starts with 'app_service' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Prestations</a>
-            <a href="{{ path('app_requests') }}" {% if app.request.attributes.get('_route') starts with 'app_request' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Demandes</a>
-            <a href="{{ path('app_calendar') }}" {% if app.request.attributes.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
-            <a href="{{ path('app_logs') }}" {% if app.request.attributes.get('_route') == 'app_logs' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
-            <a href="{{ path('app_admin_reports') }}" {% if app.request.attributes.get('_route') == 'app_admin_reports' %}class="active"{% endif %}><i class="fa-solid fa-file-lines"></i> Rapports</a>
-            <a href="{{ path('app_incidents') }}" {% if app.request.attributes.get('_route') == 'app_incidents' %}class="active"{% endif %}><i class="fa-solid fa-triangle-exclamation"></i> Problèmes</a>
-            <a href="{{ path('app_company_settings') }}" {% if app.request.attributes.get('_route') == 'app_company_settings' %}class="active"{% endif %}><i class="fa-solid fa-building"></i> Paramètres</a>
-            <a href="{{ path('app_acquisition') }}" {% if app.request.attributes.get('_route') starts with 'app_acquisition' or app.request.attributes.get('_route') starts with 'app_lead' %}class="active"{% endif %}><i class="fa-solid fa-bullseye"></i> Acquisition</a>
-        {% elseif is_granted('ROLE_OWNER') %}
-            <a href="{{ path('app_owner') }}" {% if app.request.attributes.get('_route') == 'app_owner' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Mon espace</a>
-    <a href="{{ path('app_owner_properties') }}" {% if app.request.attributes.get('_route') == 'app_owner_properties' %}class="active"{% endif %}><i class="fa-solid fa-house"></i> Mes logements</a>
-    <a href="{{ path('app_owner_requests') }}" {% if app.request.attributes.get('_route') == 'app_owner_requests' %}class="active"{% endif %}><i class="fa-solid fa-clipboard-list"></i> Mes demandes</a>
-    <a href="{{ path('app_owner_calendar') }}" {% if app.request.attributes.get('_route') == 'app_owner_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
-        {% elseif is_granted('ROLE_CLEANER') %}
-    <a href="{{ path('app_cleaner') }}" {% if app.request.attributes.get('_route') == 'app_cleaner' %}class="active"{% endif %}><i class="fa-solid fa-broom"></i> Mes missions</a>
-    <a href="{{ path('app_calendar') }}" {% if app.request.attributes.get('_route') == 'app_calendar' %}class="active"{% endif %}><i class="fa-solid fa-calendar-days"></i> Calendrier</a>
-    <a href="{{ path('app_cleaner_history') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_history' %}class="active"{% endif %}><i class="fa-solid fa-clock-rotate-left"></i> Historique</a>
-    <a href="{{ path('app_cleaner_messages') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_messages' %}class="active"{% endif %}><i class="fa-solid fa-envelope"></i> Messages</a>
-    <a href="{{ path('app_cleaner_profile') }}" {% if app.request.attributes.get('_route') == 'app_cleaner_profile' %}class="active"{% endif %}><i class="fa-solid fa-user"></i> Profil</a>
-{% endif %}
-
-        <button id="pwa-install-btn" type="button" class="sidebar-pwa-btn" style="display:none;">
-            <i class="fa-solid fa-download"></i> Installer l'app
-        </button>
-    </aside>
-
-    
-
-    <div class="main">
-
-        {# ── TOPBAR DESKTOP (cachée sur mobile) ── #}
-        <div class="topbar desktop-only">
-            <h1 class="topbar-title">{% block page_title %}DP Services{% endblock %}</h1>
-            {# Session 3, point 20 : recherche réelle pour l'admin ; rien pour l'agent et le propriétaire. #}
-            {% if is_granted('ROLE_ADMIN') %}
-            <div class="topbar-search" role="search">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                {# Le <form> est en fin de page (attribut form=) : il ne passe pas devant les formulaires de la page. #}
-                <input type="search" name="q" form="topbar-search-form" value="{{ app.request.attributes.get('_route') == 'app_admin_search' ? app.request.query.get('q') : '' }}" maxlength="100" placeholder="Rechercher (logement, demande, personne, jj/mm/aaaa)" aria-label="Rechercher">
-            </div>
-            {% endif %}
-            <div class="topbar-actions">
-                <div class="topbar-notif-wrapper">
-                    <button class="topbar-icon-btn" type="button" aria-label="Notifications"
-                            onclick="document.getElementById('notif-dropdown-desktop').classList.toggle('is-open')">
-                        <i class="fa-solid fa-bell"></i>
-                        {% set unreadCountDesktop = unread_notifications_count(app.user) %}
-                        {% if unreadCountDesktop > 0 %}
-                            <span class="topbar-badge">{{ unreadCountDesktop }}</span>
-                        {% endif %}
-                    </button>
-                    <div id="notif-dropdown-desktop" class="topbar-notif-dropdown">
-                        {% set recentNotifsDesktop = recent_notifications(app.user, 8) %}
-                        {% if recentNotifsDesktop is empty %}
-                            <div class="topbar-notif-empty">Aucune notification</div>
-                        {% else %}
-                            {% for notif in recentNotifsDesktop %}
-                               <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
-                                   <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
-                                   <button type="submit" class="topbar-notif-item topbar-notif-item--unread notif-read-btn">
-                                    <span class="topbar-notif-message">{{ notif.message }}</span>
-                                    <span class="topbar-notif-date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                                   </button>
-                               </form>
-                            {% endfor %}
-                        {% endif %}
-                    </div>
-                </div>
-                {% if app.user %}
-                    <div class="topbar-user">
-                        <span class="topbar-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</span>
-                        <span class="topbar-user-info">
-                            <span class="topbar-user-name">{{ app.user.firstname }} {{ app.user.lastname }}</span>
-                            <span class="topbar-user-role">
-                                {% if is_granted('ROLE_ADMIN') %}Administrateur
-                                {% elseif is_granted('ROLE_OWNER') %}Propriétaire
-                                {% elseif is_granted('ROLE_CLEANER') %}Femme de ménage
-                                {% endif %}
-                            </span>
-                        </span>
-                        {% include '_logout_form.html.twig' with {css: 'logout'} %}
-                    </div>
-                {% endif %}
-                {% if is_granted('ROLE_OWNER') %}
-    <a href="{{ path('app_owner_request_new') }}" class="topbar-cta">
-        <i class="fa-solid fa-plus"></i> Nouvelle demande
-    </a>
-{% elseif is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_request_new') }}" class="topbar-cta">
-        <i class="fa-solid fa-plus"></i> Nouvelle demande
-    </a>
-{% endif %}
-            </div>
-        </div>
-
-        <div class="content">
-            {% if external_simulation and not demo_mode and is_granted('ROLE_ADMIN') %}
-                <div class="alert alert--info alert--mb-sm simulation-banner" role="status">Mode simulation : aucun SMS, e-mail, appel Google ou Mistral réel n'est envoyé (EXTERNAL_SIMULATION=1).</div>
-            {% endif %}
-            {% if demo_mode %}
-                <div class="alert alert--info">🧪 Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé.</div>
-            {% endif %}
-            {% for type, messages in app.flashes %}
-                {% for message in messages %}
-                    {% if type == 'ai_suggestions' %}
-                        {# Donnée technique lue par la page devis, jamais affichée. #}
-                    {% elseif type == 'ai_summary' %}
-                        <div class="ai-flash-banner">
-                            🤖 <strong>Résumé IA :</strong> {{ message|replace({'**': ''})|nl2br }}
-                        </div>
-                    {% else %}
-                        {% set flashStyle = {success: ['success', '✅'], warning: ['warning', '⚠️'], info: ['info', 'ℹ️']}[type] ?? ['danger', '❌'] %}
-                        <div class="alert alert--mb-sm alert--{{ flashStyle[0] }}" role="{{ flashStyle[0] == 'danger' ? 'alert' : 'status' }}">
-                            {{ flashStyle[1] }} {{ message }}
-                        </div>
-                    {% endif %}
-                {% endfor %}
+{% if nav %}
+    {% set titre_page = block('page_title') is defined ? block('page_title')|striptags|trim : '' %}
+    <div class="app">
+        {# ── Rail (iPad portrait) ── #}
+        <nav class="rail zone-petrole" aria-label="Menu principal">
+            <a class="logo" href="{{ path(nav.accueil) }}" aria-label="DP Services, accueil"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span></a>
+            {% for lien in nav.rail %}
+                <a class="rail__lien" href="{{ path(lien.route) }}"{% if lien.actif %} aria-current="page"{% endif %}>{{ icon(lien.icone) }}{{ lien.court }}{% if lien.compte > 0 %}<span class="pastille" aria-label="{{ lien.compte }} à traiter">{{ lien.compte }}</span>{% endif %}</a>
             {% endfor %}
-
-            {% block body %}{% endblock %}
-        </div>
-    </div>
-
-</div>
-
-{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_CLEANER') or is_granted('ROLE_OWNER') %}
-{# ── NAVBAR MOBILE BAS D'ÉCRAN (visible uniquement sur mobile) ── #}
-{% if (is_granted('ROLE_ADMIN') or is_granted('ROLE_CLEANER') or is_granted('ROLE_OWNER')) and hide_default_bottom_nav is not defined %}
-<nav class="mobile-bottom-nav">
-    {% if is_granted('ROLE_ADMIN') %}
-
-        <a href="{{ path('app_admin') }}" class="{{ app.request.attributes.get('_route') == 'app_admin' ? 'active' : '' }}">
-            <i class="fa-solid fa-gauge"></i>
-            <span>Dashboard</span>
-        </a>
-
-        <a href="{{ path('app_users') }}" class="{{ app.request.attributes.get('_route') starts with 'app_user' ? 'active' : '' }}">
-            <i class="fa-solid fa-users"></i>
-            <span>Utilisateurs</span>
-        </a>
-
-        <a href="{{ path('app_properties') }}" class="{{ app.request.attributes.get('_route') starts with 'app_propert' ? 'active' : '' }}">
-            <i class="fa-solid fa-house"></i>
-            <span>Logements</span>
-        </a>
-
-        <a href="{{ path('app_requests') }}" class="{{ app.request.attributes.get('_route') starts with 'app_request' ? 'active' : '' }}">
-            <i class="fa-solid fa-clipboard-list"></i>
-            <span>Demandes</span>
-        </a>
-
-        <a href="{{ path('app_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_calendar' ? 'active' : '' }}">
-            <i class="fa-solid fa-calendar-days"></i>
-            <span>Calendrier</span>
-        </a>
-
-    {% elseif is_granted('ROLE_CLEANER') %}
-
-        <a href="{{ path('app_cleaner') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner' ? 'active' : '' }}">
-            <i class="fa-solid fa-broom"></i>
-            <span>Missions</span>
-        </a>
-
-        <a href="{{ path('app_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_calendar' ? 'active' : '' }}">
-            <i class="fa-solid fa-calendar-days"></i>
-            <span>Calendrier</span>
-        </a>
-
-        <a href="{{ path('app_cleaner_history') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_history' ? 'active' : '' }}">
-            <i class="fa-solid fa-clock-rotate-left"></i>
-            <span>Historique</span>
-        </a>
-
-        <a href="{{ path('app_cleaner_messages') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_messages' ? 'active' : '' }}">
-            <i class="fa-solid fa-envelope"></i>
-            <span>Messages</span>
-        </a>
-
-        <a href="{{ path('app_cleaner_profile') }}" class="{{ app.request.attributes.get('_route') == 'app_cleaner_profile' ? 'active' : '' }}">
-            <i class="fa-solid fa-user"></i>
-            <span>Profil</span>
-        </a>
-
-    {% elseif is_granted('ROLE_OWNER') %}
-
-        <a href="{{ path('app_owner') }}" class="{{ app.request.attributes.get('_route') == 'app_owner' ? 'active' : '' }}">
-            <i class="fa-solid fa-home"></i>
-            <span>Accueil</span>
-        </a>
-
-        <a href="{{ path('app_owner_properties') }}" class="{{ app.request.attributes.get('_route') == 'app_owner_properties' ? 'active' : '' }}">
-            <i class="fa-solid fa-building"></i>
-            <span>Logements</span>
-        </a>
-
-        <a href="{{ path('app_owner_requests') }}" class="{{ app.request.attributes.get('_route') starts with 'app_owner_request' ? 'active' : '' }}">
-            <i class="fa-solid fa-clipboard-list"></i>
-            <span>Demandes</span>
-        </a>
-
-        <a href="{{ path('app_owner_calendar') }}" class="{{ app.request.attributes.get('_route') == 'app_owner_calendar' ? 'active' : '' }}">
-            <i class="fa-solid fa-calendar-days"></i>
-            <span>Calendrier</span>
-        </a>
-
-    {% endif %}
-</nav>
-
-{% endif %}
-{% endif %}
-
-{# ── MOBILE DRAWER (ADMIN ONLY) ── #}
-{% if is_granted('ROLE_ADMIN') %}
-<div id="mobile-drawer" class="mobile-drawer">
-    <div class="mobile-drawer__overlay" onclick="document.getElementById('mobile-drawer').classList.remove('is-open')"></div>
-    <div class="mobile-drawer__panel">
-        <div class="mobile-drawer__header">
-            <button type="button" onclick="document.getElementById('mobile-drawer').classList.remove('is-open')" aria-label="Fermer">
-                <i class="fa-solid fa-times"></i>
-            </button>
-            <h3>Menu</h3>
-        </div>
-
-        <nav class="mobile-drawer__nav">
-            <a href="{{ path('app_acquisition') }}" class="{{ app.request.attributes.get('_route') starts with 'app_acquisition' or app.request.attributes.get('_route') starts with 'app_lead' ? 'active' : '' }}">
-                <i class="fa-solid fa-bullseye"></i> Acquisition
-            </a>
-            <a href="{{ path('app_logs') }}" class="{{ app.request.attributes.get('_route') == 'app_logs' ? 'active' : '' }}">
-                <i class="fa-solid fa-clock-rotate-left"></i> Historique
-            </a>
-            <a href="{{ path('app_admin_reports') }}" class="{{ app.request.attributes.get('_route') == 'app_admin_reports' ? 'active' : '' }}">
-                <i class="fa-solid fa-file-lines"></i> Rapports
-            </a>
-            <a href="{{ path('app_services') }}" class="{{ app.request.attributes.get('_route') starts with 'app_service' ? 'active' : '' }}">
-                <i class="fa-solid fa-broom"></i> Prestations
-            </a>
-            {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_incidents') }}" class="{{ app.request.attributes.get('_route') == 'app_incidents' ? 'active' : '' }}">
-                <i class="fa-solid fa-triangle-exclamation"></i> Problèmes
-            </a>
-            <a href="{{ path('app_company_settings') }}" class="{{ app.request.attributes.get('_route') == 'app_company_settings' ? 'active' : '' }}">
-                <i class="fa-solid fa-building"></i> Paramètres
-            </a>
-            {% endif %}
+            <a class="rail__lien rail__bas" href="#volet-menu" aria-controls="volet-menu" aria-expanded="false">{{ icon('menu') }}Menu</a>
         </nav>
 
-        <div class="mobile-drawer__divider"></div>
-
-        {# Notifications Button #}
-        <button type="button" class="mobile-drawer__notif-btn" onclick="document.getElementById('notif-panel').classList.toggle('is-open')">
-            <i class="fa-solid fa-bell"></i>
-            <span>Notifications</span>
-            {% set unreadCount = unread_notifications_count(app.user) %}
-            {% if unreadCount > 0 %}
-                <span class="mobile-drawer__badge">{{ unreadCount }}</span>
-            {% endif %}
-        </button>
-
-        <div class="mobile-drawer__divider"></div>
-
-        {# User section #}
-        {% if app.user %}
-        <div class="mobile-drawer__user-section">
-            <div class="mobile-drawer__user-avatar">{{ app.user.firstname|first }}{{ app.user.lastname|first }}</div>
-            <div class="mobile-drawer__user-info">
-                <div class="mobile-drawer__user-name">{{ app.user.firstname }} {{ app.user.lastname }}</div>
-                <div class="mobile-drawer__user-role">Administrateur</div>
-            </div>
-            {% include '_logout_form.html.twig' with {css: 'mobile-drawer__logout'} %}
-        </div>
-        {% endif %}
-    </div>
-</div>
-
-{# ── NOTIFICATIONS PANEL ── #}
-<div id="notif-panel" class="mobile-notif-panel">
-    <div class="mobile-notif-panel__header">
-        <h3>Notifications</h3>
-        <button type="button" onclick="document.getElementById('notif-panel').classList.remove('is-open')">
-            <i class="fa-solid fa-times"></i>
-        </button>
-    </div>
-    <div class="mobile-notif-panel__list">
-        {% set recentNotifs = recent_notifications(app.user, 10) %}
-        {% if recentNotifs is empty %}
-            <div class="mobile-notif-panel__empty">Aucune notification</div>
-        {% else %}
-            {% for notif in recentNotifs %}
-                <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-read-form">
-                    <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
-                    <button type="submit" class="mobile-notif-panel__item notif-read-btn">
-                    <span class="mobile-notif-panel__message">{{ notif.message }}</span>
-                    <span class="mobile-notif-panel__date">{{ notif.createdAt|date('d/m H:i') }}</span>
-                    </button>
+        {# ── Menu latéral (iPad paysage, ordinateur) ── #}
+        <aside class="menu zone-petrole" aria-label="Menu principal">
+            <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span><span class="logo__nom">DP Services<small>Ménage &amp; conciergerie</small></span></a>
+            <span class="etiquette-espace">{{ nav.libelle }}</span>
+            <nav class="menu__liste" aria-label="{{ nav.libelle }}">
+                {% for groupe in nav.groupes %}
+                    {% if groupe.titre %}<p class="m-groupe">{{ groupe.titre }}</p>{% endif %}
+                    {% for lien in groupe.liens %}
+                        <a class="m-lien" href="{{ path(lien.route) }}"{% if lien.actif %} aria-current="page"{% endif %}>{{ icon(lien.icone) }}{{ lien.libelle }}{% if lien.compte > 0 %}<span class="compte" aria-label="{{ lien.compte }} à traiter">{{ lien.compte }}</span>{% endif %}</a>
+                    {% endfor %}
+                {% endfor %}
+            </nav>
+            <div class="menu__bas">
+                <button id="pwa-install-btn" type="button" class="btn btn--discret btn--petit btn-quitter" hidden>{{ icon('telecharger') }}Installer l'application</button>
+                <form method="post" action="{{ path('app_logout') }}" class="logout-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="btn btn--discret btn--petit btn-quitter">{{ icon('sortie') }}Se déconnecter</button>
                 </form>
-            {% endfor %}
-        {% endif %}
+            </div>
+        </aside>
+
+        <div class="app__principal">
+            {# ── En-tête (téléphone, iPad portrait) ── #}
+            <header class="entete zone-petrole">
+                <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud, accueil"></span></a>
+                <span class="entete__espace">{{ nav.libelle }}</span>
+                <span class="entete__vide"></span>
+                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille" aria-hidden="true">{{ nb_non_lues }}</span>{% endif %}</button>
+            </header>
+
+            {# ── Barre du haut (ordinateur) ── #}
+            <div class="barre-haut">
+                <p class="barre-haut__titre titre">{{ titre_page ?: 'DP Services' }}</p>
+                {% if nav.espace == 'admin' %}
+                    {# Le <form> est en fin de page (attribut form=) : il ne passe pas devant les formulaires de la page. #}
+                    <div class="recherche topbar-search" role="search">
+                        {{ icon('recherche') }}
+                        <input type="search" name="q" form="topbar-search-form" value="{{ app.request.attributes.get('_route') == 'app_admin_search' ? app.request.query.get('q') : '' }}" maxlength="100" placeholder="Rechercher (logement, demande, personne, jj/mm/aaaa)" aria-label="Rechercher">
+                    </div>
+                {% endif %}
+                {% if nav.espace == 'proprio' %}
+                    <a href="{{ path('app_owner_request_new') }}" class="btn btn--petit">{{ icon('plus') }}Nouvelle demande</a>
+                {% elseif nav.espace == 'admin' %}
+                    <a href="{{ path('app_request_new') }}" class="btn btn--petit">{{ icon('plus') }}Nouvelle demande</a>
+                {% endif %}
+                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille" aria-hidden="true">{{ nb_non_lues }}</span>{% endif %}</button>
+            </div>
+
+            <main class="contenu" id="contenu" tabindex="-1">
+                {% if external_simulation and not demo_mode and nav.espace == 'admin' %}
+                    <p class="bandeau-mode simulation-banner" role="status">{{ icon('info') }}Mode simulation : aucun SMS, e-mail, appel Google ou Mistral réel n'est envoyé (EXTERNAL_SIMULATION=1).</p>
+                {% endif %}
+                {% if demo_mode %}
+                    <p class="bandeau-mode" role="status">{{ icon('info') }}Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé.</p>
+                {% endif %}
+                {% include '_interface/_messages.html.twig' %}
+                {% block body %}{% endblock %}
+            </main>
+        </div>
     </div>
-</div>
+
+    {# ── Barre du bas (téléphone) ── #}
+    <nav class="nav-bas nav-bas--{{ nav.barre }} zone-petrole" aria-label="Navigation rapide">
+        {% for lien in nav.bas %}
+            <a href="{{ path(lien.route) }}"{% if lien.actif %} aria-current="page"{% endif %}>{{ icon(lien.icone) }}<span>{{ lien.court }}</span>{% if lien.compte > 0 %}<span class="pastille" aria-label="{{ lien.compte }} à traiter">{{ lien.compte }}</span>{% endif %}</a>
+        {% endfor %}
+        <a href="#volet-menu" aria-controls="volet-menu" aria-expanded="false">{{ icon('menu') }}<span>Menu</span></a>
+    </nav>
+
+    {# ── Volet du menu (téléphone et iPad) : la liste défile, « Se déconnecter » reste en bas ── #}
+    <div class="volet zone-petrole" id="volet-menu" aria-hidden="true" data-panneau="menu">
+        <a class="volet__fond" href="#" data-fermer tabindex="-1" aria-hidden="true"></a>
+        <div class="volet__panneau" role="dialog" aria-modal="true" aria-label="Menu">
+            <div class="volet__haut">
+                <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span><span class="logo__nom">DP Services</span></a>
+                <a class="icone-btn" href="#" data-fermer data-focus-initial aria-label="Fermer le menu">{{ icon('croix') }}</a>
+            </div>
+            <span class="etiquette-espace">{{ nav.libelle }}</span>
+            <nav class="volet__liste" aria-label="{{ nav.libelle }}">
+                {% for groupe in nav.groupes %}
+                    {% if groupe.titre %}<p class="m-groupe">{{ groupe.titre }}</p>{% endif %}
+                    {% for lien in groupe.liens %}
+                        <a class="m-lien" href="{{ path(lien.route) }}"{% if lien.actif %} aria-current="page"{% endif %}>{{ icon(lien.icone) }}{{ lien.libelle }}{% if lien.compte > 0 %}<span class="compte" aria-label="{{ lien.compte }} à traiter">{{ lien.compte }}</span>{% endif %}</a>
+                    {% endfor %}
+                {% endfor %}
+            </nav>
+            <div class="volet__bas">
+                {% if app.user %}
+                    <div class="m-compte"><span class="avatar" aria-hidden="true">{{ app.user.firstname|first|upper }}{{ app.user.lastname|first|upper }}</span><b>{{ app.user.firstname }} {{ app.user.lastname }}</b></div>
+                {% endif %}
+                <form method="post" action="{{ path('app_logout') }}" class="logout-form">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="btn btn--petit btn-quitter">{{ icon('sortie') }}Se déconnecter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% include '_interface/_cloche.html.twig' %}
+{% else %}
+    <main class="contenu" id="contenu" tabindex="-1">
+        {% include '_interface/_messages.html.twig' %}
+        {% block body_visiteur %}{{ block('body') }}{% endblock %}
+    </main>
 {% endif %}
 
 {% block javascripts %}{% endblock %}
 {% if app.user %}{% include '_confirm_dialog.html.twig' %}{% endif %}
-{% if is_granted('ROLE_ADMIN') %}<form id="topbar-search-form" method="get" action="{{ path('app_admin_search') }}" hidden></form>{% endif %}
+{% if nav and nav.espace == 'admin' %}<form id="topbar-search-form" method="get" action="{{ path('app_admin_search') }}" hidden></form>{% endif %}
 {{ encore_entry_script_tags('app') }}
-
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker
-                .register('/sw.js')
-                .catch(function (error) {
-                    console.error('SW error:', error);
-                });
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
         });
     }
-
-    let deferredPrompt;
-
-    const installBtnDesktop = document.getElementById('pwa-install-btn');
-    const installBtnMobile = document.getElementById('pwa-install-btn-mobile');
-
-    window.addEventListener('beforeinstallprompt', function (event) {
-        event.preventDefault();
-
-        deferredPrompt = event;
-
-        if (installBtnDesktop) {
-            installBtnDesktop.style.display = 'flex';
-        }
-
-        if (installBtnMobile) {
-            installBtnMobile.style.display = 'flex';
-        }
-    });
-
-    function handleInstall() {
-        if (!deferredPrompt) {
-            return;
-        }
-
-        deferredPrompt.prompt();
-
-        deferredPrompt.userChoice.then(function () {
-            deferredPrompt = null;
-
-            if (installBtnDesktop) {
-                installBtnDesktop.style.display = 'none';
-            }
-
-            if (installBtnMobile) {
-                installBtnMobile.style.display = 'none';
-            }
+    (function () {
+        var invite = null;
+        var bouton = document.getElementById('pwa-install-btn');
+        window.addEventListener('beforeinstallprompt', function (event) {
+            event.preventDefault();
+            invite = event;
+            if (bouton) { bouton.hidden = false; }
         });
-    }
-
-    if (installBtnDesktop) {
-        installBtnDesktop.addEventListener('click', handleInstall);
-    }
-
-    if (installBtnMobile) {
-        installBtnMobile.addEventListener('click', handleInstall);
-    }
-
-    window.addEventListener('appinstalled', function () {
-        if (installBtnDesktop) {
-            installBtnDesktop.style.display = 'none';
+        if (bouton) {
+            bouton.addEventListener('click', function () {
+                if (!invite) { return; }
+                invite.prompt();
+                invite.userChoice.then(function () { invite = null; bouton.hidden = true; });
+            });
         }
-
-        if (installBtnMobile) {
-            installBtnMobile.style.display = 'none';
-        }
-    });
+        window.addEventListener('appinstalled', function () { if (bouton) { bouton.hidden = true; } });
+    })();
 </script>
-
 </body>
 </html>

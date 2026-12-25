@@ -1,0 +1,17 @@
+{#
+    Lot 2 : état vide. Agent et visiteur : « arche » (2) ; propriétaire et admin : « sobre » (3).
+    Paramètres : titre, texte (facultatif), icone, action (facultatif : {libelle, href}), niveau (h2 par défaut).
+#}
+{% set sobre = is_granted('ROLE_OWNER') or is_granted('ROLE_ADMIN') %}
+{% set n = niveau|default('h2') %}
+<div class="vide empty-state {{ sobre ? 'vide--sobre' : 'vide--arche' }}">
+    {% if sobre %}
+        <span class="vide__icone">{{ icon(icone|default('info')) }}</span>
+    {% else %}
+        {% set photo = site_photo() %}
+        <span class="vide__arche" aria-hidden="true">{% if photo %}<img src="{{ photo.petite }}" srcset="{{ photo.srcset }}" sizes="(min-width: 1024px) 880px, 400px" alt="" loading="lazy" style="object-position: {{ photo.position }}">{% else %}{{ icon(icone|default('info')) }}{% endif %}</span>
+    {% endif %}
+    <{{ n }}>{{ titre }}</{{ n }}>
+    {% if texte|default('') %}<p>{{ texte }}</p>{% endif %}
+    {% if action|default(null) %}<a class="btn vide__action" href="{{ action.href }}">{{ action.libelle }}</a>{% endif %}
+</div>

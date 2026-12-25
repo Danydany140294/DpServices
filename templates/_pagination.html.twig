@@ -1,0 +1,26 @@
+{# Lot 2 : pagination des listes (KnpPaginator), en vrais boutons de 44 px, page courante annoncée. #}
+{% if pageCount > 1 %}
+    <nav class="pagination" aria-label="Pages de la liste">
+        {% if previous is defined %}
+            <a class="pagination__link" rel="prev" href="{{ path(route, knp_pagination_query(query, previous, options)) }}">{{ icon('gauche') }}<span>Précédente</span></a>
+        {% endif %}
+        {% if first is defined and first not in pagesInRange %}
+            <a class="pagination__page" href="{{ path(route, knp_pagination_query(query, first, options)) }}" aria-label="Page {{ first }}">{{ first }}</a>
+            <span class="pagination__ellipse" aria-hidden="true">…</span>
+        {% endif %}
+        {% for page in pagesInRange %}
+            {% if page != current %}
+                <a class="pagination__page" href="{{ path(route, knp_pagination_query(query, page, options)) }}" aria-label="Page {{ page }}">{{ page }}</a>
+            {% else %}
+                <span class="pagination__page pagination__page--active" aria-current="page" aria-label="Page {{ page }}, page actuelle">{{ page }}</span>
+            {% endif %}
+        {% endfor %}
+        {% if last is defined and last not in pagesInRange %}
+            <span class="pagination__ellipse" aria-hidden="true">…</span>
+            <a class="pagination__page" href="{{ path(route, knp_pagination_query(query, last, options)) }}" aria-label="Page {{ last }}">{{ last }}</a>
+        {% endif %}
+        {% if next is defined %}
+            <a class="pagination__link" rel="next" href="{{ path(route, knp_pagination_query(query, next, options)) }}"><span>Suivante</span>{{ icon('droite') }}</a>
+        {% endif %}
+    </nav>
+{% endif %}

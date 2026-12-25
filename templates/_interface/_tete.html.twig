@@ -1,0 +1,8 @@
+{# Lot 2 : en-tête HTML commun. Aucune ressource extérieure : polices, icônes et styles viennent du projet. #}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="{{ asset('icons/icone-dp-180.png') }}">
+<link rel="manifest" href="{{ asset('manifest.json') }}">
+<meta name="theme-color" content="{{ couleur_theme|default('#0A211B') }}">
+{{ encore_entry_link_tags('app') }}

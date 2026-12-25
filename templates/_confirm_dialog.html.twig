@@ -15,6 +15,7 @@
 #}
 <dialog id="site-confirm" class="site-dialog" aria-labelledby="site-confirm-title">
     <div class="site-dialog__box">
+        <span class="site-dialog__icone" aria-hidden="true"><span data-icone="normal">{{ icon('terminee') }}</span><span data-icone="danger" hidden>{{ icon('alerte') }}</span></span>
         <h2 id="site-confirm-title" class="site-dialog__title">Confirmer</h2>
         <p id="site-confirm-text" class="site-dialog__text"></p>
         <div id="site-confirm-reason-row" class="site-dialog__reason" hidden>
@@ -23,8 +24,8 @@
             <p id="site-confirm-reason-error" class="site-dialog__error" hidden>Indiquez un motif.</p>
         </div>
         <div class="site-dialog__actions">
-            <button type="button" id="site-confirm-back" class="btn btn--secondary">Retour</button>
-            <button type="button" id="site-confirm-ok" class="btn btn--primary">Confirmer</button>
+            <button type="button" id="site-confirm-back" class="btn">Retour</button>
+            <button type="button" id="site-confirm-ok" class="btn btn--principal">Confirmer</button>
         </div>
     </div>
 </dialog>
@@ -49,7 +50,11 @@
             title.textContent = form.dataset.confirmTitle || 'Confirmer';
             text.textContent = form.dataset.confirm;
             ok.textContent = form.dataset.confirmOk || 'Confirmer';
-            ok.className = 'btn ' + (form.hasAttribute('data-confirm-danger') ? 'btn--danger' : 'btn--primary');
+            var danger = form.hasAttribute('data-confirm-danger');
+            ok.className = 'btn ' + (danger ? 'btn--danger-plein' : 'btn--principal');
+            dialog.classList.toggle('is-danger', danger);
+            dialog.querySelector('[data-icone="normal"]').hidden = danger;
+            dialog.querySelector('[data-icone="danger"]').hidden = !danger;
             var asksReason = form.hasAttribute('data-confirm-reason');
             reasonRow.hidden = !asksReason;
             reasonError.hidden = true;

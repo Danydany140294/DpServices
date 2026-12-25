@@ -1,0 +1,26 @@
+{# Lot 2 : cloche ouverte. Agent : panneau discret (1). Propriétaire, admin : volet à droite (2).
+   Chaque notification reste un formulaire POST protégé (jeton CSRF) : la lire la marque comme lue. #}
+{% set notifs = recent_notifications(app.user, 10) %}
+<div class="cloche" id="cloche" aria-hidden="true" data-panneau="cloche">
+    <div class="cloche__fond" data-fermer></div>
+    <div class="cloche__panneau" role="dialog" aria-modal="true" aria-labelledby="cloche-titre">
+        <div class="poignee" aria-hidden="true"></div>
+        <div class="cloche__tete">
+            <h2 id="cloche-titre">Notifications{% if nb_non_lues > 0 %}<small>{{ nb_non_lues }} non lue{{ nb_non_lues > 1 ? 's' }}</small>{% endif %}</h2>
+            <button type="button" class="icone-btn" data-fermer aria-label="Fermer les notifications">{{ icon('croix') }}</button>
+        </div>
+        <div class="cloche__liste">
+            {% for notif in notifs %}
+                <form method="post" action="{{ path('app_notification_read', { id: notif.id }) }}" class="notif-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                    <button type="submit" class="notif notif-read-btn">
+                        <span class="notif__icone">{{ icon('cloche') }}</span>
+                        <span><b>{{ notif.message }}<span class="visuellement-cache"> (non lue)</span></b><small>{{ notif.createdAt|date('d/m H:i') }}</small></span>
+                    </button>
+                </form>
+            {% else %}
+                <p class="cloche__vide">{{ icon('terminee') }} Aucune nouvelle notification.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
