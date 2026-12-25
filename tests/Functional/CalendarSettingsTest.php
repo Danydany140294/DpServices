@@ -15,7 +15,7 @@ final class CalendarSettingsTest extends TestCase
         self::assertStringContainsString('firstDay: 1', $js);
         self::assertStringContainsString("today: \"Aujourd'hui\"", $js);
         self::assertStringContainsString('editable: Boolean(calendarEl.dataset.csrfMove)', $js);
-        $css = file_get_contents(__DIR__.'/../../public/css/app.css');
+        $css = \App\Tests\Support\ServedCss::read();
         self::assertStringContainsString('#calendar .fc-daygrid .fc-mission-event { margin-left: 2px', $css);
     }
 }

@@ -1,7 +1,6 @@
 {# templates/cleaner/history.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Historique — DP Services{% endblock %}
 {% block page_title %}Historique{% endblock %}
@@ -9,10 +8,7 @@
 {% block body %}
 
     {% if missions is empty %}
-        <div class="empty-state">
-            <div class="emoji">📋</div>
-            <p>Aucune mission terminée</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune mission terminée', texte: 'Vos missions terminées apparaîtront ici.', icone: 'historique'} %}
     {% else %}
         {% for mission in missions %}
             <div class="mission-card mission-card--done" data-mission-id="{{ mission.id }}">
@@ -28,6 +24,5 @@
         {% endfor %}
     {% endif %}
 
-    {% include 'cleaner/_bottom_nav.html.twig' %}
 
 {% endblock %}

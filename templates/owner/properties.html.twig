@@ -1,7 +1,6 @@
 {# templates/owner/properties.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Mes logements — DP Services{% endblock %}
 {% block page_title %}Mes logements{% endblock %}
@@ -11,10 +10,7 @@
     <h2 class="section-title">🏠 Mes logements ({{ properties|length }})</h2>
 
     {% if properties is empty %}
-        <div class="empty-state">
-            <div class="emoji">🏠</div>
-            <p>Aucun logement associé à votre compte.</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun logement pour l’instant', texte: 'Vos logements apparaîtront ici dès que DP Services les aura enregistrés.', icone: 'batiment'} %}
     {% else %}
         <div class="card-grid">
             {% for property in properties %}
@@ -30,6 +26,5 @@
         </div>
     {% endif %}
 
-    {% include 'owner/_bottom_nav.html.twig' %}
 
 {% endblock %}

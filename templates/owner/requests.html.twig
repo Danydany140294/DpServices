@@ -1,7 +1,6 @@
 {# templates/owner/requests.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Mes demandes — DP Services{% endblock %}
 {% block page_title %}Mes demandes{% endblock %}
@@ -23,10 +22,7 @@
 
     {% if requests is empty %}
 
-        <div class="empty-state">
-            <div class="emoji">✅</div>
-            <p>Aucune demande en cours.</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune demande en cours', texte: 'Demandez un ménage : DP Services le confirme et vous suivez chaque étape ici.', icone: 'liste', action: {libelle: 'Demander un ménage', href: path('app_owner_request_new')}} %}
 
     {% else %}
 
@@ -62,7 +58,7 @@
                             &nbsp;&nbsp;
 
                             <i class="fa-regular fa-clock"></i>
-                            {{ req.scheduledTime|date('H:i') }}
+                            {{ req.scheduledTime|date('H:i') }}{{ mission_zone_suffix(req) }}
                         </div>
 
                         {% if req.assignedCleaner %}
@@ -78,6 +74,9 @@
                                 <i class="fa-solid fa-phone"></i>
                                 Moins de 24 h avant le ménage : pour l'annuler, contactez {{ company.name }}{% if company.phone %} au <a href="tel:{{ company.phone|replace({' ': ''}) }}">{{ company.phone }}</a>{% endif %}{% if company.email %} ou à <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}.
                             </p>
+                        {% endif %}
+                        {% if mission_can('owner_cancel', req) and mission_cancel_deadline(req) %}
+                            <p class="owner-cancel-deadline">Annulation en ligne possible jusqu’au {{ mission_cancel_deadline(req)|date('d/m/Y à H:i', false) }}{{ mission_zone_suffix(req) }}.</p>
                         {% endif %}
                         {% if mission_can('owner_edit', req) or mission_can('owner_cancel', req) %}
                             <div class="requests-actions" style="margin-top:8px;">
@@ -128,6 +127,5 @@
 
     {% endif %}
 
-    {% include 'owner/_bottom_nav.html.twig' %}
 
 {% endblock %}

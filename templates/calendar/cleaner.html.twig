@@ -2,7 +2,6 @@
 {% extends 'base.html.twig' %}
 
 {% if is_granted('ROLE_OWNER') or is_granted('ROLE_CLEANER') %}
-    {% set hide_default_bottom_nav = true %}
 {% endif %}
 
 {% block title %}Calendrier — DP Services{% endblock %}
@@ -18,11 +17,6 @@
 
     {% include 'calendar/_mission_modal.html.twig' %}
 
-    {% if is_granted('ROLE_OWNER') %}
-        {% include 'owner/_bottom_nav.html.twig' %}
-    {% elseif is_granted('ROLE_CLEANER') %}
-        {% include 'cleaner/_bottom_nav.html.twig' %}
-    {% endif %}
 
 {% endblock %}
 

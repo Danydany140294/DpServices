@@ -64,7 +64,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
         $this->client->request('POST', '/cleaner/'.$tomorrow->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$tomorrow->getId())]);
         self::assertResponseRedirects('/cleaner');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--danger', 'pas avant le jour prévu');
+        self::assertSelectorTextContains('.msg--erreur', 'pas avant le jour prévu');
         $tomorrow = $this->reload($tomorrow);
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $tomorrow->getStatus());
         self::assertNull($tomorrow->getFinishedAt());

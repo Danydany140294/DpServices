@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Session 3, point 15 : contraste d'au moins 4,5:1 sur les fonds verts du site
- * (#14474A, #1A5052, #2C6B66), mesuré à partir de public/css/app.css.
+ * (#14474A, #1A5052, #2C6B66), mesuré à partir de la feuille servie (assets/styles).
  */
 final class ContrastTest extends TestCase
 {
@@ -17,7 +17,7 @@ final class ContrastTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function rules(): iterable
     {
-        foreach (['.action-btn--edit', '.action-btn--enable', '.action-btn--disable', '.action-btn--delete', '.users-count', '.dash-pill.gold'] as $sel) {
+        foreach (['.action-btn--edit', '.action-btn--enable', '.action-btn--disable', '.action-btn--delete'] as $sel) {
             yield $sel => [$sel];
         }
     }
@@ -30,6 +30,29 @@ final class ContrastTest extends TestCase
             $under = $this->blend($bg, self::rgb($green));
             $ratio = ReadableTextColor::ratio(self::lum($this->blend($fg, $under)), self::lum($under));
             self::assertGreaterThanOrEqual(4.5, $ratio, sprintf('%s sur %s : %.2f', $selector, $green, $ratio));
+        }
+    }
+
+    /**
+     * Lot 2 (retouches) : le compteur d'utilisateurs et la pastille « Confirmée » du tableau de bord
+     * suivent désormais les jetons du thème clair (or / encre, bleu « confirmée ») : contraste mesuré
+     * sur les valeurs de socle/jetons.css.
+     */
+    public function testLot2CountersAndPillsReadable(): void
+    {
+        $css = $this->css();
+        self::assertMatchesRegularExpression('/\.users-count[^{]*\{ background: var\(--or\); color: var\(--or-encre\); \}/', $css);
+        self::assertMatchesRegularExpression('/\.dash-pill\.gold \{ background: var\(--st-confirmee-f\); color: var\(--st-confirmee-t\);/', $css);
+        $jetons = (string) file_get_contents(__DIR__.'/../../assets/styles/socle/jetons.css');
+        $val = static function (string $nom) use ($jetons): string {
+            preg_match('/'.preg_quote($nom, '/').':\s*(#[0-9A-Fa-f]{6})/', $jetons, $m);
+            self::assertNotEmpty($m, $nom);
+
+            return $m[1];
+        };
+        foreach ([['--or-encre', '--or'], ['--st-confirmee-t', '--st-confirmee-f']] as [$t, $f]) {
+            $ratio = ReadableTextColor::ratio(self::lum(self::rgb($val($t))), self::lum(self::rgb($val($f))));
+            self::assertGreaterThanOrEqual(4.5, $ratio, $t.' sur '.$f);
         }
     }
 
@@ -80,7 +103,7 @@ final class ContrastTest extends TestCase
 
     private function css(): string
     {
-        return str_replace("\r\n", "\n", (string) file_get_contents(__DIR__.'/../../public/css/app.css'));
+        return str_replace("\r\n", "\n", \App\Tests\Support\ServedCss::read());
     }
 
     /** @return array{float,float,float,float} */

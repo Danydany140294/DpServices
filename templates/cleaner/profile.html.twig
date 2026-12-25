@@ -1,7 +1,6 @@
 {# templates/cleaner/profile.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Profil — DP Services{% endblock %}
 {% block page_title %}Profil{% endblock %}
@@ -18,6 +17,5 @@
 
     {% include '_logout_form.html.twig' with {css: 'btn btn--secondary btn--block u-mt-1', label: 'Se déconnecter'} %}
 
-    {% include 'cleaner/_bottom_nav.html.twig' %}
 
 {% endblock %}

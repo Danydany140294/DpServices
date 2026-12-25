@@ -54,7 +54,7 @@ final class OverlapWarningTest extends AppWebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/requests');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--warning', 'Léa a déjà une mission ce jour-là sur ce créneau : 10h00–12h00');
+        self::assertSelectorTextContains('.msg--attention', 'Léa a déjà une mission ce jour-là sur ce créneau : 10h00–12h00');
 
         $saved = $this->reload($m);
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $saved->getStatus(), 'non bloquant');
@@ -75,7 +75,7 @@ final class OverlapWarningTest extends AppWebTestCase
         $form['cleaning_request[scheduledTime]'] = '15:00';
         $this->client->submit($form);
         $this->client->followRedirect();
-        self::assertSelectorNotExists('.alert--warning');
+        self::assertSelectorNotExists('.msg--attention');
     }
 
     public function testCalendarMoveWarnsButMoves(): void

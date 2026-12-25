@@ -185,6 +185,24 @@ class AdminController extends AbstractController
             ];
         }
 
+        // Lot 2 : sur téléphone, la grille devient une liste simple par jour (mêmes données, triées par heure).
+        $nomsJours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+        $semaineListe = [];
+        for ($i = 0; $i < 7; ++$i) {
+            $items = $missionsByDay[$i] ?? [];
+            usort($items, fn ($a, $b) => $a['time'] <=> $b['time']);
+            $semaineListe[] = [
+                'nom' => $nomsJours[$i].' '.$jours[$i]['num'],
+                'active' => $jours[$i]['active'],
+                'missions' => array_map(fn ($item) => [
+                    'time' => $item['time']->format('H:i'),
+                    'color' => $item['color'],
+                    'title' => $item['title'],
+                    'place' => $item['place'],
+                ], $items),
+            ];
+        }
+
         // La grille visuelle du mini calendrier couvre 08h00 -> 20h00 (12h).
         $calendarStartHour = 8;
         $calendarEndHour = 20;
@@ -297,6 +315,7 @@ class AdminController extends AbstractController
             'jours' => $jours,
             'evenements' => $evenements,
             'missionsDebordantes' => $missionsDebordantes,
+            'semaineListe' => $semaineListe,
         ]);
     }
 

@@ -9,6 +9,7 @@ use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
 use App\Service\Mission\MissionWorkflow;
 use App\Service\Mission\OverlapDetector;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -232,8 +233,10 @@ class CleaningRequestController extends AbstractController
 
     /** Partie 2 e : l'admin consulte et corrige les heures réelles (motif obligatoire, tracé). */
     #[Route('/{id}/times', name: 'app_request_times', methods: ['GET', 'POST'])]
-    public function times(CleaningRequest $cleaningRequest, Request $request): Response
+    public function times(CleaningRequest $cleaningRequest, Request $request, LocalTime $time): Response
     {
+        // Lot 2 : heures saisies et affichées à l'heure locale du logement.
+        $zone = $time->zoneForMission($cleaningRequest);
         if (!$this->workflow->can(MissionWorkflow::CORRECT_TIMES, $cleaningRequest, $this->appUser())) {
             $this->addFlash('error', sprintf('Les heures d\'une mission « %s » ne se corrigent pas.', $cleaningRequest->getStatusLabel()));
 
@@ -247,8 +250,8 @@ class CleaningRequestController extends AbstractController
                 $this->workflow->correctTimes(
                     $cleaningRequest,
                     $this->appUser(),
-                    $this->parseLocal((string) $request->request->get('started_at')),
-                    $this->parseLocal((string) $request->request->get('finished_at')),
+                    $this->parseLocal((string) $request->request->get('started_at'), $zone),
+                    $this->parseLocal((string) $request->request->get('finished_at'), $zone),
                     (string) $request->request->get('reason'),
                 );
                 $this->addFlash('success', 'Heures enregistrées. La correction est notée dans l\'historique.');
@@ -263,17 +266,18 @@ class CleaningRequestController extends AbstractController
             'cleaningRequest' => $cleaningRequest,
             'error' => $error,
             'back_params' => self::listBackParams($request),
+            'fuseau' => $zone->getName(),
         ], new Response(null, null === $error ? 200 : 422));
     }
 
-    /** Champ « datetime-local » (heure de Paris) ; vide = aucune heure. */
-    private function parseLocal(string $value): ?\DateTimeImmutable
+    /** Champ « datetime-local » (heure locale du logement) ; vide = aucune heure. */
+    private function parseLocal(string $value, \DateTimeZone $zone): ?\DateTimeImmutable
     {
         $value = trim($value);
         if ('' === $value) {
             return null;
         }
-        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new \DateTimeZone('Europe/Paris'));
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, $zone);
         if (false === $d || $d->format('Y-m-d\TH:i') !== $value) {
             throw new \InvalidArgumentException('Heure invalide.');
         }

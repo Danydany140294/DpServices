@@ -24,11 +24,10 @@ final class PropertyColorPickerTest extends AppWebTestCase
 
     public function testNoPurpleIconColourLeft(): void
     {
-        $css = (string) file_get_contents(__DIR__.'/../../../public/css/app.css');
-        foreach (['.next-mission-card i{', '.mobile-notif-btn i{'] as $sel) {
-            $rule = substr($css, (int) strpos($css, $sel), 120);
-            self::assertStringContainsString('var(--gold)', $rule, $sel);
-            self::assertStringNotContainsStringIgnoringCase('#4F46E5', $rule, $sel);
-        }
+        $css = \App\Tests\Support\ServedCss::read();
+        // Lot 2 : l'ancienne cloche mobile (.mobile-notif-btn) est remplacée par la cloche commune.
+        $rule = substr($css, (int) strpos($css, '.next-mission-card i {'), 120);
+        self::assertStringContainsString('var(--gold)', $rule);
+        self::assertStringNotContainsStringIgnoringCase('#4F46E5', $css, 'aucun violet dans la feuille servie');
     }
 }

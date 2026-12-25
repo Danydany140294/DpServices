@@ -44,7 +44,7 @@ final class InstructionsVsCodesTest extends AppWebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/properties');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--warning', 'ressemble à un code');
+        self::assertSelectorTextContains('.msg--attention', 'ressemble à un code');
         self::assertSame('Digicode 4821B puis 2e étage', $this->reload($p)->getInstructions(), 'enregistré quand même : pas de blocage');
 
         $rows = $this->em->getConnection()->fetchAllAssociative('SELECT description, changes::text AS changes FROM activity_log');

@@ -56,7 +56,7 @@ class UserType extends AbstractType
                 'label' => 'Rôle',
                 'choices' => [
                     'Propriétaire' => 'ROLE_OWNER',
-                    'Femme de ménage' => 'ROLE_CLEANER',
+                    'Agent' => 'ROLE_CLEANER',
                 ],
                 'multiple' => true,
                 'expanded' => false,

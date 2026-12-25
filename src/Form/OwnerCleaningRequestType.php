@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\CleaningRequest;
 use App\Entity\CleaningService;
 use App\Entity\Property;
+use App\Service\Time\LocalTime;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -12,17 +13,22 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TimeType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Formulaire de demande côté propriétaire.
  * Contrairement à CleaningRequestType (admin), pas de champ
- * "assignedCleaner" — l'assignation d'une FdM reste une action admin.
+ * "assignedCleaner" — l'assignation d'un agent reste une action admin.
  * Le choix du logement est restreint aux logements du propriétaire connecté.
  */
 class OwnerCleaningRequestType extends AbstractType
 {
+    public function __construct(private readonly LocalTime $time)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -45,7 +51,14 @@ class OwnerCleaningRequestType extends AbstractType
                 'widget' => 'single_text',
                 'constraints' => [
                     new NotBlank(),
-                    new GreaterThanOrEqual(value: 'today', message: 'La date ne peut pas être dans le passé.'),
+                    // Lot 2 : « passé » se juge à la date du jour du logement choisi (fuseau de son secteur).
+                    new Callback(function (mixed $date, ExecutionContextInterface $context): void {
+                        $form = $context->getRoot();
+                        $property = $form instanceof \Symfony\Component\Form\FormInterface && $form->has('property') ? $form->get('property')->getData() : null;
+                        if ($date instanceof \DateTimeInterface && $this->time->isPastDayForProperty($date, $property instanceof Property ? $property : null)) {
+                            $context->addViolation('La date ne peut pas être dans le passé.');
+                        }
+                    }),
                 ],
             ])
             ->add('scheduledTime', TimeType::class, [

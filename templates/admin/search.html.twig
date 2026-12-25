@@ -26,7 +26,7 @@
                 {% for r in results.requests %}
                     <li data-search="request">
                         <a href="{{ path('app_requests', {date: r.scheduledDate|date('Y-m-d')}) }}#mission-{{ r.id }}">{{ r.property.name }} — {{ r.scheduledDate|date('d/m/Y') }} à {{ r.scheduledTime|date('H:i') }}</a>
-                        <span class="status-badge status-badge--sm status-badge--neutral">{{ r.status|mission_status }}</span>
+                        {% include '_interface/_statut_mission.html.twig' with {statut: r.status} only %}
                     </li>
                 {% else %}
                     <li class="empty-state">Aucune demande.</li>

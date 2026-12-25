@@ -13,7 +13,7 @@ final class MissionButtonsStyleTest extends TestCase
 {
     private function css(): string
     {
-        return (string) file_get_contents(__DIR__.'/../../public/css/app.css');
+        return \App\Tests\Support\ServedCss::read();
     }
 
     public function testCompleteButtonIsDefinedOnceWithoutFixedSize(): void

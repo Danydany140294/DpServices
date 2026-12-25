@@ -13,10 +13,7 @@
     } %}
 
     {% if devis is empty %}
-        <div class="empty-state">
-            <div class="emoji">📋</div>
-            <p>Aucun devis pour ce prospect.</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun devis pour ce prospect', texte: 'Les devis préparés pour ce prospect apparaîtront ici.', icone: 'euro'} %}
     {% else %}
         {% for d in devis %}
             <div class="card-lg devis-header">

@@ -1,7 +1,6 @@
 {# templates/cleaner/index.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Mes missions — DP Services{% endblock %}
 {% block page_title %}Mes missions{% endblock %}
@@ -106,10 +105,7 @@
     {% endif %}
 
     {% if todayMissions is empty %}
-        <div class="empty-state">
-            <div class="emoji">✅</div>
-            <p>Aucune mission aujourd'hui</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune mission aujourd’hui', texte: 'Profitez de votre journée. Vos prochaines missions sont dans le calendrier.', icone: 'calendrier', action: {libelle: 'Voir le calendrier', href: path('app_calendar')}} %}
     {% else %}
         <div class="mission-list">
             {% for mission in todayMissions %}
@@ -181,6 +177,5 @@
         </div>
     {% endif %}
 
-    {% include 'cleaner/_bottom_nav.html.twig' %}
 
 {% endblock %}

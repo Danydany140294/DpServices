@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Repository\CleaningRequestRepository;
 use App\Repository\PropertyRepository;
+use App\Service\Time\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,7 +18,7 @@ class OwnerController extends AbstractController
     use MissionListTrait;
 
     #[Route('', name: 'app_owner')]
-    public function index(PropertyRepository $propertyRepo, CleaningRequestRepository $requestRepo): Response
+    public function index(PropertyRepository $propertyRepo, CleaningRequestRepository $requestRepo, LocalTime $time): Response
     {
         $user = $this->getUser();
         $properties = $propertyRepo->findBy(['owner' => $user]);
@@ -30,12 +31,12 @@ class OwnerController extends AbstractController
 
         $pendingCount = count(array_filter($requests, fn ($r) => 'PENDING' === $r->getStatus()));
 
-        $today = new \DateTime('today');
-        $upcoming = array_filter($requests, function ($r) use ($today) {
+        // Lot 2 : « à venir » se juge à la date du jour du logement (fuseau de son secteur).
+        $upcoming = array_filter($requests, function ($r) use ($time) {
             return 'CANCELLED' !== $r->getStatus()
                 && 'COMPLETED' !== $r->getStatus()
                 && null !== $r->getScheduledDate()
-                && $r->getScheduledDate() >= $today;
+                && $r->getScheduledDate()->format('Y-m-d') >= $time->todayString($time->zoneForMission($r));
         });
         $upcomingCount = count($upcoming);
 

@@ -1,7 +1,6 @@
 {# templates/owner/index.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Mon espace — DP Services{% endblock %}
 {% block page_title %}Mon espace{% endblock %}
@@ -56,10 +55,7 @@
         <h2 class="section-title">🏠 Mes logements ({{ properties|length }})</h2>
 
         {% if properties is empty %}
-            <div class="empty-state">
-                <div class="emoji">🏠</div>
-                <p>Aucun logement associé à votre compte.</p>
-            </div>
+            {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun logement pour l’instant', texte: 'Vos logements apparaîtront ici dès que DP Services les aura enregistrés.', icone: 'batiment', niveau: 'h3'} %}
         {% else %}
             <div class="card-grid">
                 {% for property in properties %}
@@ -76,10 +72,7 @@
         <h2 class="section-title">📋 Mes demandes ({{ requests|length }})</h2>
 
         {% if requests is empty %}
-            <div class="empty-state">
-                <div class="emoji">✅</div>
-                <p>Aucune demande en cours.</p>
-            </div>
+            {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune demande en cours', texte: 'Demandez un ménage : DP Services le confirme et vous suivez chaque étape ici.', icone: 'liste', action: {libelle: 'Demander un ménage', href: path('app_owner_request_new')}, niveau: 'h3'} %}
         {% else %}
             <div class="mission-list">
                 {% for req in requests %}
@@ -94,7 +87,7 @@
                             </div>
                             <div class="mission-row__service">{{ req.service.name }}</div>
                             {% if req.assignedCleaner %}
-                                <div class="mission-row__comment">FdM : {{ req.assignedCleaner.firstname }} {{ req.assignedCleaner.lastname }}</div>
+                                <div class="mission-row__comment">Agent : {{ req.assignedCleaner.firstname }} {{ req.assignedCleaner.lastname }}</div>
                             {% endif %}
                         </div>
                         <div class="mission-row__side">
@@ -107,6 +100,5 @@
         {% endif %}
     </div>
 
-    {% include 'owner/_bottom_nav.html.twig' %}
 
 {% endblock %}

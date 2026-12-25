@@ -1,7 +1,6 @@
 {# templates/owner/request_edit.html.twig #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Modifier ma demande — DP Services{% endblock %}
 {% block page_title %}Modifier ma demande{% endblock %}
@@ -34,6 +33,5 @@
         {{ form_end(form) }}
     </div>
 
-    {% include 'owner/_bottom_nav.html.twig' %}
 
 {% endblock %}

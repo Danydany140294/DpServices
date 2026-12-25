@@ -17,7 +17,7 @@ final class FlashContrastTest extends TestCase
 
     public function testEveryAlertVariantHasReadableTextColor(): void
     {
-        $css = file_get_contents(__DIR__.'/../../public/css/app.css');
+        $css = \App\Tests\Support\ServedCss::read();
         foreach (['success', 'danger', 'warning', 'info'] as $type) {
             self::assertMatchesRegularExpression('/\.alert--'.$type.'\s*\{[^}]*\}/', $css);
             preg_match('/\.alert--'.$type.'\s*\{([^}]*)\}/', $css, $m);

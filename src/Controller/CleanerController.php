@@ -7,6 +7,7 @@ use App\Repository\CleaningRequestRepository;
 use App\Repository\NotificationRepository;
 use App\Security\MissionVoter;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\Time\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,10 +21,11 @@ class CleanerController extends AbstractController
     use AppUserTrait;
 
     #[Route('', name: 'app_cleaner')]
-    public function index(CleaningRequestRepository $repo): Response
+    public function index(CleaningRequestRepository $repo, LocalTime $time): Response
     {
         $user = $this->getUser();
-        $today = new \DateTime('today');
+        // Lot 2 : « aujourd'hui » à l'heure du secteur de l'agent.
+        $today = $time->todayForQuery($time->zoneForUser($this->appUser()));
         $missions = $repo->findUpcomingForCleaner($user, $today);
 
         // Nombre de missions prévues aujourd'hui (toutes statuts confondus,
@@ -92,7 +94,7 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/{id}/complete', name: 'app_cleaner_complete', methods: ['POST'])]
-    public function complete(CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
+    public function complete(LocalTime $time, CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
     {
         // Un agent n'agit que sur les missions qui lui sont assignées.
         $this->denyAccessUnlessGranted(MissionVoter::COMPLETE, $mission);
@@ -104,7 +106,7 @@ class CleanerController extends AbstractController
         }
 
         if (!$workflow->can(MissionWorkflow::AGENT_COMPLETE, $mission, $this->appUser())) {
-            $this->addFlash('error', $mission->getScheduledDate()?->format('Y-m-d') > (new \DateTimeImmutable('today'))->format('Y-m-d')
+            $this->addFlash('error', $mission->getScheduledDate()?->format('Y-m-d') > $time->todayString($time->zoneForMission($mission))
                 ? sprintf('Cette mission est prévue le %s : vous pourrez la terminer ce jour-là, pas avant le jour prévu.', $mission->getScheduledDate()->format('d/m/Y'))
                 : 'Cette mission ne peut pas être terminée (elle n\'est pas validée ou est déjà close).');
 
@@ -119,13 +121,13 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/history', name: 'app_cleaner_history')]
-    public function history(CleaningRequestRepository $repo): Response
+    public function history(CleaningRequestRepository $repo, LocalTime $time): Response
     {
         $missions = $repo->findCompletedForCleaner($this->getUser());
 
         return $this->render('cleaner/history.html.twig', [
             'missions' => $missions,
-            'today' => new \DateTime('today'),
+            'today' => $time->todayForQuery($time->zoneForUser($this->appUser())),
         ]);
     }
 
@@ -139,12 +141,12 @@ class CleanerController extends AbstractController
     }
 
     #[Route('/profile', name: 'app_cleaner_profile')]
-    public function profile(): Response
+    public function profile(LocalTime $time): Response
     {
         return $this->render('cleaner/profile.html.twig', [
             'user' => $this->getUser(),
 
-            'today' => new \DateTime('today'),
+            'today' => $time->todayForQuery($time->zoneForUser($this->appUser())),
         ]);
     }
 }

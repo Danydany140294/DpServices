@@ -48,7 +48,7 @@ class CleaningRequestType extends AbstractType
             ])
             ->add('assignedCleaner', EntityType::class, [
                 'class' => User::class,
-                'label' => 'Femme de ménage',
+                'label' => 'Agent',
                 'choice_label' => fn (User $u) => $u->getFirstname().' '.$u->getLastname(),
                 'choices' => $options['cleaners'],
                 'required' => false,

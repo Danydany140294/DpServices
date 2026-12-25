@@ -19,7 +19,7 @@ final class ValidateWithoutAgentTest extends AppWebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects();
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert--warning', 'sans agent');
+        self::assertSelectorTextContains('.msg--attention', 'sans agent');
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->reload($m)->getStatus());
 
         $crawler = $this->client->request('GET', '/admin');

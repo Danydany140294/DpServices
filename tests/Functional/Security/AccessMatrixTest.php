@@ -83,6 +83,12 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_admin' => ['GET', $a],
             'app_logs' => ['GET', $a],
             'app_company_settings' => ['GET', $a],
+            // Lot 2 : photos du site et secteurs (refus CSRF ensuite, voir SitePhotosTest et SectorAdminTest).
+            'app_company_settings_photo_add' => ['POST', $a],
+            'app_company_settings_photo_remove' => ['POST', $a],
+            'app_sectors' => ['GET', $a],
+            'app_sector_edit' => ['GET', $a],
+            'app_sector_delete' => ['POST', $a],
             'app_incidents' => ['GET', $a],
             'app_personal_data' => ['GET', $a],
             'app_personal_data_export' => ['POST', $a],
@@ -219,6 +225,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'mission' => $mission->getId(), 'lead' => $lead->getId(), 'devis' => $devis->getId(),
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
             'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(),
+            'sector' => $this->em->getRepository(\App\Entity\Sector::class)->findOneBy(['name' => 'Nimes'])?->getId(),
         ];
 
         foreach ([self::ANON, self::ADMIN, self::OWNER, self::CLEANER] as $role) {
@@ -265,6 +272,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
+            'app_sector_edit', 'app_sector_delete' => ['id' => $ids['sector']],
+            'app_company_settings_photo_remove' => ['nom' => str_repeat('0', 32)],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],
             'app_user_edit', 'app_user_toggle', 'app_user_delete', 'app_user_send_activation' => ['id' => $ids['user']],
             'app_activation', 'app_reset_password' => ['token' => str_repeat('a', 43)],

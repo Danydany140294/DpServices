@@ -31,16 +31,14 @@
         </form>
     </div>
 
+    {# Lot 2 : un seul bouton « Nouvelle demande » sur la page, celui de l’en-tête. #}
+    {% if pendingModificationsCount > 0 %}
     <div class="mb-md requests-actions">
-        <a href="{{ path('app_request_new') }}" class="btn btn--primary btn--md">
-            <i class="fa-solid fa-plus"></i> Nouvelle demande
-        </a>
-        {% if pendingModificationsCount > 0 %}
         <a href="{{ path('app_requests_pending') }}" class="btn btn--secondary btn--md">
             <i class="fa-solid fa-hourglass-half"></i> Modifications en attente ({{ pendingModificationsCount }})
         </a>
-        {% endif %}
     </div>
+    {% endif %}
 
     <div class="card users-card">
         <div class="users-card__head">
@@ -54,7 +52,7 @@
                     <th>Prestation</th>
                     <th>Date</th>
                     <th>Heure</th>
-                    <th>Femme de ménage</th>
+                    <th>Agent</th>
                     <th>Statut</th>
                     <th>Actions</th>
                 </tr>
@@ -70,11 +68,10 @@
                     </td>
                     <td data-label="Prestation">{{ req.service.name }}</td>
                     <td data-label="Date">{{ req.scheduledDate|date('d/m/Y') }}</td>
-                    <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}{% if req.startedAt or req.finishedAt %}<br><small class="mission-real-times" title="Heures réelles">réel : {{ req.startedAt ? req.startedAt|date('H:i') : '?' }}–{{ req.finishedAt ? req.finishedAt|date('H:i') : '…' }}</small>{% endif %}</td>
-                    <td data-label="Femme de ménage">{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : '—' }}</td>
+                    <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}<small class="heure-zone">{{ mission_zone_suffix(req) }}</small>{% if req.startedAt or req.finishedAt %}<br><small class="mission-real-times" title="Heures réelles">réel : {{ req.startedAt ? req.startedAt|date('H:i') : '?' }}–{{ req.finishedAt ? req.finishedAt|date('H:i') : '…' }}</small>{% endif %}</td>
+                    <td data-label="Agent">{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : '—' }}</td>
                     <td data-label="Statut">
-                        {% set badge = {PENDING: 'pending', VALIDATED: 'validated', AWAITING_VALIDATION: 'pending', COMPLETED: 'completed', CANCELLED: 'cancelled'}[req.status] ?? 'pending' %}
-                        <span class="status-badge status-badge--sm status-badge--{{ badge }}">{{ req.status|mission_status }}</span>
+                        {% include '_interface/_statut_mission.html.twig' with {statut: req.status} only %}
                     </td>
                     <td data-label="Actions">
                         <div class="row-actions">

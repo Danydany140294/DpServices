@@ -10,8 +10,8 @@
         <h2 class="mission-sheet__title">{{ mission.property.name }}</h2>
         <p class="mission-sheet__when">
             <i class="fa-solid fa-calendar-day"></i>
-            {{ mission.scheduledDate|date_fr }} à {{ mission.scheduledTime|date('H:i') }}
-            <span class="status-badge status-badge--sm status-badge--neutral">{{ mission.status|mission_status }}</span>
+            {{ mission.scheduledDate|date_fr }} à {{ mission.scheduledTime|date('H:i') }}{{ mission_zone_suffix(mission) }}
+            {% include '_interface/_statut_mission.html.twig' with {statut: mission.status} only %}
         </p>
         {% if mission.service %}<p class="mission-sheet__service">{{ mission.service.name }}</p>{% endif %}
 

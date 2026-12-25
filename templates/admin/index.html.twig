@@ -132,9 +132,12 @@
             </div>
 
             <div class="dash-cal-grid">
-                {% for h in ['09:00', '12:00', '15:00', '18:00'] %}
-                    <div class="dash-hour-line" style="top:{{ (loop.index0 + 0.5) * 25 }}%">
-                        <div class="h">{{ h }}</div><div class="l"></div>
+                {# Lot 2 : lignes placées à la vraie heure (grille de 8 h à 20 h, comme le contrôleur), dans la même hauteur
+                   que les missions ; la bande du bas (--bas-cal) laisse la place entière à une mission de 18 h ou plus. #}
+                {% for h in [9, 12, 15, 18] %}
+                    {% set v = (h - 8) / 12 * 100 %}
+                    <div class="dash-hour-line" style="top:calc({{ v|round(2) }}% - {{ (v / 100)|round(4) }} * var(--bas-cal))">
+                        <div class="h">{{ '%02d:00'|format(h) }}</div><div class="l"></div>
                     </div>
                 {% endfor %}
                 <div class="dash-cal-cols">
@@ -161,8 +164,30 @@
                 </div>
             </div>
 
+            {# Lot 2 : sur téléphone, liste simple par jour à la place de la grille (jours entiers, noms lisibles). #}
+            <ol class="dash-cal-liste" aria-label="Missions de la semaine">
+                {% for j in semaineListe|default([]) %}
+                    <li class="dash-cal-liste__jour{{ j.active ? ' is-aujourdhui' }}">
+                        <h4>{{ j.nom }}{% if j.active %} <span class="dash-cal-liste__auj">Aujourd’hui</span>{% endif %}</h4>
+                        {% if j.missions is empty %}
+                            <p class="dash-cal-liste__vide">Aucune mission</p>
+                        {% else %}
+                            <ul>
+                                {% for m in j.missions %}
+                                    <li>
+                                        <span class="dash-cal-liste__heure">{{ m.time }}</span>
+                                        <span class="dash-cal-liste__pastille" style="background:{{ m.color }}" aria-hidden="true"></span>
+                                        <span class="dash-cal-liste__texte"><strong>{{ m.place ?: m.title }}</strong>{% if m.place %} <span>{{ m.title }}</span>{% endif %}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+
             {% if missionsDebordantes|default([])|length > 0 %}
-                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);">
+                <div class="dash-cal-debord" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border-soft);">
                     <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px;">Missions supplémentaires (4+ le même jour)</div>
                     <div style="display:flex;flex-direction:column;gap:6px;">
                         {% for m in missionsDebordantes %}
@@ -212,7 +237,7 @@
                             </div>
                             <div class="dash-ri-sub">{{ m.property.name }} — {{ m.service.name }}</div>
                         </div>
-                        <div class="dash-ri-time"><i class="fa-regular fa-clock" style="font-size:10px"></i> {{ m.scheduledTime|date('H:i') }}</div>
+                        <div class="dash-ri-time"><i class="fa-regular fa-clock" style="font-size:10px"></i> {{ m.scheduledTime|date('H:i') }}{{ mission_zone_suffix(m) }}</div>
                         {% if m.status == 'VALIDATED' %}
                             <span class="dash-pill gold">Confirmée</span>
                         {% elseif m.status == 'COMPLETED' %}
@@ -241,7 +266,7 @@
                             <div class="dash-li-title">{{ d.property.name }}</div>
                             <div class="dash-li-sub"><i class="fa-solid fa-location-dot"></i> {{ d.service.name }}</div>
                         </div>
-                        <div class="dash-li-time">{{ d.scheduledDate|date('d/m') }}, {{ d.scheduledTime|date('H:i') }}</div>
+                        <div class="dash-li-time">{{ d.scheduledDate|date('d/m') }}, {{ d.scheduledTime|date('H:i') }}{{ mission_zone_suffix(d) }}</div>
                         <a href="{{ path('app_request_validate', { id: d.id }) }}" class="dash-btn-validate">Valider</a>
                     </li>
                 {% else %}
@@ -305,31 +330,14 @@
 
         <div class="card">
             <h2 class="section-title">Statuts des demandes</h2>
-            <div class="grid-auto status-grid">
-
-                <div class="status-pill status-pill--pending">
-                    <div class="status-pill__value">{{ pendingRequests }}</div>
-                    <div class="status-pill__label">⏳ Demandes à valider</div>
-                </div>
-
-                <div class="status-pill status-pill--validated">
-                    <div class="status-pill__value">{{ validatedRequests }}</div>
-                    <div class="status-pill__label">✅ Validées</div>
-                </div>
-
-                <div class="status-pill status-pill--completed">
-                    <div class="status-pill__value">{{ completedRequests }}</div>
-                    <div class="status-pill__label">🏁 Terminées</div>
-                </div>
-
-                <div class="status-pill status-pill--cancelled">
-                    <div class="status-pill__value">{{ cancelledRequests }}</div>
-                    <div class="status-pill__label">❌ Annulées</div>
-                </div>
-
-            </div>
+            {# Lot 2 : couleurs, icônes et mots des statuts du lot 2, sans emoji. #}
+            <ul class="statuts-demandes">
+                <li class="statuts-demandes__carte statut--attente">{{ icon('sablier') }}<strong>{{ pendingRequests }}</strong><span>À valider</span></li>
+                <li class="statuts-demandes__carte statut--confirmee">{{ icon('calendrier-coche') }}<strong>{{ validatedRequests }}</strong><span>Validées</span></li>
+                <li class="statuts-demandes__carte statut--terminee">{{ icon('terminee') }}<strong>{{ completedRequests }}</strong><span>Terminées</span></li>
+                <li class="statuts-demandes__carte statut--annulee">{{ icon('annuler') }}<strong>{{ cancelledRequests }}</strong><span>Annulées</span></li>
+            </ul>
         </div>
 
     </div>
-{% include 'admin/_bottom_nav.html.twig' %}
 {% endblock %}

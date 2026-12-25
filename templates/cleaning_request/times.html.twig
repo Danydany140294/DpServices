@@ -48,11 +48,11 @@
             <div class="form-grid-2">
                 <div style="margin-bottom:1rem;">
                     <label for="started_at">Début réel</label>
-                    <input type="datetime-local" id="started_at" name="started_at" value="{{ cleaningRequest.startedAt ? cleaningRequest.startedAt|date('Y-m-d\TH:i') : '' }}">
+                    <input type="datetime-local" id="started_at" name="started_at" value="{{ cleaningRequest.startedAt ? cleaningRequest.startedAt|date('Y-m-d\TH:i', fuseau) : '' }}">
                 </div>
                 <div style="margin-bottom:1rem;">
                     <label for="finished_at">Fin réelle</label>
-                    <input type="datetime-local" id="finished_at" name="finished_at" value="{{ cleaningRequest.finishedAt ? cleaningRequest.finishedAt|date('Y-m-d\TH:i') : '' }}">
+                    <input type="datetime-local" id="finished_at" name="finished_at" value="{{ cleaningRequest.finishedAt ? cleaningRequest.finishedAt|date('Y-m-d\TH:i', fuseau) : '' }}">
                 </div>
             </div>
             <div style="margin-bottom:1rem;">

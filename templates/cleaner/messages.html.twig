@@ -1,7 +1,6 @@
 {# templates/cleaner/messages.html.twig — notifications de l'agent (décision 8, pas de messagerie) #}
 {% extends 'base.html.twig' %}
 
-{% set hide_default_bottom_nav = true %}
 
 {% block title %}Messages — DP Services{% endblock %}
 {% block page_title %}Messages{% endblock %}
@@ -9,10 +8,7 @@
 {% block body %}
 
     {% if notifications is empty %}
-        <div class="empty-state">
-            <div class="emoji">💬</div>
-            <p>Aucune notification pour le moment</p>
-        </div>
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun message pour le moment', texte: 'Les consignes et les nouvelles missions arriveront ici.', icone: 'message'} %}
     {% else %}
         {% for notif in notifications %}
             <div class="mission-card{{ notif.isRead ? ' mission-card--done' : '' }}">
@@ -28,6 +24,5 @@
         {% endfor %}
     {% endif %}
 
-    {% include 'cleaner/_bottom_nav.html.twig' %}
 
 {% endblock %}

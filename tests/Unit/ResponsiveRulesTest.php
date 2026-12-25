@@ -13,11 +13,11 @@ final class ResponsiveRulesTest extends TestCase
 {
     public function testRulesArePresent(): void
     {
-        $css = str_replace("\r\n", "\n", (string) file_get_contents(__DIR__.'/../../public/css/app.css'));
+        $css = str_replace("\r\n", "\n", \App\Tests\Support\ServedCss::read());
         self::assertMatchesRegularExpression('/@media \(min-width: 769px\) and \(max-width: 1279px\) \{[^@]*\.users-table \.row-actions \{ flex-direction: column;/', $css);
         self::assertMatchesRegularExpression('/@media \(min-width: 769px\) \{\s*\.users-card \{ overflow-x: auto; \}/', $css);
         self::assertMatchesRegularExpression('/#calendar \.fc-button \{ min-height: 44px; min-width: 44px; padding: [^;]+ !important; font-size: [^;]+ !important; \}/', $css);
-        // La règle téléphone d'origine (10 px, !important) précède la nouvelle : la nouvelle l'emporte.
-        self::assertGreaterThan(strpos($css, 'font-size: 10px !important; }'), strpos($css, 'min-height: 44px; min-width: 44px'));
+        // Lot 2 : plus aucun texte sous 14 px (l'ancienne règle téléphone à 10 px est relevée).
+        self::assertDoesNotMatchRegularExpression('/font-size:\s*(?:[0-9]|1[0-3])px/', $css);
     }
 }
