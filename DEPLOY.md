@@ -264,6 +264,12 @@ Avant la première mise en ligne de la partie 2 : régler `ACCESS_CODES_KEY` (se
 
 Session 3 (même branche) : **aucune nouvelle migration**, toujours 11 par rapport à `main`. Nouvelle variable : `MISTRAL_MAX_CALLS_PER_DAY` (plafond d'appels réels à Mistral par jour, heure de Paris ; 50 si absente ; 0 = aucun appel), décrite dans `docs/VARIABLES.md`.
 
+Branche `nouveau-front` (lot 2 de l'interface) : **1 nouvelle migration**, `Version20261224130000` (secteurs et fuseaux horaires), appliquée par `deploy.sh` comme les autres. Rien d'autre à lancer à la main :
+
+- les 3 tailles nettes du logo (`public/assets/images/logo-ovale-80.png`, `-160` et `-240`) sont **dans Git** ; le grand fichier d'origine `logologo.png` reste hors de Git. La commande `app:logo:tailles` ne sert plus que si le logo change : on la relance en local, puis on enregistre les 3 fichiers produits ;
+- les photos d'ambiance libres de droits (série « sud ») sont dans Git, avec leurs crédits dans `public/images/ambiance/CREDITS.md` ; les photos choisies dans Paramètres vont dans `public/uploads/site/`, hors de Git, comme les photos des logements ;
+- les styles sont construits par `npm run build` pendant la construction de l'image (`public/build/` reste hors de Git).
+
 Le compte-rendu de la session 1 en annonçait 5 alors qu'il y en avait 4 à ce moment-là. La session 2 en ajoute une, d'où 5. Liste à jour : `git diff main --name-only -- migrations`.
 
 ```sh
