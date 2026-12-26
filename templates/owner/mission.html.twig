@@ -39,7 +39,7 @@
     </section>
 
     {% if m.status == 'COMPLETED' %}
-        <section class="pr-pret" aria-labelledby="pr-pret-t">
+        <section class="pr-pret" id="photos" aria-labelledby="pr-pret-t">
             <h2 id="pr-pret-t">{{ icon('maison-coche') }}Votre logement est prêt</h2>
             {% if photos is empty %}
                 <p>Aucune photo n’a été jointe à ce ménage.</p>

@@ -356,7 +356,8 @@
 .ml-sm { margin-left: 0.5rem; }
 .fw-normal { font-weight: normal; }
 
-.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.card-header { display: flex; flex-wrap: wrap; gap: var(--e-3); justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.card-header > * { min-width: 0; }
 .card-header--align-start { align-items: flex-start; }
 .card-header--spaced { margin-bottom: 1.5rem; }
 

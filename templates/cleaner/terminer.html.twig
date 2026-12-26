@@ -5,6 +5,7 @@
 
 {% block title %}Terminer — {{ mission.property.name }} — DP Services{% endblock %}
 {% block page_title %}Terminer la mission{% endblock %}
+{% block bandeau_etape %}<span class="entete__etape"><b><span class="sr-only">Étape </span>4/4 · {{ "terminer"|capitalize }} · {{ mission.property.name }}</b><span class="entete__pas" aria-hidden="true"><i class="fait"></i><i class="fait"></i><i class="fait"></i><i class="fait"></i></span></span>{% endblock %}
 
 {% block body %}
 {% set fait = state.total > 0 ? state.done / state.total : 1 %}

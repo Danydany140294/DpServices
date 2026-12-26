@@ -12,7 +12,10 @@
 <div class="messages" id="messages">
     {%- for type, liste in app.flashes -%}
         {%- for message in liste -%}
-            {%- if type == 'ai_suggestions' -%}
+            {%- if type == 'mission_finie' -%}
+                {# A5 : signal pour les petits points dorés de fin de mission (jamais affiché comme message). #}
+                <span hidden data-fete></span>
+            {%- elseif type == 'ai_suggestions' -%}
                 {# Donnée technique lue par la page devis, jamais affichée. #}
             {%- elseif type == 'ai_summary' -%}
                 <div class="msg msg--info" role="status" data-message="garde">

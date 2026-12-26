@@ -1,0 +1,56 @@
+{# A3 (27/12/2026) : « Votre logement est prêt ». Données : prets (OwnerReady::prets), seulement SES ménages terminés.
+   1) Ouverture plein écran, une seule fois par ménage (retenu par le serveur), qui regroupe plusieurs ménages prêts.
+   2) Carte dorée en haut de l'accueil, jusqu'à ce qu'il ait ouvert les photos. #}
+{% if prets is not empty %}
+    {% set aOuvrir = prets|filter(x => x.ouvrir) %}
+    {% set premier = prets|first %}
+    {% set plusieurs = prets|length > 1 %}
+
+    {% if aOuvrir is not empty %}
+        {% set o = aOuvrir|first %}
+        <dialog class="pret" data-pret aria-labelledby="pret-titre" aria-describedby="pret-texte"
+                data-vu-url="{{ path('app_owner_ready_seen') }}" data-vu-token="{{ csrf_token('pret_vu') }}" data-vu-ids="{{ aOuvrir|map(x => x.m.id)|join(',') }}">
+            <div class="pret__scene">
+                <div class="pret__arche{{ o.photo ? '' : ' pret__arche--vide' }}" aria-hidden="true">
+                    {% if o.photo %}<img src="{{ path('app_mission_photo', {id: o.photo.id}) }}" alt="" decoding="async">{% else %}<span class="pret__motif">{{ icon('maison-coche') }}</span>{% endif %}
+                    <span class="pret__porte pret__porte--g"></span><span class="pret__porte pret__porte--d"></span>
+                </div>
+                <p class="pret__sur-titre">{{ icon('coche') }}Ménage validé par DP Services</p>
+                <h2 id="pret-titre" class="pret__titre">{{ aOuvrir|length > 1 ? 'Vos logements sont prêts' : 'Votre logement est prêt' }}</h2>
+                <div id="pret-texte" class="pret__noms">
+                    {% if aOuvrir|length > 1 %}
+                        <ul>{% for x in aOuvrir %}<li><a href="{{ path('app_owner_mission', {id: x.m.id}) }}#photos">{{ x.m.property.name }}</a></li>{% endfor %}</ul>
+                    {% else %}
+                        <p>{{ o.m.property.name }}</p>
+                    {% endif %}
+                </div>
+                <div class="pret__actions">
+                    <a class="btn btn--principal" href="{{ path('app_owner_mission', {id: o.m.id}) }}#photos">{{ icon('image') }}Voir les photos{{ aOuvrir|length > 1 ? ' de ' ~ o.m.property.name }}</a>
+                    <form method="post" action="{{ path('app_owner_ready_seen') }}" data-pret-plus-tard>
+                        <input type="hidden" name="_token" value="{{ csrf_token('pret_vu') }}">
+                        {% for x in aOuvrir %}<input type="hidden" name="ids[]" value="{{ x.m.id }}">{% endfor %}
+                        <button type="submit" class="btn btn--discret">Plus tard</button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    {% endif %}
+
+    <section class="pr-carte-or" aria-labelledby="pr-carte-or-titre" data-pret-carte>
+        <div class="pr-carte-or__visuel" aria-hidden="true">
+            {% if premier.photo %}<img src="{{ path('app_mission_photo', {id: premier.photo.id}) }}" alt="" loading="lazy" decoding="async">{% else %}<span>{{ icon('maison-coche') }}</span>{% endif %}
+        </div>
+        <div class="pr-carte-or__texte">
+            <p class="pr-carte-or__sur-titre">{{ icon('coche') }}Ménage validé</p>
+            <h2 id="pr-carte-or-titre">{{ plusieurs ? 'Vos logements sont prêts' : 'Votre logement est prêt' }}</h2>
+            {% if plusieurs %}
+                <ul class="pr-carte-or__liste">
+                    {% for x in prets %}<li><a class="pr-carte-or__lien" href="{{ path('app_owner_mission', {id: x.m.id}) }}#photos">{{ icon('image') }}<span>{{ x.m.property.name }}</span></a></li>{% endfor %}
+                </ul>
+            {% else %}
+                <p class="pr-carte-or__nom">{{ premier.m.property.name }}</p>
+                <a class="btn btn--principal" href="{{ path('app_owner_mission', {id: premier.m.id}) }}#photos">{{ icon('image') }}Voir les photos</a>
+            {% endif %}
+        </div>
+    </section>
+{% endif %}

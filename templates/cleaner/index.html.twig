@@ -19,25 +19,9 @@
 {% set enCours = todayMissions|filter(m => m.status == 'VALIDATED' and m.startedAt)|length %}
 <div class="agent pile" data-agent-accueil>
 
-    {# Bonjour + anneau + compteurs : une seule bande compacte. #}
-    <section class="k agent-jour" aria-label="Ma journée">
-        <div class="agent-jour__haut">
-            <div class="agent-jour__titre">
-                <span class="texte-2 agent-jour__date">{{ today|date_fr|capitalize }}</span>
-                <h1>Bonjour {{ app.user.firstname }}</h1>
-            </div>
-            {% if total > 0 %}
-                <div class="anneau anneau--petit" style="--p: {{ pct }}" role="img" aria-label="{{ nbDone }} ménage{{ nbDone > 1 ? 's' : '' }} fait{{ nbDone > 1 ? 's' : '' }} sur {{ total }}"><span>{{ nbDone }}/{{ total }}</span></div>
-            {% endif %}
-        </div>
-        {% if total > 0 %}
-            <ul class="agent-compteurs" aria-label="Missions du jour">
-                <li class="agent-compteur agent-compteur--encours"><b>{{ enCours }}</b>&nbsp;en&nbsp;cours</li>
-                <li class="agent-compteur agent-compteur--afaire"><b>{{ total - nbDone - enCours }}</b>&nbsp;à&nbsp;faire</li>
-                <li class="agent-compteur agent-compteur--finie"><b>{{ nbDone }}</b>&nbsp;finie{{ nbDone > 1 ? 's' : '' }}</li>
-            </ul>
-        {% endif %}
-    </section>
+    {# A4 : bandeau partagé (bonjour, date, ambiance, photo du logement de la mission en cours ou de la prochaine,
+       avancement du jour et prochaine mission). Remplace la bande « Bonjour + anneau + compteurs ». #}
+    {% include '_interface/_bandeau.html.twig' %}
 
     {# Retards et urgences : une ligne chacune, bien visibles, sans prendre l'écran. #}
     {% if overdueMissions is not empty %}

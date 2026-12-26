@@ -193,6 +193,38 @@ class CleaningRequest
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $completedAt = null;
 
+    /** A3 (27/12/2026) : ouverture « Votre logement est prêt » déjà montrée au propriétaire (une seule fois par ménage). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $ownerReadyShownAt = null;
+
+    /** A3 : photos de ce ménage ouvertes par le propriétaire (la carte dorée de l'accueil disparaît ensuite). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $ownerPhotosSeenAt = null;
+
+    public function getOwnerReadyShownAt(): ?\DateTimeImmutable
+    {
+        return $this->ownerReadyShownAt;
+    }
+
+    public function setOwnerReadyShownAt(?\DateTimeImmutable $at): static
+    {
+        $this->ownerReadyShownAt = $at;
+
+        return $this;
+    }
+
+    public function getOwnerPhotosSeenAt(): ?\DateTimeImmutable
+    {
+        return $this->ownerPhotosSeenAt;
+    }
+
+    public function setOwnerPhotosSeenAt(?\DateTimeImmutable $at): static
+    {
+        $this->ownerPhotosSeenAt = $at;
+
+        return $this;
+    }
+
     public function getCompletedAt(): ?\DateTimeImmutable
     {
         return $this->completedAt;

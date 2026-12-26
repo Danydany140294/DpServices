@@ -201,3 +201,9 @@
 .cal-confirmer__etapes .apres { background: var(--vert-doux); border-left: 4px solid var(--vert); }
 .cal-confirmer__etapes small { display: inline-flex; gap: 4px; align-items: center; color: var(--texte-2); font-weight: 700; }
 .cal-confirmer__boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+/* A6 : points du calendrier dans la même famille que les pastilles (fond plein). */
+.pt { background: var(--pa-confirmee-f); box-shadow: 0 0 0 1.5px var(--surface, #fff); width: 9px; height: 9px; }
+.pt--pending, .pt--pending_modification { background: var(--pa-attente-f); }
+.pt--awaiting_validation { background: var(--pa-fin-f); }
+.pt--completed { background: var(--pa-terminee-f); }
+.pt--cancelled { background: var(--pa-annulee-f); }

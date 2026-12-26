@@ -31,7 +31,7 @@ class CleanerController extends AbstractController
      * puis le reste de la journée (urgentes en tête), « À venir », terminées repliées.
      */
     #[Route('', name: 'app_cleaner')]
-    public function index(CleaningRequestRepository $repo, LocalTime $time, MissionChecklistItemRepository $items, MissionPhotoRepository $photos): Response
+    public function index(CleaningRequestRepository $repo, LocalTime $time, MissionChecklistItemRepository $items, MissionPhotoRepository $photos, \App\Service\Interface\Bandeau $bandeau): Response
     {
         $user = $this->appUser();
         // « Aujourd'hui » à l'heure du secteur de l'agent.
@@ -77,7 +77,25 @@ class CleanerController extends AbstractController
             $minutes += (int) $m->getRealMinutes();
         }
 
+        // A4 : bandeau partagé. Avancement du jour et prochaine mission ; photo du logement en cours ou du prochain.
+        $next = $upcoming[0] ?? null;
+        $cible = $current ?? ($rest[0] ?? null) ?? $next;
+        $nbFait = \count($done);
+        $heure = fn (CleaningRequest $m) => $m->getScheduledTime()?->format('H:i').' · '.$m->getProperty()?->getName();
+        if (null !== $current && null !== $current->getStartedAt()) {
+            $info = ['titre' => 'En cours : '.$heure($current), 'texte' => $nbFait.' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui sur '.\count($todayMissions)];
+        } elseif (null !== $current) {
+            $info = ['titre' => 'Prochaine : '.$heure($current), 'texte' => $nbFait.' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui sur '.\count($todayMissions)];
+        } elseif ([] !== $todayMissions && [] === $open) {
+            $info = ['titre' => 'Journée terminée', 'texte' => $nbFait.' mission'.($nbFait > 1 ? 's' : '').' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui', 'icone' => 'coche'];
+        } elseif (null !== $next) {
+            $info = ['titre' => 'Aucune mission aujourd’hui', 'texte' => 'Prochaine : '.$next->getScheduledDate()?->format('d/m').' à '.$heure($next), 'icone' => 'calendrier'];
+        } else {
+            $info = ['titre' => 'Aucune mission prévue', 'texte' => 'Les nouvelles missions apparaîtront ici.', 'icone' => 'calendrier'];
+        }
+
         return $this->render('cleaner/index.html.twig', [
+            'bandeau' => $bandeau->pour($user, $cible?->getProperty(), $info, [] !== $todayMissions ? ['fait' => $nbFait, 'total' => \count($todayMissions)] : null),
             'missions' => $missions,
             'today' => $today,
             'todayMissions' => $todayMissions,
@@ -166,6 +184,8 @@ class CleanerController extends AbstractController
             );
         }
         $this->addFlash('success', 'Ménage envoyé. L\'équipe vérifie la fin de mission.');
+        // A5 (A3 b) : petits points dorés sur l'accueil, seulement juste après la fin d'une mission.
+        $this->addFlash('mission_finie', '1');
 
         return $this->redirectToRoute('app_cleaner');
     }

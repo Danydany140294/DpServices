@@ -21,11 +21,11 @@ final class AgentProgressTest extends AppWebTestCase
         self::assertNotNull($finished);
 
         $crawler = $this->client->request('GET', '/cleaner');
-        // LOT 3 (accueil 3) : anneau « 1/2 » et compteurs ; la mission envoyée compte comme faite (fin à valider).
-        $anneau = $crawler->filter('.agent-jour .anneau');
+        // A4 : anneau « 1/2 » dans le bandeau partagé ; la mission envoyée compte comme faite (fin à valider).
+        $anneau = $crawler->filter('[data-bandeau] .bandeau__anneau');
         self::assertSame('1/2', trim($anneau->text()));
         self::assertStringContainsString('--p: 50', (string) $anneau->attr('style'));
-        self::assertStringContainsString('1 finie', str_replace("\u{a0}", ' ', $crawler->filter('.agent-compteurs')->text()));
+        self::assertStringContainsString('1 faite aujourd’hui sur 2', $crawler->filter('[data-bandeau]')->text());
         self::assertStringContainsString('Fin à valider', $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
         self::assertStringContainsString('Terminée à '.$finished->setTimezone(new \DateTimeZone('Europe/Paris'))->format('H:i'), $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
     }

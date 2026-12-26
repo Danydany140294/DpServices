@@ -106,3 +106,29 @@
   --vert: #1C6B52; --vert-vif: #2E9C76; --vert-texte: #9FDCC2; --vert-doux: rgba(159, 220, 194, .12); --sur-vert: #FFFFFF;
   --menu-actif-f: #CDA349; --menu-actif-t: #1C1606;
 }
+
+/* ---------- A6 (27/12/2026) : pastilles de statut, fond plein et texte contrasté ----------
+   Une seule famille de couleurs, réglée par fond : clair (agent, admin, e-mails, PDF) et sombre (propriétaire).
+   Mesuré : texte ≥ 4,5 sur la pastille, pastille ≥ 3 sur chaque fond. Toujours avec une icône et un mot.
+   Ambre = en attente, bleu franc = validée, turquoise = en cours, violet = fin à valider, vert = terminée,
+   orange-rouge = en retard, rouge = annulée, rouge foncé = urgent. */
+.clair {
+  --pa-attente-f: #8F5500; --pa-attente-t: #FFFFFF;
+  --pa-confirmee-f: #1F56C7; --pa-confirmee-t: #FFFFFF;
+  --pa-encours-f: #00727A; --pa-encours-t: #FFFFFF;
+  --pa-fin-f: #7140B5; --pa-fin-t: #FFFFFF;
+  --pa-terminee-f: #1D5E3B; --pa-terminee-t: #FFFFFF;
+  --pa-retard-f: #C03A0A; --pa-retard-t: #FFFFFF;
+  --pa-annulee-f: #B3232C; --pa-annulee-t: #FFFFFF;
+  --pa-urgent-f: #7A1616; --pa-urgent-t: #FFFFFF;
+}
+.sombre {
+  --pa-attente-f: #F6BC45; --pa-attente-t: #2A1A00;
+  --pa-confirmee-f: #93BBFF; --pa-confirmee-t: #0A1F45;
+  --pa-encours-f: #5ED9D1; --pa-encours-t: #00302E;
+  --pa-fin-f: #D2B8FF; --pa-fin-t: #2A1250;
+  --pa-terminee-f: #A3E8BB; --pa-terminee-t: #08331C;
+  --pa-retard-f: #FFA071; --pa-retard-t: #3A1200;
+  --pa-annulee-f: #FF9393; --pa-annulee-t: #3D0A0A;
+  --pa-urgent-f: #FFD0C4; --pa-urgent-t: #5A0B0B;
+}

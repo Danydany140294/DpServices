@@ -1,0 +1,83 @@
+{
+    "_lisez": "Pages contrôlées par controle-largeur.cjs, par rôle. Ajoutez ici chaque nouvelle page. {mission} = mission de test au nom très long (voir README).",
+    "public": {
+        "email": null,
+        "pages": {
+            "connexion": "/login",
+            "connexion-erreur": "/login#erreur",
+            "mot-de-passe-oublie": "/mot-de-passe/oublie",
+            "activation-lien-invalide": "/activation/lien-invalide-de-test",
+            "nouveau-mot-de-passe-lien-invalide": "/mot-de-passe/nouveau/lien-invalide-de-test",
+            "erreur-404": "/page-qui-n-existe-pas"
+        }
+    },
+    "agent": {
+        "email": "menage1@demo.test",
+        "pages": {
+            "accueil": "/cleaner",
+            "fiche-mission": "/cleaner/mission/{mission}",
+            "checklist": "/cleaner/mission/{mission}/checklist",
+            "photos": "/cleaner/mission/{mission}/photos",
+            "terminer": "/cleaner/mission/{mission}/terminer",
+            "historique": "/cleaner/history",
+            "messages": "/cleaner/messages",
+            "probleme": "/cleaner/probleme",
+            "signaler": "/cleaner/missions/{mission}/incident",
+            "calendrier": "/calendar",
+            "calendrier-fenetre": "/calendar?mission={mission}"
+        }
+    },
+    "proprietaire-nom-long": {
+        "email": "marie-christine.alexandrine.de-la-tour-dauvergne.long-test@exemple-de-domaine-tres-long.test",
+        "pages": {
+            "accueil": "/owner",
+            "suivi": "/owner/missions/{mission}",
+            "calendrier": "/owner/calendar",
+            "logements": "/owner/properties",
+            "historique": "/owner/requests",
+            "demande": "/owner/requests/new",
+            "demande-erreur": "/owner/requests/new#envoyer-vide",
+            "modifier": "/owner/requests/{mission}/edit",
+            "rapports": "/owner/reports",
+            "calendrier-fenetre": "/calendar?mission={mission}"
+        }
+    },
+    "proprietaire": {
+        "email": "proprietaire1@demo.test",
+        "pages": {
+            "accueil": "/owner",
+            "suivi-avec-photos": "/owner/missions/1",
+            "historique": "/owner/requests"
+        }
+    },
+    "admin": {
+        "email": "admin@demo.test",
+        "pages": {
+            "tableau-de-bord": "/admin",
+            "demandes": "/admin/requests",
+            "modifications": "/admin/requests/pending",
+            "nouvelle-demande": "/admin/requests/new",
+            "valider": "/admin/requests/{mission}/validate",
+            "heures": "/admin/requests/{mission}/times",
+            "calendrier": "/calendar",
+            "problemes": "/admin/incidents",
+            "utilisateurs": "/admin/users",
+            "utilisateur-nouveau": "/admin/users/new",
+            "utilisateur-modifier": "/admin/users/7/edit",
+            "logements": "/admin/properties",
+            "logement-modifier": "/admin/properties/7/edit",
+            "prestations": "/admin/services",
+            "secteurs": "/admin/secteurs",
+            "rapports": "/admin/reports",
+            "historique": "/admin/logs",
+            "synchronisation": "/admin/sync-status",
+            "parametres": "/admin/parametres",
+            "acquisition": "/acquisition/dashboard",
+            "prospects": "/acquisition/leads",
+            "prospect": "/acquisition/leads/1",
+            "kanban": "/acquisition/leads/kanban",
+            "journal": "/acquisition/prospection/journal",
+            "calendrier-fenetre": "/calendar?mission={mission}"
+        }
+    }
+}

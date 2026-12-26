@@ -1,0 +1,25 @@
+{# A4 (27/12/2026) : grand bandeau d'accueil, partagé agent et propriétaire (maquette A1 a).
+   Donnée : bandeau (App\Service\Interface\Bandeau::pour). Photo du logement de la mission en cours ou de la prochaine
+   sous un voile vert qui garde le texte lisible ; sans photo : dégradé selon le moment. La fine ligne du haut
+   (logo, titre de la page) est dans base.html.twig ; au défilement elle reprend l'information utile (data-bandeau-mini). #}
+{% set b = bandeau %}
+<header class="bandeau bandeau--{{ b.moment }}{{ b.photo ? ' bandeau--photo' }}" data-bandeau aria-labelledby="bandeau-titre">
+    {% if b.photo %}<img class="bandeau__photo" src="{{ b.photo }}" alt="" fetchpriority="high" decoding="async">{% endif %}
+    <div class="bandeau__contenu">
+        <p class="bandeau__date">{{ b.date|capitalize }}</p>
+        <h1 id="bandeau-titre" class="bandeau__bonjour">{{ b.bonjour }}{% if b.prenom %} <span class="bandeau__prenom">{{ b.prenom }}</span>{% endif %}</h1>
+        {% if b.info %}
+            <div class="bandeau__info">
+                {% if b.avancement and b.avancement.total > 0 %}
+                    {% set pct = (b.avancement.fait / b.avancement.total * 100)|round %}
+                    <span class="bandeau__anneau" style="--p: {{ pct }}" role="img" aria-label="{{ b.avancement.fait }} sur {{ b.avancement.total }} faites aujourd’hui"><b>{{ b.avancement.fait }}/{{ b.avancement.total }}</b></span>
+                {% else %}
+                    <span class="bandeau__icone" aria-hidden="true">{{ icon(b.info.icone ?? 'calendrier') }}</span>
+                {% endif %}
+                <p><b>{{ b.info.titre }}</b>{% if b.info.texte ?? null %}<br><span>{{ b.info.texte }}</span>{% endif %}</p>
+                {% if b.info.lien ?? null %}<a class="bandeau__lien" href="{{ b.info.lien }}">{{ b.info.lien_texte }}{{ icon('droite') }}</a>{% endif %}
+            </div>
+        {% endif %}
+    </div>
+    {% if b.info %}<template data-bandeau-mini>{% if b.avancement and b.avancement.total > 0 %}{{ b.avancement.fait }}/{{ b.avancement.total }} · {% endif %}{{ b.info.titre }}</template>{% endif %}
+</header>

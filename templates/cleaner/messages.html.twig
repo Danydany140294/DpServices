@@ -22,23 +22,45 @@
     {% if notifications is empty %}
         {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun message pour le moment', texte: 'Les consignes et les nouvelles missions arriveront ici.', icone: 'message'} %}
     {% else %}
-        <ul class="pile pile--serre liste-nue">
-            {% for notif in notifications %}
-                <li class="k k--pad agent-message{{ notif.isRead ? ' agent-message--lu' : '' }}">
-                    <span class="agent-message__icone">{{ icon(notif.isRead ? 'message' : 'cloche') }}</span>
+        {# A5, maquette A2 a : messages regroupés par jour (Aujourd'hui, Hier, puis la date), icône et couleur par type,
+           point doré sur les non lus, action directe vers la mission. Aucune autre donnée que ses propres notifications. #}
+        {% set TYPES = {
+            mission_assigned: ['calendrier-coche', 'mission'], mission_changed: ['crayon', 'changement'], mission_reminder: ['horloge', 'rappel'],
+            mission_cancelled: ['annuler', 'annule'], mission_rejected: ['alerte', 'refus'], mission_validated: ['coche', 'valide'], mission_completed: ['terminee', 'valide']
+        } %}
+        {% set aujourdhui = 'now'|date('Y-m-d') %}
+        {% set hier = 'now'|date_modify('-1 day')|date('Y-m-d') %}
+        {% set jourCourant = null %}
+        <div class="msg-jours">
+        {% for notif in notifications %}
+            {% set j = notif.createdAt|date('Y-m-d') %}
+            {% if j != jourCourant %}
+                {% if jourCourant is not null %}</ul></section>{% endif %}
+                {% set jourCourant = j %}
+                <section class="msg-jour" aria-labelledby="msg-j-{{ loop.index }}">
+                <h2 class="msg-jour__titre" id="msg-j-{{ loop.index }}">{{ j == aujourdhui ? 'Aujourd’hui' : (j == hier ? 'Hier' : notif.createdAt|date_fr|capitalize) }}</h2>
+                <ul class="pile pile--serre liste-nue">
+            {% endif %}
+            {% set t = TYPES[notif.type] ?? ['message', 'info'] %}
+                <li class="k k--pad agent-message agent-message--{{ t[1] }}{{ notif.isRead ? ' agent-message--lu' : '' }}">
+                    <span class="agent-message__icone">{{ icon(t[0]) }}</span>
                     <span class="agent-message__texte">
-                        <b>{{ notif.message }}</b>
-                        <small class="texte-2">{{ notif.createdAt|date('d/m/Y H:i') }} · {{ notif.isRead ? 'Lu' : 'Non lu' }}</small>
+                        <b>{% if not notif.isRead %}<span class="agent-message__point" aria-hidden="true"></span>{% endif %}{{ notif.message }}</b>
+                        <small class="texte-2">{{ notif.createdAt|date('H:i') }} · {{ notif.isRead ? 'Lu' : 'Non lu' }}</small>
                     </span>
-                    {% if not notif.isRead %}
-                        <form method="post" action="{{ path('app_notification_read', {id: notif.id}) }}" class="notif-read-form">
-                            <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
-                            <button type="submit" class="btn btn--discret btn--petit notif-read-btn">Marquer comme lu</button>
-                        </form>
-                    {% endif %}
+                    <span class="agent-message__actions">
+                        {% if notif.link and notif.link starts with '/cleaner' %}<a class="btn btn--secondaire btn--petit" href="{{ notif.link }}">{{ icon('droite') }}Voir</a>{% endif %}
+                        {% if not notif.isRead %}
+                            <form method="post" action="{{ path('app_notification_read', {id: notif.id}) }}" class="notif-read-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                                <button type="submit" class="btn btn--discret btn--petit notif-read-btn">Marquer comme lu</button>
+                            </form>
+                        {% endif %}
+                    </span>
                 </li>
-            {% endfor %}
-        </ul>
+        {% endfor %}
+        </ul></section>
+        </div>
     {% endif %}
 </div>
 {% endblock %}

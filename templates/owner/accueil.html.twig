@@ -7,11 +7,11 @@
 
 {% block body %}
 <div class="pr-accueil pr-moment--{{ accueil.moment }}">
-    <header class="pr-bonjour">
-        <p class="pr-bonjour__date">{{ accueil.date|capitalize }}</p>
-        <h1>{{ accueil.bonjour }} {{ app.user.firstname }}</h1>
-        {% if accueil.aValider > 0 %}<p class="pr-bonjour__info">{{ icon('sablier') }}{{ accueil.aValider }} demande{{ accueil.aValider > 1 ? 's' }} en attente de confirmation par DP Services.</p>{% endif %}
-    </header>
+    {# A4 : bandeau partagé (remplace le bloc « Bonjour »). Ordre : bandeau, carte dorée s'il y en a une, carrousel, raccourcis.
+       Le logement montré par le bandeau garde sa diapositive, sans répéter sa photo ni son prochain ménage. #}
+    {% include '_interface/_bandeau.html.twig' %}
+    {% include 'owner/_pret.html.twig' %}
+    {% set id_bandeau = bandeau.logement ? bandeau.logement.id : null %}
 
     {% if accueil.diapos is empty %}
         {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun logement pour l’instant', texte: 'Vos logements apparaîtront ici dès que DP Services les aura enregistrés.', icone: 'batiment'} %}
@@ -28,9 +28,9 @@
             <ul class="pr-diapos" data-diapos data-defile tabindex="0" aria-label="Logements, faites défiler">
                 {% for d in accueil.diapos %}
                     {% set p = d.p %}{% set m = d.m %}
-                    <li class="pr-diapo" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ nb }} : {{ p.name }}" style="--c: {{ p.color ?: '#2E7D5B' }}">
+                    <li class="pr-diapo{{ p.id == id_bandeau ? ' pr-diapo--bandeau' }}" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ nb }} : {{ p.name }}" style="--c: {{ p.color ?: '#2E7D5B' }}">
                         <div class="pr-diapo__photo">
-                            {% if p.photo %}
+                            {% if p.photo and p.id != id_bandeau %}
                                 <img src="{{ asset('uploads/properties/' ~ p.photo) }}" alt="" {{ loop.first ? 'fetchpriority="high"' : 'loading="lazy"' }}>
                             {% else %}
                                 <span class="pr-diapo__vide" aria-hidden="true">{{ icon('maison') }}</span>
@@ -43,7 +43,7 @@
                             <h2 class="pr-diapo__nom">{{ p.name }}</h2>
                             {% if p.city %}<p class="pr-diapo__ville">{{ icon('lieu') }}{{ p.city }}</p>{% endif %}
                             {% if m %}
-                                <p class="pr-diapo__quand"><b>{{ d.quand.texte }}</b> · {{ m.service ? m.service.name }}{% if d.quand.autre %}<small>{{ icon('horloge') }}{{ d.quand.autre }}</small>{% endif %}</p>
+                                <p class="pr-diapo__quand"{{ p.id == id_bandeau ? ' hidden' }}><b>{{ d.quand.texte }}</b> · {{ m.service ? m.service.name }}{% if d.quand.autre %}<small>{{ icon('horloge') }}{{ d.quand.autre }}</small>{% endif %}</p>
                                 {% include '_interface/_statut_mission.html.twig' with {statut: m.status, pour: 'proprio'} %}
                             {% else %}
                                 <p class="pr-diapo__quand">Aucun ménage prévu.{% if d.dernier %} Dernier ménage : {{ d.dernier.scheduledDate|date('d/m/Y') }}.{% endif %}</p>
@@ -54,7 +54,7 @@
                                 {% elseif d.dernier %}
                                     <a class="btn btn--secondaire" href="{{ path('app_owner_mission', {id: d.dernier.id}) }}">{{ icon('image') }}Voir le dernier ménage</a>
                                 {% endif %}
-                                {% if loop.first %}
+                                {% if loop.first and prets is empty %}
                                     <a class="btn btn--principal" href="{{ path('app_owner_request_new', {logement: p.id}) }}">{{ icon('plus') }}Demander un ménage</a>
                                 {% else %}
                                     <a class="btn btn--secondaire" href="{{ path('app_owner_request_new', {logement: p.id}) }}">{{ icon('plus') }}Demander un ménage</a>

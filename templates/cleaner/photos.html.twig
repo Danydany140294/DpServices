@@ -6,6 +6,7 @@
 
 {% block title %}Photos de fin — {{ mission.property.name }} — DP Services{% endblock %}
 {% block page_title %}Photos de fin{% endblock %}
+{% block bandeau_etape %}<span class="entete__etape"><b><span class="sr-only">Étape </span>3/4 · {{ "photos"|capitalize }} · {{ mission.property.name }}</b><span class="entete__pas" aria-hidden="true"><i class="fait"></i><i class="fait"></i><i class="fait"></i><i></i></span></span>{% endblock %}
 
 {% macro case_piece(room, photos, mission, canAct, num) %}
     <section class="k k--pad pile pile--serre agent-piece" data-piece="{{ room }}" aria-labelledby="piece-ph-{{ num }}">
@@ -21,7 +22,7 @@
             {% endfor %}
             {% if canAct %}
                 <label class="ph ph--ajout">
-                    {{ icon('photo') }}<span>Ajouter{{ room ? ' · ' ~ room : '' }}</span>
+                    <span class="ph__ajout">{{ icon('photo') }}<span>Ajouter{{ room ? ' · ' ~ room : '' }}</span></span>
                     <input type="file" accept="image/*" capture="environment" multiple class="visuellement-cache" data-ajout>
                 </label>
             {% endif %}

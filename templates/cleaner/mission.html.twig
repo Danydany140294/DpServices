@@ -5,6 +5,7 @@
 
 {% block title %}{{ mission.property.name }} — Fiche mission — DP Services{% endblock %}
 {% block page_title %}Fiche mission{% endblock %}
+{% block bandeau_etape %}<span class="entete__etape"><b><span class="sr-only">Étape </span>1/4 · {{ "fiche"|capitalize }} · {{ mission.property.name }}</b><span class="entete__pas" aria-hidden="true"><i class="fait"></i><i></i><i></i><i></i></span></span>{% endblock %}
 
 {% block body %}
 {% set p = mission.property %}

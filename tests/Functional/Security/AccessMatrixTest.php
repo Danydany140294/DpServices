@@ -64,6 +64,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_owner_request_new' => ['GET', [self::OWNER]],
             'app_owner_request_edit' => ['GET', [self::OWNER]],
             'app_owner_request_cancel' => ['POST', [self::OWNER]],
+            'app_owner_ready_seen' => ['POST', [self::OWNER]], // A3 ; jeton CSRF « pret_vu », ne marque que ses propres ménages (OwnerReadyTest)
             'app_owner_mission' => ['GET', [self::OWNER]], // LOT 5 ; autre propriétaire → 403, photos seulement après validation (OwnerSpaceTest)
             // Agent
             'app_cleaner' => ['GET', [self::CLEANER]],

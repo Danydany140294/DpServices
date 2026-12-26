@@ -10,3 +10,18 @@
 .statut--retard { --s-t: var(--st-retard-t); --s-f: var(--st-retard-f); }
 .statut--urgent { --s-t: var(--st-urgent-t); --s-f: var(--st-urgent-f); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+
+/* A6 : fond plein partout (listes, fiches, calendrier, tableau de bord, historique). */
+.statut--attente { --s-t: var(--pa-attente-t); --s-f: var(--pa-attente-f); }
+.statut--confirmee { --s-t: var(--pa-confirmee-t); --s-f: var(--pa-confirmee-f); }
+.statut--encours { --s-t: var(--pa-encours-t); --s-f: var(--pa-encours-f); }
+.statut--fin { --s-t: var(--pa-fin-t); --s-f: var(--pa-fin-f); }
+.statut--terminee { --s-t: var(--pa-terminee-t); --s-f: var(--pa-terminee-f); }
+.statut--annulee { --s-t: var(--pa-annulee-t); --s-f: var(--pa-annulee-f); }
+.statut--retard { --s-t: var(--pa-retard-t); --s-f: var(--pa-retard-f); }
+.statut--urgent { --s-t: var(--pa-urgent-t); --s-f: var(--pa-urgent-f); }
+.statut { background: var(--s-f); color: var(--s-t); border: 0; font-weight: 800; }
+.statut .i { color: currentColor; }
+/* A2 : une pastille longue (« En attente de confirmation ») passe sur deux lignes plutôt que de pousser la page de côté. */
+.statut { max-width: 100%; white-space: normal; overflow-wrap: break-word; text-align: start; }
+.statut .i { flex: none; }

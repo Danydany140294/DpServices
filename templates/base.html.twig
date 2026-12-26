@@ -6,6 +6,9 @@
 #}
 {% set nav = navigation() %}
 {% set nb_non_lues = app.user ? unread_notifications_count(app.user) : 0 %}
+{# A4 : agent et propriétaire n'affichent plus « Espace … » ; le rôle reste en petit sous le nom, dans le menu. #}
+{% set role_court = nav ? {agent: 'Agent', proprio: 'Propriétaire', admin: 'Administrateur'}[nav.espace] ?? '' : '' %}
+{% set avec_bandeau = nav and nav.espace in ['agent', 'proprio'] %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -31,7 +34,7 @@
         {# ── Menu latéral (iPad paysage, ordinateur) ── #}
         <aside class="menu zone-petrole" aria-label="Menu principal">
             <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span><span class="logo__nom">DP Services<small>Ménage &amp; conciergerie</small></span></a>
-            <span class="etiquette-espace">{{ nav.libelle }}</span>
+            {% if not avec_bandeau %}<span class="etiquette-espace">{{ nav.libelle }}</span>{% endif %}
             <nav class="menu__liste" aria-label="{{ nav.libelle }}">
                 {% for groupe in nav.groupes %}
                     {% if groupe.titre %}<p class="m-groupe">{{ groupe.titre }}</p>{% endif %}
@@ -41,6 +44,7 @@
                 {% endfor %}
             </nav>
             <div class="menu__bas">
+                {% if avec_bandeau and app.user %}<div class="m-compte"><span class="avatar" aria-hidden="true">{{ app.user.firstname|first|upper }}{{ app.user.lastname|first|upper }}</span><span class="m-compte__nom"><b>{{ app.user.firstname ?: app.user.email }}</b><small>{{ role_court }}</small></span></div>{% endif %}
                 <button id="pwa-install-btn" type="button" class="btn btn--discret btn--petit btn-quitter" hidden>{{ icon('telecharger') }}Installer l'application</button>
                 <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
@@ -53,8 +57,13 @@
             {# ── En-tête (téléphone, iPad portrait) ── #}
             <header class="entete zone-petrole">
                 <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud, accueil"></span></a>
-                <span class="entete__espace">{{ nav.libelle }}</span>
-                <span class="entete__vide"></span>
+                {% if avec_bandeau %}
+                    {# Fine ligne : titre de la page, ou étape de la mission ; au défilement de l'accueil, l'information utile du bandeau. #}
+                    <p class="entete__titre" data-entete-titre>{% if block('bandeau_etape') is defined %}{{ block('bandeau_etape') }}{% else %}{{ titre_page ?: 'DP Services' }}{% endif %}</p>
+                {% else %}
+                    <span class="entete__espace">{{ nav.libelle }}</span>
+                    <span class="entete__vide"></span>
+                {% endif %}
                 <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille pastille--cloche" aria-hidden="true">{{ nb_non_lues > 9 ? '9+' : nb_non_lues }}</span>{% endif %}</button>
             </header>
 
@@ -105,7 +114,7 @@
                 <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud"></span><span class="logo__nom">DP Services</span></a>
                 <a class="icone-btn" href="#" data-fermer data-focus-initial aria-label="Fermer le menu">{{ icon('croix') }}</a>
             </div>
-            <span class="etiquette-espace">{{ nav.libelle }}</span>
+            {% if not avec_bandeau %}<span class="etiquette-espace">{{ nav.libelle }}</span>{% endif %}
             <nav class="volet__liste" aria-label="{{ nav.libelle }}">
                 {% for groupe in nav.groupes %}
                     {% if groupe.titre %}<p class="m-groupe">{{ groupe.titre }}</p>{% endif %}
@@ -116,7 +125,7 @@
             </nav>
             <div class="volet__bas">
                 {% if app.user %}
-                    <div class="m-compte"><span class="avatar" aria-hidden="true">{{ app.user.firstname|first|upper }}{{ app.user.lastname|first|upper }}</span><b>{{ app.user.firstname }} {{ app.user.lastname }}</b></div>
+                    <div class="m-compte"><span class="avatar" aria-hidden="true">{{ app.user.firstname|first|upper }}{{ app.user.lastname|first|upper }}</span><span class="m-compte__nom"><b>{{ (app.user.firstname ~ ' ' ~ app.user.lastname)|trim ?: app.user.email }}</b>{% if avec_bandeau %}<small>{{ role_court }}</small>{% endif %}</span></div>
                 {% endif %}
                 <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
