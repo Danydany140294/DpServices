@@ -44,7 +44,10 @@ class DevisController extends AbstractController
             throw $this->createNotFoundException('Lead introuvable');
         }
 
-        $tarifs = $tarifRepo->findBy([], ['categorie' => 'ASC', 'nom' => 'ASC']);
+        $tarifs = $tarifRepo->findBy(['actif' => true], ['categorie' => 'ASC', 'nom' => 'ASC']);
+        // Partie 3 : ordre de la grille de référence (≤ 45 m² avant 45–65 m²…), tarifs ajoutés ensuite.
+        $ordre = array_flip(array_column(\App\Service\Tarif\TarifCatalog::ITEMS, 'code'));
+        usort($tarifs, fn ($a, $b) => [$ordre[(string) $a->getCode()] ?? 999, (string) $a->getNom()] <=> [$ordre[(string) $b->getCode()] ?? 999, (string) $b->getNom()]);
 
         // Lecture unique des flash IA
         $flashBag = $request->getSession()->getFlashBag();
@@ -60,7 +63,9 @@ class DevisController extends AbstractController
             // Calcul en centimes (E25) : prix toujours lu dans le tarif, jamais dans le navigateur.
             $paires = [];
             foreach ($tarifIds as $i => $tarifId) {
-                $paires[] = [$tarifRepo->find((int) $tarifId), $quantites[$i] ?? null];
+                // Tarif désactivé (ou inconnu) : jamais retenu, même si le formulaire a été modifié.
+                $tarif = $tarifRepo->find((int) $tarifId);
+                $paires[] = [$tarif?->isActif() ? $tarif : null, $quantites[$i] ?? null];
             }
             $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
 
@@ -87,6 +92,7 @@ class DevisController extends AbstractController
                 $ligne->setQuantite($l['quantite']);
                 $ligne->setPrixUnitaire(DevisCalcul::euros($l['prixCentimes']));
                 $ligne->setDescription($l['tarif']->getDescription());
+                $ligne->setLibelle($l['tarif']->getNom())->setUnite($l['tarif']->getUnite());
                 $devis->addDevisLigne($ligne);
                 $em->persist($ligne);
             }
@@ -263,12 +269,15 @@ class DevisController extends AbstractController
     public static function tarifCategories(iterable $tarifs): array
     {
         $categories = \App\Service\Tarif\TarifCatalog::CATEGORIES;
+        $utilisees = [];
         foreach ($tarifs as $t) {
             $key = (string) $t->getCategorie();
             $categories[$key] ??= ucfirst(str_replace('_', ' ', $key));
+            $utilisees[$key] = true;
         }
 
-        return $categories;
+        // Partie 3 : pas de titre de catégorie vide (anciennes catégories, tarifs tous désactivés).
+        return array_intersect_key($categories, $utilisees);
     }
 
     private function logDevis(string $action, Devis $devis, ?string $oldStatus, ?string $oldLeadStatus): void

@@ -3,6 +3,7 @@
 namespace App\Service\Mission;
 
 use App\Entity\CleaningRequest;
+use App\Entity\CompanySettings;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -12,6 +13,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * Durée inconnue (pas de prestation) : DEFAULT_MINUTES. Mission sans heure : non
  * comparée (aucun créneau connu). Les missions annulées ne comptent pas.
  * Sert seulement à AVERTIR l'admin : rien n'est jamais bloqué.
+ * Partie 3 : le temps de trajet réglé dans Paramètres doit séparer deux missions d'un même agent
+ * (0 par défaut : seules les missions qui se recouvrent sont signalées).
  */
 final class OverlapDetector
 {
@@ -42,10 +45,11 @@ final class OverlapDetector
             $qb->andWhere('m.id <> :self')->setParameter('self', $mission->getId());
         }
 
+        $trajet = $this->tempsTrajet();
         $overlaps = [];
         foreach ($qb->getQuery()->getResult() as $other) {
             $o = self::slot($other);
-            if (null !== $o && $o[0] < $slot[1] && $slot[0] < $o[1]) {
+            if (null !== $o && self::seGenent($o, $slot, $trajet)) {
                 $overlaps[] = $other;
             }
         }
@@ -67,9 +71,10 @@ final class OverlapDetector
         }, $overlaps);
 
         return sprintf(
-            'Attention : %s a déjà %s ce jour-là sur ce créneau : %s. La mission est enregistrée ; vérifiez que c\'est voulu.',
+            'Attention : %s a déjà %s ce jour-là sur ce créneau%s : %s. La mission est enregistrée ; vérifiez que c\'est voulu.',
             $mission->getAssignedCleaner()?->getFirstname() ?: 'cet agent',
             count($overlaps) > 1 ? count($overlaps).' missions' : 'une mission',
+            ($t = $this->tempsTrajet()) > 0 ? ' (trajet de '.$t.' min compris)' : '',
             implode(', ', $parts),
         );
     }
@@ -82,9 +87,26 @@ final class OverlapDetector
             return null;
         }
         $start = (int) $time->format('G') * 60 + (int) $time->format('i');
-        $duration = $m->getService()?->getDuration() ?: self::DEFAULT_MINUTES;
+        $duration = $m->getDureeEffective() ?: self::DEFAULT_MINUTES;
 
         return [$start, $start + max(1, $duration)];
+    }
+
+    /** Temps de trajet entre deux missions (Paramètres), en minutes. */
+    public function tempsTrajet(): int
+    {
+        return $this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID)?->getTempsTrajetMinutes() ?? 0;
+    }
+
+    /**
+     * Deux créneaux se gênent s'ils se recouvrent, ou s'il reste moins que le temps de trajet entre les deux.
+     *
+     * @param array{int, int} $a
+     * @param array{int, int} $b
+     */
+    public static function seGenent(array $a, array $b, int $trajet = 0): bool
+    {
+        return $a[0] < $b[1] + $trajet && $b[0] < $a[1] + $trajet;
     }
 
     private static function hhmm(int $minutes): string

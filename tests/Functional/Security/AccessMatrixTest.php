@@ -137,6 +137,10 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_service_new' => ['GET', $a],
             'app_service_edit' => ['GET', $a],
             'app_service_delete' => ['POST', $a],
+            'app_tarifs' => ['GET', $a],
+            'app_tarif_new' => ['GET', $a],
+            'app_tarif_edit' => ['GET', $a],
+            'app_tarif_toggle' => ['POST', $a],
             'app_properties' => ['GET', $a],
             'app_property_new' => ['GET', $a],
             'app_property_edit' => ['GET', $a],
@@ -260,6 +264,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
             'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(), 'photo' => $finPhoto->getId(),
             'sector' => $this->em->getRepository(\App\Entity\Sector::class)->findOneBy(['name' => 'Nimes'])?->getId(),
+            'tarif' => $this->createTarif()->getId(),
         ];
 
         foreach ([self::ANON, self::ADMIN, self::OWNER, self::CLEANER] as $role) {
@@ -312,6 +317,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
+            'app_tarif_edit', 'app_tarif_toggle' => ['id' => $ids['tarif']],
             'app_sector_edit', 'app_sector_delete' => ['id' => $ids['sector']],
             'app_company_settings_photo_remove' => ['nom' => str_repeat('0', 32)],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],

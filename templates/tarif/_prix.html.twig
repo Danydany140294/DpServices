@@ -1,0 +1,5 @@
+{# Partie 3 : prix lisible d'un tarif (« 35 € par prestation », « À partir de 30 € », « Sur devis »). #}
+{%- set montant = (t.prix == t.prix|round ? t.prix|number_format(0, ',', ' ') : t.prix|number_format(2, ',', ' ')) ~ ' €' -%}
+{%- if t.surDevis -%}Sur devis
+{%- elseif t.unite == 'à partir de' -%}À partir de {{ montant }}
+{%- else -%}{{ montant }} {{ t.unite }}{%- endif -%}

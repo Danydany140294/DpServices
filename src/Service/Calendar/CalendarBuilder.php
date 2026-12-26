@@ -189,7 +189,7 @@ final class CalendarBuilder
     {
         $zone = $this->localTime->zoneForMission($m);
         $debut = $m->getScheduledAt($zone) ?? $this->localTime->now($zone);
-        $duree = max(30, (int) ($m->getService()?->getDuration() ?: self::DUREE_DEFAUT));
+        $duree = max(30, (int) ($m->getDureeEffective() ?: self::DUREE_DEFAUT));
         $h = MissionTime::pourLecteur($debut, $zoneLecteur);
         $maintenant = $this->localTime->now($zone);
         $fin = $debut->modify('+'.$duree.' minutes');

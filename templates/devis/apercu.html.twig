@@ -108,7 +108,7 @@
             {% for ligne in devis.devisLignes %}
             <tr>
                 <td>
-                    <div class="devis-line__title">{{ ligne.tarifPrestation.nom }}</div>
+                    <div class="devis-line__title">{{ ligne.libelle }}</div>
                     {% if ligne.description %}
                         <div class="devis-line__desc">{{ ligne.description }}</div>
                     {% endif %}

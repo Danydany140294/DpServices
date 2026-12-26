@@ -54,7 +54,7 @@ final class AdminToday
                 continue;
             }
             $lecteur = MissionTime::pourLecteur($at, $zoneAdmin);
-            $duree = $m->getService()?->getDuration();
+            $duree = $m->getDureeEffective();
             $items[] = [
                 'm' => $m,
                 'heure' => $lecteur['heure'],

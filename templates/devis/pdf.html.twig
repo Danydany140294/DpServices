@@ -104,12 +104,12 @@
         {% for ligne in devis.devisLignes %}
         <tr>
             <td>
-                {{ ligne.tarifPrestation.nom }}
+                {{ ligne.libelle }}
                 {% if ligne.description %}
                     <br><span class="ligne-desc">{{ ligne.description }}</span>
                 {% endif %}
             </td>
-            <td>{{ ligne.tarifPrestation.unite }}</td>
+            <td>{{ ligne.unite }}</td>
             <td class="col-qte">{{ ligne.quantite }}</td>
             <td class="col-prix">{{ (ligne.prixUnitaire * ligne.quantite)|number_format(2, ',', ' ') }} €</td>
         </tr>

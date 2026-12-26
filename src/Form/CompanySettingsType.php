@@ -24,6 +24,12 @@ class CompanySettingsType extends AbstractType
             ->add('vatMention', TextType::class, ['label' => 'Mention TVA du devis', 'required' => false])
             ->add('quoteValidityDays', IntegerType::class, ['label' => 'Validité des devis (jours)'])
             ->add('emailSignature', TextType::class, ['label' => 'Signature des e-mails'])
+            // Partie 3 : marge entre deux missions d'un même agent (conflits et agent proposé).
+            ->add('tempsTrajetMinutes', IntegerType::class, [
+                'label' => 'Temps de trajet entre deux missions (minutes)',
+                'attr' => ['min' => 0, 'max' => 240, 'inputmode' => 'numeric'],
+                'help' => '0 : seules les missions qui se recouvrent sont signalées. Exemple : 20 signale aussi deux missions séparées de moins de 20 minutes.',
+            ])
             // Session 4, point B5.
             ->add('defaultService', \Symfony\Bridge\Doctrine\Form\Type\EntityType::class, [
                 'class' => \App\Entity\CleaningService::class,

@@ -201,6 +201,11 @@ class CleaningRequest
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $ownerPhotosSeenAt = null;
 
+    /** Durée de cette seule mission, fixée par l'admin (vide : durée de la prestation). */
+    #[ORM\Column(nullable: true)]
+    #[Assert\Range(min: 15, max: 720, notInRangeMessage: 'La durée doit être comprise entre 15 minutes et 12 heures.')]
+    private ?int $dureeMinutes = null;
+
     public function getOwnerReadyShownAt(): ?\DateTimeImmutable
     {
         return $this->ownerReadyShownAt;
@@ -569,5 +574,31 @@ class CleaningRequest
         $this->checklistCopiedAt = $v;
 
         return $this;
+    }
+
+    public function getDureeMinutes(): ?int
+    {
+        return $this->dureeMinutes;
+    }
+
+    public function setDureeMinutes(?int $dureeMinutes): static
+    {
+        $this->dureeMinutes = $dureeMinutes;
+
+        return $this;
+    }
+
+    /** Durée retenue pour le planning : celle de la mission, sinon celle de la prestation ; null si inconnue (à fixer). */
+    public function getDureeEffective(): ?int
+    {
+        if (null !== $this->dureeMinutes) {
+            return $this->dureeMinutes;
+        }
+        $s = $this->service;
+        if (null === $s || $s->isDureeAFixer()) {
+            return null;
+        }
+
+        return $s->getDuration() ?: null;
     }
 }

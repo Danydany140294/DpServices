@@ -107,6 +107,11 @@ class CompanySettings
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?CleaningService $defaultService = null;
 
+    /** Temps de trajet entre deux missions d'un même agent (minutes), pris en compte dans les conflits et l'agent proposé. */
+    #[ORM\Column(options: ['default' => 0])]
+    #[Assert\Range(min: 0, max: 240, notInRangeMessage: 'Le temps de trajet doit être compris entre 0 et 240 minutes.')]
+    private int $tempsTrajetMinutes = 0;
+
     public function getId(): int
     {
         return $this->id;
@@ -323,5 +328,17 @@ class CompanySettings
         $v = trim((string) $v);
 
         return '' === $v ? null : $v;
+    }
+
+    public function getTempsTrajetMinutes(): int
+    {
+        return $this->tempsTrajetMinutes;
+    }
+
+    public function setTempsTrajetMinutes(?int $minutes): static
+    {
+        $this->tempsTrajetMinutes = max(0, (int) $minutes);
+
+        return $this;
     }
 }

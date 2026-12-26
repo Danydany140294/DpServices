@@ -42,6 +42,10 @@ class CleaningService
     #[ORM\OneToMany(targetEntity: CleaningRequest::class, mappedBy: 'service')]
     private Collection $cleaningRequests;
 
+    /** Plus de 90 m², ménage approfondi : pas de durée fixe, l'admin la fixe pour chaque mission en planifiant. */
+    #[ORM\Column(name: 'duree_a_fixer', options: ['default' => false])]
+    private bool $dureeAFixer = false;
+
     public function __construct()
     {
         $this->cleaningRequests = new ArrayCollection();
@@ -117,5 +121,28 @@ class CleaningService
         $this->checklistTemplate = '' === $v ? null : $v;
 
         return $this;
+    }
+
+    public function isDureeAFixer(): bool
+    {
+        return $this->dureeAFixer;
+    }
+
+    public function setDureeAFixer(bool $dureeAFixer): static
+    {
+        $this->dureeAFixer = $dureeAFixer;
+
+        return $this;
+    }
+
+    /** Libellé pour les listes : « Nom (1 h 30) » ou « Nom (durée fixée en planifiant) ». */
+    public function getLibelleDuree(): string
+    {
+        if ($this->dureeAFixer) {
+            return $this->name.' (durée fixée en planifiant)';
+        }
+        $m = (int) $this->duration;
+
+        return $this->name.' ('.($m < 60 ? $m.' min' : intdiv($m, 60).' h'.($m % 60 ? sprintf(' %02d', $m % 60) : '')).')';
     }
 }

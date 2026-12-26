@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tarifs des devis — DP Services{% endblock %}
+{% block page_title %}Tarifs des devis{% endblock %}
+
+{% block body %}
+{# Partie 3 : catalogue des devis. Pas de suppression : un tarif désactivé n'est plus proposé, les anciens devis restent intacts. #}
+<div class="fiches-page">
+    <div class="fiches-page__tete">
+        <p class="pr-dem__aide">{{ groupes|reduce((n, g) => n + g.tarifs|length, 0) }} tarifs. Modifier ou désactiver un tarif ne change jamais un devis déjà fait : son prix, son nom et son unité y sont recopiés.</p>
+        <a href="{{ path('app_tarif_new') }}" class="btn btn--principal">{{ icon('plus') }}Nouveau tarif</a>
+    </div>
+    {% if groupes is empty %}
+        <p class="fiches-vide">Aucun tarif. Sur un site neuf : <code>php bin/console app:tarifs:install</code></p>
+    {% endif %}
+    {% for cle, g in groupes %}
+        <section class="fiches-section users-card" aria-labelledby="tarifs-{{ cle }}">
+            <div class="fiches-page__tete users-card__head">
+                <h2 id="tarifs-{{ cle }}">{{ g.libelle }} <span class="users-count">{{ g.tarifs|length }}</span></h2>
+            </div>
+            <ul class="fiches">
+                {% for t in g.tarifs %}
+                    <li class="fiche{{ not t.actif ? ' fiche--discret' }}">
+                        <div class="fiche__tete">
+                            <span class="fiche__avatar" aria-hidden="true">{{ icon('euro') }}</span>
+                            <span class="fiche__titre"><b>{{ t.nom }}</b><small>{% include 'tarif/_prix.html.twig' %}</small></span>
+                        </div>
+                        <ul class="fiche__corps">
+                            {% if t.description %}<li>{{ icon('note') }}<span>{{ t.description }}</span></li>{% endif %}
+                            <li class="fiche__etats">{% if t.actif %}<span class="etat-actif">{{ icon('coche') }}Proposé dans les devis</span>{% else %}<span class="etat-inactif">{{ icon('annuler') }}Désactivé</span>{% endif %}</li>
+                        </ul>
+                        <div class="fiche__actions">
+                            <a href="{{ path('app_tarif_edit', {id: t.id}) }}" class="btn btn--secondaire btn--petit" aria-label="Modifier {{ t.nom }}">{{ icon('crayon') }}Modifier</a>
+                            <form method="post" action="{{ path('app_tarif_toggle', {id: t.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('tarif_toggle' ~ t.id) }}">
+                                <button type="submit" class="btn btn--discret btn--petit" aria-label="{{ t.actif ? 'Désactiver' : 'Réactiver' }} {{ t.nom }}">{{ icon(t.actif ? 'interrupteur-off' : 'interrupteur-on') }}{{ t.actif ? 'Désactiver' : 'Réactiver' }}</button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+</div>
+{% endblock %}

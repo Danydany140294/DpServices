@@ -29,7 +29,7 @@ final class TarifsInstallTest extends AppWebTestCase
         $repo = $this->em->getRepository(TarifPrestation::class);
         self::assertSame(count(TarifCatalog::ITEMS), $repo->count([]));
 
-        $first = $repo->findOneBy(['nom' => 'Ménage Standard ≤45m²']);
+        $first = $repo->findOneBy(['code' => 'menage_seul_45']);
         $first->setPrix(99);
         $this->em->flush();
         $again = $this->install();

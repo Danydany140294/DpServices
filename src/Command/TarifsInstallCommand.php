@@ -37,7 +37,7 @@ final class TarifsInstallCommand extends Command
             $this->em->persist($t);
         }
         $this->em->flush();
-        $io->success(sprintf('%d tarifs installés.', count(TarifCatalog::ITEMS)));
+        $io->success(sprintf('%d tarifs installés. Prestations à planifier et durées : php bin/console app:tarifs:mettre-a-jour', count(TarifCatalog::ITEMS)));
 
         return Command::SUCCESS;
     }

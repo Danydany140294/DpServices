@@ -65,7 +65,7 @@ final class GoogleEventTime
     public static function eventTimes(CleaningRequest $mission, \DateTimeZone $zone): array
     {
         $debut = self::missionStart($mission, $zone) ?? throw new \InvalidArgumentException('Mission sans date ou sans heure.');
-        $fin = $debut->modify(\sprintf('+%d minutes', $mission->getService()?->getDuration() ?? 60));
+        $fin = $debut->modify(\sprintf('+%d minutes', $mission->getDureeEffective() ?? 60));
         $a = new EventDateTime();
         $a->setDateTime($debut->format(\DATE_RFC3339));
         $a->setTimeZone($zone->getName());

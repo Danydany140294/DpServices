@@ -30,6 +30,13 @@ class DevisLigne
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $description = null;
 
+    /** Libellé et unité du tarif au moment du devis : renommer un tarif ne change jamais un devis déjà fait. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $libelle = null;
+
+    #[ORM\Column(length: 30, nullable: true)]
+    private ?string $unite = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -91,6 +98,30 @@ class DevisLigne
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getLibelle(): ?string
+    {
+        return $this->libelle ?? $this->tarifPrestation?->getNom();
+    }
+
+    public function setLibelle(?string $libelle): static
+    {
+        $this->libelle = $libelle;
+
+        return $this;
+    }
+
+    public function getUnite(): ?string
+    {
+        return $this->unite ?? $this->tarifPrestation?->getUnite();
+    }
+
+    public function setUnite(?string $unite): static
+    {
+        $this->unite = $unite;
 
         return $this;
     }

@@ -73,8 +73,7 @@
                     {% if tarif.surDevis %}
                         <span class="tarif-row__on-quote">Sur devis</span>
                     {% else %}
-                        <span class="tarif-row__price">{{ tarif.prix }}€</span>
-                        <span class="tarif-row__unit">{{ tarif.unite }}</span>
+                        <span class="tarif-row__price">{% include 'tarif/_prix.html.twig' with {t: tarif} only %}</span>
                     {% endif %}
                     <input type="number" name="quantite[]" value="1" min="1" max="99"
                            class="quantite-input tarif-row__qty-input"

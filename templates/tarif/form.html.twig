@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% set titre = tarif ? 'Modifier le tarif' : 'Nouveau tarif' %}
+{% block title %}{{ titre }} — DP Services{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <a href="{{ path('app_tarifs') }}" class="back-link">{{ icon('fleche-gauche') }} Retour aux tarifs</a>
+
+    <div class="form-card">
+        <div class="form-card__head">
+            <div class="form-card__icon">{{ icon('euro') }}</div>
+            <div>
+                <h2>{{ tarif ? tarif.nom : 'Nouveau tarif' }}</h2>
+                <p>{{ tarif ? 'Les devis déjà faits gardent l’ancien prix et l’ancien nom.' : 'Le tarif sera proposé dans les nouveaux devis.' }}</p>
+            </div>
+        </div>
+
+        {{ form_start(form, {'attr': {'class': 'form-card__body', 'data-garde': ''}}) }}
+            {{ form_row(form.nom) }}
+            {{ form_row(form.categorie) }}
+            <div class="form-grid-2">
+                {{ form_row(form.prix) }}
+                {{ form_row(form.unite) }}
+            </div>
+            <div class="form-grid-2">
+                {{ form_row(form.surface_min) }}
+                {{ form_row(form.surface_max) }}
+            </div>
+            {{ form_row(form.sur_devis) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.actif) }}
+
+            <div class="form-card__actions">
+                <button type="submit" class="btn btn--primary btn--lg">{{ icon('coche') }} {{ tarif ? 'Enregistrer' : 'Ajouter le tarif' }}</button>
+                <a href="{{ path('app_tarifs') }}" class="text-secondary text-secondary--spaced">Annuler</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

@@ -260,7 +260,7 @@ class LeadController extends AbstractController
         // Session 4, revue finale : la liste vient des tarifs en base (avant : noms d'une
         // ancienne grille écrits en dur, que plus aucun tarif ne portait).
         $names = [];
-        foreach ($em->getRepository(\App\Entity\TarifPrestation::class)->findBy(['sur_devis' => false], ['id' => 'ASC']) as $tarif) {
+        foreach ($em->getRepository(\App\Entity\TarifPrestation::class)->findBy(['sur_devis' => false, 'actif' => true], ['id' => 'ASC']) as $tarif) {
             $names[] = (string) $tarif->getNom();
         }
         $list = implode(', ', array_map(fn (string $n) => "'".str_replace("'", '’', $n)."'", $names));

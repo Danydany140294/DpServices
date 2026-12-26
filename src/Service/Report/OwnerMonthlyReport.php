@@ -116,7 +116,7 @@ final class OwnerMonthlyReport
                 $minutes = intdiv($end->getTimestamp() - $start->getTimestamp(), 60);
                 $real = true;
             } else {
-                $minutes = (int) $m->getService()?->getDuration();
+                $minutes = (int) $m->getDureeEffective();
                 $real = false;
                 $planned = true;
             }

@@ -113,6 +113,7 @@ final class NavigationExtension extends AbstractExtension
                     self::lien('app_users', 'Utilisateurs', 'utilisateurs', ['app_user', 'app_personal_data'], 'Comptes'),
                     self::lien('app_properties', 'Logements', 'batiment', ['app_propert']),
                     self::lien('app_services', 'Prestations', 'eclat', ['app_service']),
+                    self::lien('app_tarifs', 'Tarifs des devis', 'euro', ['app_tarif'], 'Tarifs'),
                     self::lien('app_admin_reports', 'Rapports', 'document', ['app_admin_report']),
                 ]],
                 ['titre' => 'Acquisition', 'liens' => [

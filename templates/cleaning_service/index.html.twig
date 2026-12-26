@@ -19,7 +19,7 @@
                 <li class="fiche" data-fiche data-t-nom="{{ service.name }}" data-t-duree="{{ '%05d'|format(service.duration) }}">
                     <div class="fiche__tete">
                         <span class="fiche__avatar" aria-hidden="true">{{ icon('balai') }}</span>
-                        <span class="fiche__titre"><b>{{ service.name }}</b><small>{{ service.duration }} min</small></span>
+                        <span class="fiche__titre"><b>{{ service.name }}</b><small>{{ service.dureeAFixer ? 'Durée fixée en planifiant' : (service.duration < 60 ? service.duration ~ ' min' : (service.duration // 60) ~ ' h' ~ (service.duration % 60 ? ' ' ~ '%02d'|format(service.duration % 60))) }}</small></span>
                     </div>
                     <span></span>
                     <div class="fiche__actions">

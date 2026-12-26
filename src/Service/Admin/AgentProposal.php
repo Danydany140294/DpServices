@@ -23,7 +23,7 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class AgentProposal
 {
-    public const REGLE = 'Agent actif, sans mission déjà prévue sur ce créneau ; d’abord ceux du secteur du logement, puis le moins chargé ce jour-là.';
+    public const REGLE = 'Agent actif, sans mission déjà prévue sur ce créneau (temps de trajet de Paramètres compris) ; d’abord ceux du secteur du logement, puis le moins chargé ce jour-là.';
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -88,12 +88,13 @@ final class AgentProposal
         $jour = (string) $d->getScheduledDate()?->format('Y-m-d');
         $secteur = Sector::normalize((string) $d->getProperty()?->getSector());
 
+        $trajet = $this->em->find(\App\Entity\CompanySettings::class, \App\Entity\CompanySettings::SINGLE_ID)?->getTempsTrajetMinutes() ?? 0;
         $libres = [];
         foreach ($agents as $a) {
             $autres = array_values(array_filter($prevues[$a->getId()][$jour] ?? [], fn (CleaningRequest $m) => $m->getId() !== $d->getId()));
             foreach ($autres as $m) {
                 $s = OverlapDetector::slot($m);
-                if (null !== $s && $s[0] < $creneau[1] && $creneau[0] < $s[1]) {
+                if (null !== $s && OverlapDetector::seGenent($s, $creneau, $trajet)) {
                     continue 2;
                 }
             }

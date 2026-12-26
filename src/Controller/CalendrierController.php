@@ -216,7 +216,7 @@ final class CalendrierController extends AbstractController
     {
         $zone = $this->localTime->zoneForMission($m);
         $debut = $m->getScheduledAt($zone) ?? $this->localTime->now($zone);
-        $duree = max(30, (int) ($m->getService()?->getDuration() ?: CalendarBuilder::DUREE_DEFAUT));
+        $duree = max(30, (int) ($m->getDureeEffective() ?: CalendarBuilder::DUREE_DEFAUT));
         $h = MissionTime::pourLecteur($debut, $this->localTime->zoneForUser($this->appUser()));
 
         return [

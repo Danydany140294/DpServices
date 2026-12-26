@@ -10,7 +10,6 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\Positive;
 
 class CleaningServiceType extends AbstractType
 {
@@ -23,8 +22,14 @@ class CleaningServiceType extends AbstractType
             ])
             ->add('duration', IntegerType::class, [
                 'label' => 'Durée (en minutes)',
-                'constraints' => [new NotBlank(), new Positive()],
-                'attr' => ['min' => 1],
+                'constraints' => [new NotBlank(), new \Symfony\Component\Validator\Constraints\PositiveOrZero()],
+                'attr' => ['min' => 0],
+                'help' => 'Exemples : 45 ; 90 pour 1 h 30 ; 150 pour 2 h 30. Ignorée si la case ci-dessous est cochée.',
+            ])
+            // Partie 3 : plus de 90 m², ménage approfondi.
+            ->add('dureeAFixer', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
+                'label' => 'Durée fixée par l’admin pour chaque mission, en planifiant',
+                'required' => false,
             ])
             // LOT 3 : modèle de checklist, copié dans chaque mission à sa validation.
             ->add('checklistTemplate', TextareaType::class, [

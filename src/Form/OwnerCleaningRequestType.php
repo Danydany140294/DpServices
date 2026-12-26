@@ -44,7 +44,7 @@ class OwnerCleaningRequestType extends AbstractType
             ->add('service', EntityType::class, [
                 'class' => CleaningService::class,
                 'label' => 'Prestation',
-                'choice_label' => fn (CleaningService $s) => $s->getName().' ('.$s->getDuration().' min)',
+                'choice_label' => fn (CleaningService $s) => $s->getLibelleDuree(),
                 'constraints' => [new NotBlank()],
             ])
             ->add('scheduledDate', DateType::class, [

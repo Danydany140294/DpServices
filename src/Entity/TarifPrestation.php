@@ -38,6 +38,14 @@ class TarifPrestation
     #[ORM\Column]
     private ?bool $sur_devis = null;
 
+    /** Grille du 27/12/2026 : code stable qui relie un tarif à la grille de référence (TarifCatalog). */
+    #[ORM\Column(length: 60, unique: true, nullable: true)]
+    private ?string $code = null;
+
+    /** Tarif désactivé : n'est plus proposé dans les devis ; les devis déjà faits restent intacts. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $actif = true;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -135,6 +143,30 @@ class TarifPrestation
     public function setSurDevis(bool $sur_devis): static
     {
         $this->sur_devis = $sur_devis;
+
+        return $this;
+    }
+
+    public function getCode(): ?string
+    {
+        return $this->code;
+    }
+
+    public function setCode(?string $code): static
+    {
+        $this->code = $code;
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
 
         return $this;
     }

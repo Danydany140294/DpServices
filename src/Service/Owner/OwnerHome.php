@@ -111,7 +111,7 @@ final class OwnerHome
         $etat = fn (bool $fait, bool $cours) => $fait ? 'fait' : ($cours ? 'cours' : 'avenir');
 
         $debut = $m->getScheduledAt($zone);
-        $duree = max(30, (int) ($m->getService()?->getDuration() ?: 90));
+        $duree = max(30, (int) ($m->getDureeEffective() ?: 90));
 
         return [
             ['cle' => 'demande', 'titre' => $valide ? 'Demande confirmée' : 'Demande envoyée', 'texte' => $valide ? 'DP Services a confirmé le créneau.' : 'En attente de confirmation par DP Services.', 'heure' => null, 'etat' => $valide ? 'fait' : 'cours'],
@@ -135,7 +135,7 @@ final class OwnerHome
         $auj = $this->time->today($zone);
         $jours = (int) $auj->diff($d->setTime(0, 0))->format('%r%a');
         $jour = match ($jours) {
-            0 => 'Aujourd’hui', 1 => 'Demain', default => ucfirst($this->jour($d))
+            0 => 'Aujourd’hui', 1 => 'Demain', default => ucfirst($this->jour($d)),
         };
 
         return ['texte' => $jour.' à '.$d->format('H:i'), 'autre' => MissionTime::pourLecteur($d, $zoneLecteur)['autre']];
