@@ -22,6 +22,6 @@ final class RequestCounterTest extends AppWebTestCase
 
         $this->login($owner);
         $crawler = $this->client->request('GET', '/owner/requests');
-        self::assertStringContainsString('(14)', $crawler->filter('.section-title')->text());
+        self::assertStringContainsString('14 demandes', $crawler->filter('.pr-hist__tete')->text());
     }
 }

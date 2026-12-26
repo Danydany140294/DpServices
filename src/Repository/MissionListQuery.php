@@ -37,7 +37,7 @@ final class MissionListQuery
     ];
 
     /** Paramètres de liste gardés après une action (point 17). */
-    public const KEPT_PARAMS = ['tab', 'status', 'date', 'page', 'overdue', 'unassigned', 'pastPending', 'inactiveOwner'];
+    public const KEPT_PARAMS = ['tab', 'status', 'date', 'page', 'overdue', 'unassigned', 'pastPending', 'inactiveOwner', 'logement'];
 
     private const CLOSED = [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_CANCELLED];
 
@@ -51,7 +51,7 @@ final class MissionListQuery
     }
 
     /**
-     * @param array{status?: ?string, date?: ?string, overdue?: bool, unassigned?: bool, pastPending?: bool, inactiveOwner?: bool} $filters
+     * @param array{status?: ?string, date?: ?string, overdue?: bool, unassigned?: bool, pastPending?: bool, inactiveOwner?: bool, logement?: int} $filters
      */
     public function builder(string $tab, array $filters = [], ?User $owner = null, ?\DateTimeInterface $today = null): QueryBuilder
     {
@@ -156,6 +156,10 @@ final class MissionListQuery
             $qb->setParameter('tDay', $day, Types::DATE_MUTABLE);
         }
 
+        // LOT 5 : filtre par logement (toujours combiné avec la limite au propriétaire ci-dessus).
+        if (!empty($filters['logement'])) {
+            $qb->andWhere('lp.id = :fLogement')->setParameter('fLogement', (int) $filters['logement']);
+        }
         $status = $filters['status'] ?? null;
         if (!empty($filters['unassigned'])) {
             $status = CleaningRequest::STATUS_VALIDATED;

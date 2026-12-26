@@ -36,8 +36,8 @@ final class OwnerCancelDeadlineTest extends AppWebTestCase
         $this->login($owner);
 
         $crawler = $this->client->request('GET', '/owner/requests');
-        $farRow = $crawler->filter('.mission-row')->reduce(fn ($r) => str_contains($r->text(), 'Villa Loin'));
-        $nearRow = $crawler->filter('.mission-row')->reduce(fn ($r) => str_contains($r->text(), 'Villa Proche'));
+        $farRow = $crawler->filter('li[data-mission-id]')->reduce(fn ($r) => str_contains($r->text(), 'Villa Loin'));
+        $nearRow = $crawler->filter('li[data-mission-id]')->reduce(fn ($r) => str_contains($r->text(), 'Villa Proche'));
         self::assertCount(1, $farRow->filter('form[action$="/cancel"]'));
         self::assertCount(0, $nearRow->filter('form[action$="/cancel"]'), 'plus de bouton Annuler à moins de 24 h');
         self::assertStringContainsString('Moins de 24 h avant', $nearRow->text());
@@ -61,7 +61,7 @@ final class OwnerCancelDeadlineTest extends AppWebTestCase
         $this->login($owner);
 
         $crawler = $this->client->request('GET', '/owner/requests');
-        $row = $crawler->filter('.mission-row')->reduce(fn ($r) => str_contains($r->text(), 'Villa Sans Numéro'));
+        $row = $crawler->filter('li[data-mission-id]')->reduce(fn ($r) => str_contains($r->text(), 'Villa Sans Numéro'));
         self::assertStringContainsString('Moins de 24 h avant', $row->text());
         self::assertCount(0, $row->filter('a[href^="tel:"]'), 'aucun numéro tant que Paramètres est vide');
         self::assertStringNotContainsString('Sud au', $row->text());

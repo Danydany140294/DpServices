@@ -64,6 +64,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_owner_request_new' => ['GET', [self::OWNER]],
             'app_owner_request_edit' => ['GET', [self::OWNER]],
             'app_owner_request_cancel' => ['POST', [self::OWNER]],
+            'app_owner_mission' => ['GET', [self::OWNER]], // LOT 5 ; autre propriétaire → 403, photos seulement après validation (OwnerSpaceTest)
             // Agent
             'app_cleaner' => ['GET', [self::CLEANER]],
             'app_cleaner_history' => ['GET', [self::CLEANER]],
@@ -287,7 +288,7 @@ final class AccessMatrixTest extends AppWebTestCase
     private function url(string $route, array $ids, int $notificationId): string
     {
         $params = match ($route) {
-            'app_owner_request_edit', 'app_owner_request_cancel', 'app_cleaner_complete', 'app_cleaner_start', 'app_calendar_move',
+            'app_owner_request_edit', 'app_owner_request_cancel', 'app_owner_mission', 'app_cleaner_complete', 'app_cleaner_start', 'app_calendar_move',
             'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],

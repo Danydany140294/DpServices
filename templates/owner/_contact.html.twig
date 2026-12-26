@@ -1,0 +1,15 @@
+{# LOT 5, choix 5.5 A : contact. Le numéro vient seulement de Paramètres ; sans numéro, aucun bouton.
+   WhatsApp n'est proposé que pour un numéro écrit au format international (+…), le seul qu'il accepte. #}
+{% set company = company_settings() %}
+{% set tel = company.phone ? company.phone|replace({' ': '', '.': '', '-': '', '(': '', ')': ''}) : '' %}
+{% if tel or company.email %}
+<section class="pr-contact" aria-labelledby="pr-contact-t">
+    <h2 id="pr-contact-t">Une question ?</h2>
+    <p>Contactez {{ company.name ?: 'DP Services' }}.</p>
+    <div class="pr-contact__boutons">
+        {% if tel %}<a class="btn btn--secondaire" href="tel:{{ tel }}">{{ icon('telephone') }}Appeler</a>{% endif %}
+        {% if tel starts with '+' %}<a class="btn btn--secondaire" href="https://wa.me/{{ tel|slice(1) }}" rel="noopener">{{ icon('discussion') }}WhatsApp</a>{% endif %}
+        {% if company.email %}<a class="btn btn--discret" href="mailto:{{ company.email }}">{{ icon('message') }}E-mail</a>{% endif %}
+    </div>
+</section>
+{% endif %}

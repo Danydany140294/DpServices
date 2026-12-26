@@ -1,131 +1,93 @@
-{# templates/owner/requests.html.twig #}
+{# LOT 5, choix 5.5 A : historique par mois avec filtre par logement ; rapports et contact dans un encart.
+   Même ordre, mêmes onglets et mêmes pages qu'avant (MissionListQuery, limité aux logements du propriétaire). #}
 {% extends 'base.html.twig' %}
-
 
 {% block title %}Mes demandes — DP Services{% endblock %}
 {% block page_title %}Mes demandes{% endblock %}
 
+{% set MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+{% set JOURS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'] %}
+
 {% block body %}
-
-    <h2 class="section-title">
-        📋 Mes demandes ({{ requests.getTotalItemCount }})
-    </h2>
-
-    <div class="requests-actions u-mb-1">
-        <a href="{{ path('app_owner_request_new') }}" class="btn btn--primary">
-            <i class="fa-solid fa-plus"></i>
-            Nouvelle demande
-        </a>
+<div class="pr-hist">
+    <div class="pr-hist__tete">
+        <div>
+            <h1>Mes demandes</h1>
+            <p class="pr-dem__aide">{{ requests.getTotalItemCount }} demande{{ requests.getTotalItemCount > 1 ? 's' }}{{ logement ? ' pour ce logement' }}.</p>
+        </div>
+        <a href="{{ path('app_owner_request_new', logement ? {logement: logement} : {}) }}" class="btn btn--principal">{{ icon('plus') }}Demander un ménage</a>
     </div>
 
     {% include '_list_tabs.html.twig' with {tabs: tabs, counts: counts, current: tab, route: 'app_owner_requests', params: listParams} only %}
 
-    {% if requests is empty %}
-
-        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune demande en cours', texte: 'Demandez un ménage : DP Services le confirme et vous suivez chaque étape ici.', icone: 'liste', action: {libelle: 'Demander un ménage', href: path('app_owner_request_new')}} %}
-
-    {% else %}
-
-        <div class="mission-list">
-
-            {% for req in requests %}
-
-                <div class="mission-row{{ req.id == highlight ? ' is-highlighted' : '' }}" data-mission-id="{{ req.id }}" id="mission-{{ req.id }}" style="--mission-color: {{ req.property.color }};">
-
-                    <div class="mission-row__main">
-
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-
-                            <div class="mission-row__property">
-                                <span class="color-dot"
-                                      style="background:{{ req.property.color }};"></span>
-                                {{ req.property.name }}
-                            </div>
-
-                            {% set badgeClass = {PENDING: 'mission-badge mission-badge--pending', VALIDATED: 'mission-badge mission-badge--upcoming', AWAITING_VALIDATION: 'mission-badge mission-badge--upcoming', COMPLETED: 'mission-badge mission-badge--done', CANCELLED: 'status-badge status-badge--sm status-badge--danger'}[req.status] ?? 'mission-badge mission-badge--pending' %}
-                            <span class="{{ badgeClass }}">{{ req.status|mission_status }}</span>
-
-                        </div>
-
-                        <div class="mission-row__service">
-                            {{ req.service.name }}
-                        </div>
-
-                        <div class="mission-row__comment">
-                            <i class="fa-regular fa-calendar"></i>
-                            {{ req.scheduledDate|date('d/m') }}
-
-                            &nbsp;&nbsp;
-
-                            <i class="fa-regular fa-clock"></i>
-                            {{ req.scheduledTime|date('H:i') }}{{ mission_zone_suffix(req) }}
-                        </div>
-
-                        {% if req.assignedCleaner %}
-                            <div class="mission-row__comment">
-                                👤 {{ req.assignedCleaner.firstname }}
-                                {{ req.assignedCleaner.lastname }}
-                            </div>
-                        {% endif %}
-
-                        {% if mission_owner_cancel_too_late(req) %}
-                            {% set company = company_settings() %}
-                            <p class="owner-cancel-late">
-                                <i class="fa-solid fa-phone"></i>
-                                Moins de 24 h avant le ménage : pour l'annuler, contactez {{ company.name }}{% if company.phone %} au <a href="tel:{{ company.phone|replace({' ': ''}) }}">{{ company.phone }}</a>{% endif %}{% if company.email %} ou à <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}.
-                            </p>
-                        {% endif %}
-                        {% if mission_can('owner_cancel', req) and mission_cancel_deadline(req) %}
-                            <p class="owner-cancel-deadline">Annulation en ligne possible jusqu’au {{ mission_cancel_deadline(req)|date('d/m/Y à H:i', false) }}{{ mission_zone_suffix(req) }}.</p>
-                        {% endif %}
-                        {% if mission_can('owner_edit', req) or mission_can('owner_cancel', req) %}
-                            <div class="requests-actions" style="margin-top:8px;">
-
-                                {% if mission_can('owner_edit', req) %}
-                                <a href="{{ path('app_owner_request_edit', {id:req.id}) }}"
-                                   class="table-action-link">
-                                    <i class="fa-solid fa-pen"></i>
-                                    Modifier
-                                </a>
-                                {% endif %}
-
-                                {% if mission_can('owner_cancel', req) %}
-                                <form method="post"
-                                      action="{{ path('app_owner_request_cancel', {id:req.id}) }}"
-                                      class="inline-form"
-                                      data-confirm="Annuler la demande {{ req.property.name }} du {{ req.scheduledDate|date('d/m/Y') }} à {{ req.scheduledTime|date('H:i') }} ? {{ req.assignedCleaner ? 'L\'agent sera prévenu, ainsi que DP Services.' : 'DP Services sera prévenu.' }}" data-confirm-title="Annuler la demande" data-confirm-ok="Oui, annuler" data-confirm-danger>
-
-                                    <input type="hidden"
-                                           name="_token"
-                                           value="{{ csrf_token('owner_cancel' ~ req.id) }}">
-                                    <input type="hidden" name="_back" value="{{ listBack }}">
-
-                                    <button type="submit"
-                                            class="table-action-btn table-action-btn--danger">
-                                        <i class="fa-solid fa-xmark"></i>
-                                        Annuler
-                                    </button>
-
-                                </form>
-                                {% endif %}
-
-                            </div>
-                        {% endif %}
-
-                    </div>
-
-                </div>
-
-            {% endfor %}
-
-        </div>
-
-        <div class="u-mt-1">
-            {{ knp_pagination_render(requests) }}
-        </div>
-        {% include '_list_highlight_script.html.twig' %}
-
+    {% if logements|length > 1 %}
+        <form method="get" class="pr-hist__filtre" action="{{ path('app_owner_requests') }}">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <label>Logement
+                <select name="logement" data-envoi-auto>
+                    <option value="">Tous mes logements</option>
+                    {% for p in logements %}<option value="{{ p.id }}"{{ logement == p.id ? ' selected' }}>{{ p.name }}</option>{% endfor %}
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn--secondaire btn--petit">Filtrer</button></noscript>
+        </form>
     {% endif %}
 
-
+    <div class="pr-hist__corps">
+        <div>
+            {% if requests is empty %}
+                {% include '_interface/_etat_vide.html.twig' with {titre: logement ? 'Aucune demande pour ce logement' : 'Aucune demande ici', texte: 'Demandez un ménage : DP Services le confirme et vous suivez chaque étape ici.', icone: 'liste', action: {libelle: 'Demander un ménage', href: path('app_owner_request_new')}} %}
+            {% else %}
+                {# La liste met d'abord ce qui arrive (ordre croissant), puis le passé (ordre décroissant) :
+                   un mois peut donc revenir une fois, sous « Déjà passés ». #}
+                {% set moisCourant = null %}
+                {% set dejaPasse = false %}
+                {% for req in requests %}
+                    {% set passe = req.scheduledDate and req.scheduledDate|date('Y-m-d') < aujourdhui %}
+                    {% set cle = (passe ? 'p' : 'f') ~ (req.scheduledDate ? req.scheduledDate|date('Y-m') : 'sans') %}
+                    {% if cle != moisCourant %}
+                        {% if moisCourant is not null %}</ul></section>{% endif %}
+                        {% if passe and not dejaPasse and moisCourant is not null %}<p class="pr-separateur">Déjà passés</p>{% endif %}
+                        {% set dejaPasse = dejaPasse or passe %}
+                        {% set moisCourant = cle %}
+                        <section class="pr-mois"><h2>{{ req.scheduledDate ? (MOIS[req.scheduledDate|date('n') - 1]|capitalize ~ ' ' ~ req.scheduledDate|date('Y')) : 'Date à confirmer' }}</h2><ul>
+                    {% endif %}
+                    <li id="mission-{{ req.id }}" data-mission-id="{{ req.id }}"{{ req.id == highlight ? ' class="is-highlighted"' }}>
+                        <a class="pr-ligne-h{{ req.status in ['COMPLETED', 'CANCELLED'] ? ' pr-ligne-h--finie' }}" href="{{ path('app_owner_mission', {id: req.id}) }}" style="--c: {{ req.property.color ?: '#2E7D5B' }}">
+                            <span class="pr-ligne-h__d">{% if req.scheduledDate %}<span>{{ JOURS[req.scheduledDate|date('N') - 1] }}</span><b>{{ req.scheduledDate|date('j') }}</b>{% endif %}</span>
+                            <span class="pr-ligne-h__c">
+                                <b>{{ req.property.name }}</b>
+                                <small>{{ req.scheduledTime ? req.scheduledTime|date('H:i') ~ mission_zone_suffix(req) }}{{ req.service ? ' · ' ~ req.service.name }}{{ req.assignedCleaner ? ' · ' ~ req.assignedCleaner.firstname }}</small>
+                                {% include '_interface/_statut_mission.html.twig' with {statut: req.status, pour: 'proprio'} %}
+                            </span>
+                        </a>
+                        {% if mission_can('owner_edit', req) or mission_can('owner_cancel', req) or mission_owner_cancel_too_late(req) %}
+                            <div class="pr-ligne-h__actions">
+                                {% if mission_can('owner_edit', req) %}<a class="btn btn--discret btn--petit" href="{{ path('app_owner_request_edit', {id: req.id}) }}">{{ icon('crayon') }}Modifier</a>{% endif %}
+                                {% if mission_can('owner_cancel', req) %}
+                                    <form method="post" action="{{ path('app_owner_request_cancel', {id: req.id}) }}" data-confirm="Annuler la demande {{ req.property.name }} du {{ req.scheduledDate|date('d/m/Y') }} à {{ req.scheduledTime|date('H:i') }} ? {{ req.assignedCleaner ? "L'agent sera prévenu, ainsi que DP Services." : 'DP Services sera prévenu.' }}" data-confirm-title="Annuler la demande" data-confirm-ok="Oui, annuler" data-confirm-danger>
+                                        <input type="hidden" name="_token" value="{{ csrf_token('owner_cancel' ~ req.id) }}">
+                                        <input type="hidden" name="_back" value="{{ listBack }}">
+                                        <button type="submit" class="btn btn--discret btn--petit pr-annuler">{{ icon('annuler') }}Annuler</button>
+                                    </form>
+                                    {% if mission_cancel_deadline(req) %}<p class="pr-note">Annulation en ligne possible jusqu’au {{ mission_cancel_deadline(req)|date('d/m/Y à H:i', false) }}{{ mission_zone_suffix(req) }}.</p>{% endif %}
+                                {% elseif mission_owner_cancel_too_late(req) %}
+                                    {% set company = company_settings() %}
+                                    <p class="pr-note owner-cancel-late">{{ icon('telephone') }}<span>Moins de 24 h avant le ménage : pour l’annuler, contactez {{ company.name }}{% if company.phone %} au <a href="tel:{{ company.phone|replace({' ': ''}) }}">{{ company.phone }}</a>{% endif %}{% if company.email %} ou à <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}.</span></p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+                </ul></section>
+                <div class="u-mt-1">{{ knp_pagination_render(requests) }}</div>
+                {% include '_list_highlight_script.html.twig' %}
+            {% endif %}
+        </div>
+        <aside class="pr-hist__cote">
+            <a class="pr-raccourcis-un" href="{{ path('app_owner_reports') }}">{{ icon('document') }}<span><b>Mes rapports mensuels</b><small>Le récapitulatif de chaque mois</small></span></a>
+            {% include 'owner/_contact.html.twig' %}
+        </aside>
+    </div>
+</div>
 {% endblock %}

@@ -8,4 +8,4 @@
     COMPLETED: ['terminee', 'terminee'],
     CANCELLED: ['annulee', 'annuler'],
 }[statut] ?? ['attente', 'sablier'] %}
-<span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ (pour|default('') == 'agent') ? statut|mission_status_agent : statut|mission_status }}</span>
+<span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ pour|default('') == 'agent' ? statut|mission_status_agent : (pour|default('') == 'proprio' ? statut|mission_status_proprio : statut|mission_status) }}</span>

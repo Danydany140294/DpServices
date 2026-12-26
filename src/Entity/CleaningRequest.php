@@ -40,6 +40,18 @@ class CleaningRequest
         self::STATUS_PENDING_MODIFICATION => 'En attente de confirmation',
     ];
 
+    /** LOT 5 : libellés vus par le propriétaire (il ne valide rien lui-même). */
+    public const OWNER_STATUS_LABELS = [
+        self::STATUS_PENDING => 'En attente de confirmation',
+        self::STATUS_PENDING_MODIFICATION => 'En attente de confirmation',
+        self::STATUS_AWAITING_VALIDATION => 'Contrôle en cours',
+    ];
+
+    public static function ownerStatusLabel(?string $status): string
+    {
+        return self::OWNER_STATUS_LABELS[$status] ?? self::statusLabel($status);
+    }
+
     public static function agentStatusLabel(?string $status): string
     {
         return self::AGENT_STATUS_LABELS[$status] ?? self::statusLabel($status);

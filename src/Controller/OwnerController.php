@@ -2,8 +2,12 @@
 
 namespace App\Controller;
 
-use App\Repository\CleaningRequestRepository;
+use App\Entity\CleaningRequest;
+use App\Repository\MissionPhotoRepository;
 use App\Repository\PropertyRepository;
+use App\Security\MissionVoter;
+use App\Service\Mission\MissionPhotoPolicy;
+use App\Service\Owner\OwnerHome;
 use App\Service\Time\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,38 +22,33 @@ class OwnerController extends AbstractController
     use MissionListTrait;
 
     #[Route('', name: 'app_owner')]
-    public function index(PropertyRepository $propertyRepo, CleaningRequestRepository $requestRepo, LocalTime $time): Response
+    public function index(OwnerHome $home): Response
     {
         $user = $this->getUser();
-        $properties = $propertyRepo->findBy(['owner' => $user]);
-
-        foreach ($properties as $property) {
-            $this->denyAccessUnlessGranted('view', $property);
+        if (!$user instanceof \App\Entity\User) {
+            throw $this->createAccessDeniedException();
         }
 
-        $requests = $requestRepo->findBy(['property' => $properties], ['scheduledDate' => 'ASC']);
+        // LOT 5, choix 5.1 B : seulement les logements du propriétaire connecté (voir OwnerHome).
+        return $this->render('owner/accueil.html.twig', ['accueil' => $home->build($user)]);
+    }
 
-        $pendingCount = count(array_filter($requests, fn ($r) => 'PENDING' === $r->getStatus()));
+    /** LOT 5 : suivi d'un ménage (5.2 B) et photos après la validation par l'admin (5.3 A). */
+    #[Route('/missions/{id}', name: 'app_owner_mission', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function mission(CleaningRequest $m, OwnerHome $home, LocalTime $time, MissionPhotoRepository $photos, MissionPhotoPolicy $policy): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof \App\Entity\User || $m->getProperty()?->getOwner()?->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->denyAccessUnlessGranted(MissionVoter::VIEW, $m);
 
-        // Lot 2 : « à venir » se juge à la date du jour du logement (fuseau de son secteur).
-        $upcoming = array_filter($requests, function ($r) use ($time) {
-            return 'CANCELLED' !== $r->getStatus()
-                && 'COMPLETED' !== $r->getStatus()
-                && null !== $r->getScheduledDate()
-                && $r->getScheduledDate()->format('Y-m-d') >= $time->todayString($time->zoneForMission($r));
-        });
-        $upcomingCount = count($upcoming);
-
-        usort($upcoming, fn ($a, $b) => $a->getScheduledDate() <=> $b->getScheduledDate()
-            ?: $a->getScheduledTime() <=> $b->getScheduledTime());
-        $nextRequest = $upcoming[0] ?? null;
-
-        return $this->render('owner/index.html.twig', [
-            'properties' => $properties,
-            'requests' => $requests,
-            'pendingCount' => $pendingCount,
-            'upcomingCount' => $upcomingCount,
-            'nextRequest' => $nextRequest,
+        return $this->render('owner/mission.html.twig', [
+            'm' => $m,
+            'quand' => $home->quand($m, $time->zoneForUser($user)),
+            'etapes' => $home->etapes($m, $user),
+            // Les photos ne sont lues que si la règle LOT 3 le permet (mission terminée, validée par l'admin).
+            'photos' => $policy->canView($user, $m) ? $photos->forMission($m) : [],
         ]);
     }
 
@@ -76,7 +75,7 @@ class OwnerController extends AbstractController
     }
 
     #[Route('/requests', name: 'app_owner_requests')]
-    public function myRequests(Request $request, \App\Repository\MissionListQuery $lists, \Knp\Component\Pager\PaginatorInterface $paginator): Response
+    public function myRequests(Request $request, \App\Repository\MissionListQuery $lists, \Knp\Component\Pager\PaginatorInterface $paginator, PropertyRepository $propertyRepo, LocalTime $time): Response
     {
         $user = $this->getUser();
         if (!$user instanceof \App\Entity\User) {
@@ -84,6 +83,10 @@ class OwnerController extends AbstractController
         }
 
         // Session 3, point 12 : seulement ses logements, même ordre que la liste de l'admin.
-        return $this->render('owner/requests.html.twig', $this->missionList($request, $lists, $paginator, [], $user));
+        // LOT 5, choix 5.5 A : filtre par logement (un logement d'un autre propriétaire ne donne rien).
+        $logements = $propertyRepo->findBy(['owner' => $user], ['name' => 'ASC']);
+        $logement = $request->query->getInt('logement') ?: null;
+
+        return $this->render('owner/requests.html.twig', $this->missionList($request, $lists, $paginator, array_filter(['logement' => $logement]), $user) + ['logements' => $logements, 'logement' => $logement, 'aujourdhui' => $time->today($time->zoneForUser($user))->format('Y-m-d')]);
     }
 }

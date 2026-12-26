@@ -37,6 +37,8 @@ class OwnerCleaningRequestType extends AbstractType
                 'label' => 'Logement',
                 'choice_label' => fn (Property $p) => $p->getName().' — '.$p->getCity(),
                 'choices' => $options['properties'],
+                // LOT 5, choix 5.4 A : logements en cartes avec photo (boutons radio) dans la nouvelle demande.
+                'expanded' => $options['cartes'],
                 'constraints' => [new NotBlank()],
             ])
             ->add('service', EntityType::class, [
@@ -78,6 +80,7 @@ class OwnerCleaningRequestType extends AbstractType
         $resolver->setDefaults([
             'data_class' => CleaningRequest::class,
             'properties' => [],
+            'cartes' => false,
         ]);
     }
 }

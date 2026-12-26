@@ -1,0 +1,69 @@
+{# LOT 5 : suivi d'un ménage par le propriétaire. 5.2 B (ligne dorée verticale, seulement les heures enregistrées)
+   et 5.3 A (« Votre logement est prêt », grille de photos qui s'agrandissent, visibles après la validation par l'admin). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ m.property.name }} — suivi — DP Services{% endblock %}
+{% block page_title %}Suivi du ménage{% endblock %}
+
+{% block body %}
+<div class="pr-suivi">
+    <p class="pr-retour"><a href="{{ path('app_owner') }}">{{ icon('gauche') }}Mon espace</a></p>
+    <section class="pr-suivi__carte" aria-labelledby="pr-s-t">
+        <header class="pr-suivi__tete">
+            {% if m.property.photo %}<img src="{{ asset('uploads/properties/' ~ m.property.photo) }}" alt="" width="72" height="72">{% else %}<span class="pr-suivi__vide" style="--c: {{ m.property.color ?: '#2E7D5B' }}" aria-hidden="true">{{ icon('maison') }}</span>{% endif %}
+            <div>
+                <h1 id="pr-s-t">{{ m.property.name }}</h1>
+                <p><b>{{ quand.texte }}</b>{{ m.service ? ' · ' ~ m.service.name }}</p>
+                {% if quand.autre %}<p class="pr-suivi__autre">{{ icon('horloge') }}{{ quand.autre }}</p>{% endif %}
+            </div>
+            {% include '_interface/_statut_mission.html.twig' with {statut: m.status, pour: 'proprio'} %}
+        </header>
+
+        {% if m.status == 'CANCELLED' %}
+            <p class="alerte alerte--info">{{ icon('info') }}<span>Ce ménage a été annulé.</span></p>
+        {% else %}
+            <ol class="pr-ligne" aria-label="Étapes du ménage">
+                {% for e in etapes %}
+                    <li class="pr-ligne__e pr-ligne__e--{{ e.etat }}">
+                        <span class="pr-ligne__pt" aria-hidden="true">{% if e.etat == 'fait' %}{{ icon('coche') }}{% elseif e.etat == 'cours' %}<i></i>{% endif %}</span>
+                        <div>
+                            <h2>{{ e.titre }}<span class="sr-only"> : {{ {fait: 'fait', cours: 'en cours', avenir: 'à venir'}[e.etat] }}</span></h2>
+                            <p>{{ e.texte }}</p>
+                            {% if e.heure %}<p class="pr-ligne__h">{{ icon('horloge') }}{{ e.heure }}</p>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ol>
+            <p class="pr-note">{{ icon('info') }}Heures du logement. Seules les heures enregistrées sont affichées.</p>
+        {% endif %}
+    </section>
+
+    {% if m.status == 'COMPLETED' %}
+        <section class="pr-pret" aria-labelledby="pr-pret-t">
+            <h2 id="pr-pret-t">{{ icon('maison-coche') }}Votre logement est prêt</h2>
+            {% if photos is empty %}
+                <p>Aucune photo n’a été jointe à ce ménage.</p>
+            {% else %}
+                <p>{{ photos|length }} photo{{ photos|length > 1 ? 's' }} du ménage. Touchez une photo pour l’agrandir.</p>
+                <ul class="pr-photos">
+                    {% for ph in photos %}
+                        <li><button type="button" class="pr-photo" data-photo="{{ path('app_mission_photo', {id: ph.id}) }}" data-legende="{{ ph.room ?: 'Photo ' ~ loop.index }}" aria-label="Agrandir : {{ ph.room ?: 'photo ' ~ loop.index }}">
+                            <img src="{{ path('app_mission_photo', {id: ph.id}) }}" alt="" loading="lazy" width="{{ ph.width }}" height="{{ ph.height }}">
+                            {% if ph.room %}<span>{{ ph.room }}</span>{% endif %}
+                        </button></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+        <dialog class="pr-visionneuse" id="pr-visionneuse" aria-label="Photo agrandie">
+            <button type="button" class="icone-btn pr-visionneuse__fermer" data-fermer-photo aria-label="Fermer">{{ icon('croix') }}</button>
+            <img src="" alt="" data-grande>
+            <p data-legende-grande></p>
+        </dialog>
+    {% elseif m.status == 'AWAITING_VALIDATION' %}
+        <p class="pr-note">{{ icon('image') }}Les photos du ménage seront visibles ici dès que DP Services aura fait le contrôle.</p>
+    {% endif %}
+
+    {% include 'owner/_contact.html.twig' %}
+</div>
+{% endblock %}

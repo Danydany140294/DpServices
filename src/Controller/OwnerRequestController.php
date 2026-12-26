@@ -6,6 +6,7 @@ use App\Entity\CleaningRequest;
 use App\Form\OwnerCleaningRequestType;
 use App\Repository\PropertyRepository;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,7 +27,7 @@ class OwnerRequestController extends AbstractController
     }
 
     #[Route('/new', name: 'app_owner_request_new')]
-    public function new(Request $request, EntityManagerInterface $em, PropertyRepository $propertyRepo): Response
+    public function new(Request $request, EntityManagerInterface $em, PropertyRepository $propertyRepo, LocalTime $time): Response
     {
         $user = $this->getUser();
         $properties = $propertyRepo->findBy(['owner' => $user]);
@@ -34,8 +35,21 @@ class OwnerRequestController extends AbstractController
         $cleaningRequest = new CleaningRequest();
         $cleaningRequest->setStatus(CleaningRequest::STATUS_PENDING);
 
+        // LOT 5, choix 5.4 A : le logement demandé (?logement=, s'il est à lui) ou celui de sa dernière demande,
+        // et la prestation de sa dernière demande, déjà choisis. Tout reste modifiable et revérifié à l'envoi.
+        $derniere = [] === $properties ? null : $em->getRepository(CleaningRequest::class)->findOneBy(['property' => $properties], ['id' => 'DESC']);
+        $voulu = $request->query->getInt('logement');
+        $logement = array_values(array_filter($properties, fn ($p) => $p->getId() === $voulu))[0] ?? $derniere?->getProperty() ?? (1 === count($properties) ? $properties[0] : null);
+        if (null !== $logement && in_array($logement, $properties, true)) {
+            $cleaningRequest->setProperty($logement);
+        }
+        if (null !== $derniere?->getService()) {
+            $cleaningRequest->setService($derniere->getService());
+        }
+
         $form = $this->createForm(OwnerCleaningRequestType::class, $cleaningRequest, [
             'properties' => $properties,
+            'cartes' => true,
         ]);
         $form->handleRequest($request);
 
@@ -55,7 +69,16 @@ class OwnerRequestController extends AbstractController
             return $this->redirectToRoute('app_owner_requests');
         }
 
-        return $this->render('owner/request_new.html.twig', ['form' => $form]);
+        $zone = $time->zoneForProperty($cleaningRequest->getProperty() ?? ($properties[0] ?? null));
+        $jours = [];
+        foreach ([1, 2, 3, 7] as $n) {
+            $d = $time->today($zone)->modify('+'.$n.' days');
+            $jours[] = ['date' => $d->format('Y-m-d'), 'libelle' => match ($n) {
+                1 => 'Demain', 2 => 'Après-demain', default => $d->format('d/m')
+            }];
+        }
+
+        return $this->render('owner/request_new.html.twig', ['form' => $form, 'logements' => $properties, 'jours' => $jours]);
     }
 
     #[Route('/{id}/edit', name: 'app_owner_request_edit')]

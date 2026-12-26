@@ -1,33 +1,56 @@
-{# templates/owner/request_new.html.twig #}
+{# LOT 5, choix 5.4 A : un seul écran. Logements en cartes avec photo, jour en puces (ou le calendrier du champ),
+   heure, prestation, commentaire. Le dernier logement et la dernière prestation sont déjà choisis.
+   Tous les contrôles restent faits par le serveur (logement à lui, date pas dans le passé). #}
 {% extends 'base.html.twig' %}
-
 
-{% block title %}Nouvelle demande — DP Services{% endblock %}
-{% block page_title %}Nouvelle demande{% endblock %}
+{% block title %}Demander un ménage — DP Services{% endblock %}
+{% block page_title %}Demander un ménage{% endblock %}
 
 {% block body %}
+<div class="pr-dem">
+    <p class="pr-retour"><a href="{{ path('app_owner') }}">{{ icon('gauche') }}Mon espace</a></p>
+    <h1>Demander un ménage</h1>
+    <p class="pr-dem__aide">DP Services confirme le créneau, puis vous suivez chaque étape dans Mon espace.</p>
 
-    <div class="form-card">
-        <div class="form-card__head">
-            <div class="form-card__icon"><i class="fa-solid fa-clipboard-list"></i></div>
-            <div>
-                <h2>Nouvelle demande</h2>
-                <p>Cette demande sera envoyée à l'administrateur pour validation.</p>
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <fieldset>
+            <legend>Logement</legend>
+            {{ form_errors(form.property) }}
+            {% if logements is empty %}
+                <p class="alerte alerte--info">{{ icon('info') }}<span>Aucun logement n’est encore enregistré pour vous : contactez DP Services.</span></p>
+            {% else %}
+                <div class="pr-choix-logements">
+                    {% for enfant in form.property %}
+                        {% set p = logements|filter(l => l.id ~ '' == enfant.vars.value)|first %}
+                        <label class="pr-choix-l" style="--c: {{ p ? p.color : '#2E7D5B' }}">
+                            {{ form_widget(enfant) }}
+                            {% if p and p.photo %}<img src="{{ asset('uploads/properties/' ~ p.photo) }}" alt="" loading="lazy">{% else %}<span class="vide-l" aria-hidden="true">{{ icon('maison') }}</span>{% endif %}
+                            <b>{{ p ? p.name : enfant.vars.label }}{% if p and p.city %}<br><small>{{ p.city }}</small>{% endif %}</b>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </fieldset>
+
+        <fieldset>
+            <legend>Jour et heure (heure du logement)</legend>
+            <div class="pr-jours" data-jours="{{ form.scheduledDate.vars.id }}" role="group" aria-label="Jours proposés" hidden>
+                {% for j in jours %}<button type="button" data-date="{{ j.date }}" aria-pressed="false">{{ j.libelle }}</button>{% endfor %}
             </div>
-        </div>
+            <div class="pr-dem__ligne">
+                {{ form_row(form.scheduledDate, {label: 'Date'}) }}
+                {{ form_row(form.scheduledTime, {label: 'Heure'}) }}
+            </div>
+        </fieldset>
 
-        {{ form_start(form) }}
-        <div class="form-card__body">
-            {{ form_widget(form) }}
-        </div>
-        <div class="form-card__actions">
-            <button type="submit" class="btn btn--primary">
-                <i class="fa-solid fa-paper-plane"></i> Envoyer la demande
-            </button>
-            <a href="{{ path('app_owner_requests') }}" class="btn-cancel-link">Annuler</a>
-        </div>
-        {{ form_end(form) }}
-    </div>
-
+        {{ form_row(form.service) }}
+        {{ form_row(form.comment) }}
 
+        <div class="pr-dem__envoi">
+            <button type="submit" class="btn btn--principal btn--grand">{{ icon('envoi') }}Envoyer la demande</button>
+            <a href="{{ path('app_owner') }}" class="btn btn--discret">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+</div>
 {% endblock %}
