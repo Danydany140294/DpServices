@@ -1,0 +1,29 @@
+{# LOT 7, choix 7.1 B : barre d'outils d'une liste en cartes (recherche, filtres, tri), sur une ligne compacte.
+   Paramètres : cible (id de la liste [data-fiches]), filtres [{cle, libelle, options: {valeur: libellé}}],
+   tris [{cle, libelle}] (le premier est l'ordre de départ), recherche (texte d'aide).
+   Sans JavaScript la barre reste cachée et toutes les cartes sont visibles. #}
+<div class="fiches-outils" data-fiches-outils="{{ cible }}" hidden>
+    <label class="fiches-outils__champ fiches-outils__recherche">
+        <span class="sr-only">Rechercher</span>
+        {{ icon('recherche') }}
+        <input type="search" data-f-recherche placeholder="{{ recherche|default('Rechercher') }}" autocomplete="off">
+    </label>
+    {% for f in filtres|default([]) %}
+        <label class="fiches-outils__champ">
+            <span class="sr-only">{{ f.libelle }}</span>
+            <select data-f-filtre="{{ f.cle }}">
+                <option value="">{{ f.libelle }} : tous</option>
+                {% for v, l in f.options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
+            </select>
+        </label>
+    {% endfor %}
+    {% if tris|default([])|length > 1 %}
+        <label class="fiches-outils__champ">
+            <span class="sr-only">Trier</span>
+            <select data-f-tri>
+                {% for t in tris %}<option value="{{ t.cle }}">Tri : {{ t.libelle }}</option>{% endfor %}
+            </select>
+        </label>
+    {% endif %}
+    <p class="fiches-outils__compte" data-f-compte aria-live="polite"></p>
+</div>

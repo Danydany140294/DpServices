@@ -30,7 +30,7 @@ final class VocabularyTest extends AppWebTestCase
         $this->login($admin);
         $crawler = $this->client->request('GET', '/admin/logs');
         self::assertResponseIsSuccessful();
-        $text = $crawler->filter('table')->first()->text();
+        $text = $crawler->filter('.journal')->first()->text();
         foreach (['PENDING', 'CANCELLED', 'AWAITING_VALIDATION', 'VALIDATED', 'QUOTE_SENT'] as $code) {
             self::assertStringNotContainsString($code, $text, $code.' ne doit plus apparaître');
         }

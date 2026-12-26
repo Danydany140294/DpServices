@@ -10,7 +10,7 @@ final class RequestListActionsTest extends AppWebTestCase
 {
     private function row(\Symfony\Component\DomCrawler\Crawler $c, CleaningRequest $m): string
     {
-        return $c->filter('tr')->reduce(fn ($tr) => str_contains($tr->html(), '/admin/requests/'.$m->getId().'/') || str_contains($tr->text(), 'Logement '.$m->getId()))->text('');
+        return $c->filter('.dem-c')->reduce(fn ($tr) => str_contains($tr->html(), '/admin/requests/'.$m->getId().'/') || str_contains($tr->text(), 'Logement '.$m->getId()))->text('');
     }
 
     public function testActionsShownDependOnStatusAndLabelsAreFrench(): void

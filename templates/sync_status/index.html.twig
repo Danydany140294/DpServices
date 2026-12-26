@@ -3,155 +3,106 @@
 {% block title %}État de la synchronisation Google{% endblock %}
 
 {% block body %}
-<div class="container mt-4">
+{# LOT 7 : plus aucun tableau. Deux colonnes (7.3 B) : tâches, événements à associer et envois en attente à gauche ;
+   résumé et journal récent à droite. Les informations affichées sont les mêmes qu'avant. #}
+<div class="fiches-page">
     <h1>État de la synchronisation Google Agenda</h1>
 
     {% if googleAuthRevoked %}
-        <div class="alert alert--danger google-auth-revoked" role="alert">
-            <strong>Google Agenda est déconnecté depuis le {{ googleAuthRevoked.createdAt|date('d/m/Y à H:i') }} : la synchronisation est arrêtée.</strong>
+        <div class="alerte alerte--erreur google-auth-revoked" role="alert">
+            {{ icon('alerte') }}<div><strong>Google Agenda est déconnecté depuis le {{ googleAuthRevoked.createdAt|date('d/m/Y à H:i') }} : la synchronisation est arrêtée.</strong>
             <p>Les missions continuent de fonctionner dans l'application, mais rien n'est envoyé ni lu dans Google. Pour reconnecter :</p>
             <ol>
                 {% for step in reconnectSteps %}<li>{{ step }}</li>{% endfor %}
-            </ol>
+            </ol></div>
         </div>
     {% endif %}
 
     {% if defaultServiceMissing %}
-        <div class="alert alert--warning" role="alert" data-default-service-missing>
-            <strong>Aucune prestation par défaut :</strong> les nouveaux événements Google attendent dans « Événements non associés ».
-            Choisissez-la dans <a href="{{ path('app_company_settings') }}">Paramètres</a> ; ils deviendront des missions au passage suivant.
+        <div class="alerte alerte--attention" role="alert" data-default-service-missing>
+            {{ icon('alerte') }}<span><strong>Aucune prestation par défaut :</strong> les nouveaux événements Google attendent dans « Événements non associés ».
+            Choisissez-la dans <a href="{{ path('app_company_settings') }}">Paramètres</a> ; ils deviendront des missions au passage suivant.</span>
         </div>
     {% endif %}
 
-    <h2 class="mt-4">Tâches planifiées</h2>
-    <p class="text-muted">Heure de Paris. Une tâche ne tourne jamais deux fois en même temps ; une alerte est envoyée aux administrateurs une fois par série d'échecs.</p>
-    <div class="table-wrap">
-    <table class="table table-sm task-monitor">
-        <thead>
-            <tr><th>Tâche</th><th>Dernière exécution</th><th>Résultat</th><th>Durée</th><th>Échecs de suite</th></tr>
-        </thead>
-        <tbody>
-            {% for t in tasks %}
-                {% set r = t.lastFinished %}
-                <tr class="{{ t.failures > 0 ? 'table-danger' : '' }}" data-task="{{ t.command }}">
-                    <td>{{ t.label }}<br><small class="text-muted">{{ t.command }}</small></td>
-                    <td>
-                        {% if t.last %}
-                            {{ t.last.startedAt|date('d/m/Y H:i') }}
-                            {% if t.last.status == 'running' %}<br><small>en cours</small>{% elseif t.last.status == 'skipped' %}<br><small>ignorée (la précédente tournait encore)</small>{% endif %}
-                        {% else %}
-                            <span class="text-muted">jamais</span>
-                        {% endif %}
-                        {% if t.late %}<br><strong class="task-late">En retard : pas d'exécution récente</strong>{% endif %}
-                        {% if not t.scheduled %}<br><small class="text-muted">non planifiée par défaut</small>{% endif %}
-                    </td>
-                    <td>
-                        {% if r is null %}—{% elseif r.status == 'success' %}Réussie{% elseif r.status == 'off' %}Non configurée{% if r.message %} : {{ r.message }}{% endif %}{% else %}Échec{% if r.message %} : {{ r.message }}{% endif %}{% endif %}
-                    </td>
-                    <td>{% if r and r.durationMs is not null %}{{ (r.durationMs / 1000)|number_format(1, ',', ' ') }} s{% else %}—{% endif %}</td>
-                    <td>{{ t.failures }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    </div>
+    <div class="deux-col">
+        <div class="fiches-page">
+            <section class="fiches-section" aria-labelledby="titre-taches">
+                <h2 id="titre-taches">Tâches planifiées</h2>
+                <p class="pr-dem__aide">Heure de Paris. Une tâche ne tourne jamais deux fois en même temps ; une alerte est envoyée aux administrateurs une fois par série d'échecs.</p>
+                <ul class="fiches fiches--larges task-monitor">
+                    {% for t in tasks %}
+                        {% set r = t.lastFinished %}
+                        <li class="fiche{{ t.failures > 0 ? ' fiche--a-traiter table-danger' }}" data-task="{{ t.command }}">
+                            <div class="fiche__tete fiche__tete--sans-visuel">
+                                <span class="fiche__titre"><b>{{ t.label }}</b><small>{{ t.command }}</small></span>
+                            </div>
+                            <div class="fiche__corps">
+                                <p>{{ icon('horloge') }}<span>
+                                    {% if t.last %}Dernière exécution : {{ t.last.startedAt|date('d/m/Y H:i') }}{% if t.last.status == 'running' %} (en cours){% elseif t.last.status == 'skipped' %} (ignorée : la précédente tournait encore){% endif %}{% else %}Dernière exécution : jamais{% endif %}
+                                </span></p>
+                                <p class="fiche__etats">
+                                    {% if r is null %}<span class="statut statut--annulee">{{ icon('pause') }}Pas encore de résultat</span>
+                                    {% elseif r.status == 'success' %}<span class="etat-actif">{{ icon('coche') }}Réussie</span>
+                                    {% elseif r.status == 'off' %}<span class="statut statut--annulee">{{ icon('interrupteur-off') }}Non configurée{% if r.message %} : {{ r.message }}{% endif %}</span>
+                                    {% else %}<span class="etat-inactif">{{ icon('alerte') }}Échec{% if r.message %} : {{ r.message }}{% endif %}</span>{% endif %}
+                                </p>
+                                <p>{{ icon('chargement') }}<span>Durée : {% if r and r.durationMs is not null %}{{ (r.durationMs / 1000)|number_format(1, ',', ' ') }} s{% else %}—{% endif %} · échecs de suite : {{ t.failures }}</span></p>
+                                {% if t.late %}<p><strong class="task-late">{{ icon('alerte') }}En retard : pas d'exécution récente</strong></p>{% endif %}
+                                {% if not t.scheduled %}<p><small>Non planifiée par défaut</small></p>{% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
 
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Dernière synchronisation réussie</h5>
-                    {% if lastSuccessful %}
-                        <p class="card-text">
-                            {{ lastSuccessful.createdAt|date('d/m/Y H:i:s') }}<br>
-                            <small class="text-muted">{{ lastSuccessful.message }}</small>
-                        </p>
+            <section class="fiches-section" aria-labelledby="titre-non-associes">
+                <h2 id="titre-non-associes">Événements Google non associés ({{ unmatched|length }})</h2>
+                <p class="pr-dem__aide">Ces événements ne sont pas devenus des missions : le logement n'a pas pu être identifié sans ambiguïté. Mettez le nom exact du logement dans le titre de l'événement Google ; il sera repris au prochain passage.</p>
+                {% if unmatched is empty %}
+                    <p class="fiches-vide">Aucun événement non associé.</p>
+                {% else %}
+                    <ul class="fiches fiches--larges">
+                        {% for u in unmatched %}
+                            <li class="fiche fiche--a-traiter">
+                                <span class="fiche__titre"><b>{{ u.summary }}</b><small>{{ u.startsAt ? u.startsAt|date('d/m/Y H:i', 'Europe/Paris') : 'Journée entière' }}</small></span>
+                                <div class="fiche__corps"><p>{{ icon('info') }}<span>{{ u.reason }}</span></p><p>{{ icon('oeil') }}<span>Vu pour la dernière fois le {{ u.lastSeenAt|date('d/m/Y H:i') }}</span></p></div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            <section class="fiches-section" aria-labelledby="titre-envois">
+                <h2 id="titre-envois">Missions en attente d'envoi vers Google ({{ pendingPushes|length }})</h2>
+                <p class="pr-dem__aide">Google n'a pas pu être mis à jour pour ces missions ; un nouvel essai est fait à chaque synchronisation.</p>
+                <ul class="activite">
+                    {% for m in pendingPushes %}
+                        <li>#{{ m.id }} — {{ m.property.name }} — {{ m.scheduledDate|date('d/m/Y') }} {{ m.scheduledTime|date('H:i') }} ({{ m.status|mission_status }})</li>
                     {% else %}
-                        <p class="card-text text-muted">Aucune synchronisation réussie enregistrée.</p>
-                    {% endif %}
-                </div>
-            </div>
+                        <li>Aucune.</li>
+                    {% endfor %}
+                </ul>
+            </section>
         </div>
 
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Erreurs (dernières 24h)</h5>
-                    <p class="card-text">
-                        {% if errorsLast24h > 0 %}
-                            <span class="badge bg-danger">{{ errorsLast24h }} erreur(s)</span>
-                        {% else %}
-                            <span class="badge bg-success">Aucune erreur</span>
-                        {% endif %}
-                    </p>
-                </div>
-            </div>
-        </div>
+        <aside class="fiches-page">
+            <section class="activite" aria-labelledby="titre-resume">
+                <h3 id="titre-resume">{{ icon('rafraichir') }}Résumé</h3>
+                <p>Dernière synchronisation réussie : {% if lastSuccessful %}<b>{{ lastSuccessful.createdAt|date('d/m/Y H:i:s') }}</b><br><small>{{ lastSuccessful.message }}</small>{% else %}aucune enregistrée.{% endif %}</p>
+                <p>Erreurs (dernières 24 h) : {% if errorsLast24h > 0 %}<span class="etat-inactif">{{ icon('alerte') }}{{ errorsLast24h }} erreur(s)</span>{% else %}<span class="etat-actif">{{ icon('coche') }}Aucune erreur</span>{% endif %}</p>
+            </section>
+            <section class="activite" aria-labelledby="titre-journal-sync">
+                <h3 id="titre-journal-sync">{{ icon('historique') }}Journal (50 derniers événements)</h3>
+                <ul>
+                    {% for log in recentLogs %}
+                        <li class="{{ log.action == 'error' ? 'sync-erreur' }}"><span>{% if log.action == 'error' %}{{ icon('alerte') }}{% endif %}<b>{{ log.action }}</b> · {{ log.source }}{% if log.cleaningRequest %} · mission #{{ log.cleaningRequest.id }}{% endif %}</span><span>{{ log.message }}</span><small>{{ log.createdAt|date('d/m/Y H:i:s') }}</small></li>
+                    {% else %}
+                        <li>Aucun log enregistré.</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
     </div>
-
-    <h2>Événements Google non associés ({{ unmatched|length }})</h2>
-    <p class="text-muted">Ces événements ne sont pas devenus des missions : le logement n'a pas pu être identifié sans ambiguïté. Mettez le nom exact du logement dans le titre de l'événement Google ; il sera repris au prochain passage.</p>
-    <table class="table table-striped">
-        <thead>
-            <tr><th>Début</th><th>Titre dans Google</th><th>Raison</th><th>Vu pour la dernière fois</th></tr>
-        </thead>
-        <tbody>
-            {% for u in unmatched %}
-                <tr>
-                    <td>{{ u.startsAt ? u.startsAt|date('d/m/Y H:i', 'Europe/Paris') : 'journée entière' }}</td>
-                    <td>{{ u.summary }}</td>
-                    <td>{{ u.reason }}</td>
-                    <td>{{ u.lastSeenAt|date('d/m/Y H:i') }}</td>
-                </tr>
-            {% else %}
-                <tr><td colspan="4" class="text-center text-muted">Aucun événement non associé.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <h2>Missions en attente d'envoi vers Google ({{ pendingPushes|length }})</h2>
-    <p class="text-muted">Google n'a pas pu être mis à jour pour ces missions ; un nouvel essai est fait à chaque synchronisation.</p>
-    <ul>
-        {% for m in pendingPushes %}
-            <li>#{{ m.id }} — {{ m.property.name }} — {{ m.scheduledDate|date('d/m/Y') }} {{ m.scheduledTime|date('H:i') }} ({{ m.status|mission_status }})</li>
-        {% else %}
-            <li class="text-muted">Aucune.</li>
-        {% endfor %}
-    </ul>
-
-    <h2>Journal de synchronisation (50 derniers événements)</h2>
-
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Action</th>
-                <th>Source</th>
-                <th>Mission</th>
-                <th>Message</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for log in recentLogs %}
-                <tr class="{{ log.action == 'error' ? 'table-danger' : '' }}">
-                    <td>{{ log.createdAt|date('d/m/Y H:i:s') }}</td>
-                    <td>{{ log.action }}</td>
-                    <td>{{ log.source }}</td>
-                    <td>
-                        {% if log.cleaningRequest %}
-                            #{{ log.cleaningRequest.id }}
-                        {% else %}
-                            <span class="text-muted">—</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ log.message }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="5" class="text-center text-muted">Aucun log enregistré.</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
 </div>
 {% endblock %}

@@ -1,0 +1,35 @@
+{# LOT 7 : une carte d'utilisateur. Bouton principal « Modifier », le reste dans « Plus » (jetons et confirmations inchangés). #}
+<li class="fiche{{ not u.active ? ' fiche--discret' }}" data-fiche data-f-etat="{{ u.active ? 'actif' : 'inactif' }}" data-t-nom="{{ u.lastname ~ ' ' ~ u.firstname }}" data-t-cree="{{ u.createdAt ? u.createdAt|date('Y-m-d') }}" data-texte="{{ u.email }} {{ u.phone }}">
+    <div class="fiche__tete">
+        <span class="fiche__avatar" aria-hidden="true">{{ u.firstname|first }}{{ u.lastname|first }}</span>
+        <span class="fiche__titre"><b>{{ u.firstname }} {{ u.lastname }}</b>{% if u.sector is defined and u.sector %}<small>{{ u.sector|capitalize }}</small>{% endif %}</span>
+    </div>
+    <ul class="fiche__corps">
+        <li>{{ icon('message') }}<span>{{ u.email }}</span></li>
+        <li>{{ icon('telephone') }}<span>{{ u.phone ?: 'Pas de téléphone' }}</span></li>
+        <li>{{ icon('calendrier') }}<span>Créé le {{ u.createdAt|date('d/m/Y') }}</span></li>
+        <li class="fiche__etats">{% if u.active %}<span class="etat-actif">{{ icon('coche') }}Actif</span>{% else %}<span class="etat-inactif">{{ icon('annuler') }}Désactivé</span>{% endif %}</li>
+    </ul>
+    <div class="fiche__actions">
+        <a href="{{ path('app_user_edit', {id: u.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('crayon') }}Modifier</a>
+        <details class="dem-plus" data-menu-plus>
+            <summary class="btn btn--discret btn--petit" aria-label="Plus d’actions pour {{ u.firstname }} {{ u.lastname }}">{{ icon('plus3') }}Plus</summary>
+            <div class="dem-plus__menu">
+                {% if u.active %}
+                    <form method="post" action="{{ path('app_user_send_activation', {id: u.id}) }}" data-confirm="Envoyer un nouveau lien d'activation ? L'ancien ne fonctionnera plus." data-confirm-title="Nouveau lien d'activation" data-confirm-ok="Envoyer">
+                        <input type="hidden" name="_token" value="{{ csrf_token('send_activation' ~ u.id) }}">
+                        <button type="submit">{{ icon('envoi') }}Renvoyer le lien d’activation</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{{ path('app_user_toggle', {id: u.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('toggle' ~ u.id) }}">
+                    <button type="submit">{{ icon(u.active ? 'interrupteur-off' : 'interrupteur-on') }}{{ u.active ? 'Désactiver' : 'Activer' }}</button>
+                </form>
+                <form method="post" action="{{ path('app_user_delete', {id: u.id}) }}" data-confirm="Supprimer définitivement {{ u.firstname }} {{ u.lastname }} ?" data-confirm-title="Supprimer le compte" data-confirm-ok="Supprimer" data-confirm-danger>
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ u.id) }}">
+                    <button type="submit" class="dem-plus__danger">{{ icon('poubelle') }}Supprimer</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</li>

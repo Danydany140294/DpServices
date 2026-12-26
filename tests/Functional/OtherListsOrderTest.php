@@ -19,11 +19,11 @@ final class OtherListsOrderTest extends AppWebTestCase
         }
         $this->login($this->createUser('ROLE_ADMIN'));
 
-        $text = $this->client->request('GET', '/admin/properties')->filter('table')->text();
+        $text = $this->client->request('GET', '/admin/properties')->filter('.fiches')->text();
         self::assertLessThan(strpos($text, 'Mas Logement'), strpos($text, 'Alpha Logement'));
         self::assertLessThan(strpos($text, 'Zèbre Logement'), strpos($text, 'Mas Logement'));
 
-        $text = $this->client->request('GET', '/admin/services')->filter('table')->text();
+        $text = $this->client->request('GET', '/admin/services')->filter('.fiches')->text();
         self::assertLessThan(strpos($text, 'Zzz Prestation'), strpos($text, 'Aaa Prestation'));
     }
 

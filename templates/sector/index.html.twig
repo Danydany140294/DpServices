@@ -4,56 +4,61 @@
 {% block page_title %}Secteurs et fuseaux horaires{% endblock %}
 
 {% block body %}
-    <p class="intro">Chaque logement et chaque agent a un secteur. Le fuseau du secteur décide de « aujourd’hui » pour ses logements : codes d’accès du jour, missions du jour, délai d’annulation de 24 h.</p>
+    {# LOT 7 : secteurs en cartes (7.1 B), formulaire d'ajout à côté sur grand écran (7.3 B). #}
+    <p class="intro">Chaque logement et chaque agent a un secteur. Le fuseau du secteur décide de « aujourd’hui » pour ses logements : codes d’accès du jour, missions du jour, délai d’annulation de 24 h.</p>
 
-    <div class="card users-card">
-        <div class="users-card__head">
-            <h2>Secteurs</h2>
-            <span class="users-count">{{ sectors|length }}</span>
-        </div>
-        {% if sectors is empty %}
-            {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun secteur', texte: 'Ajoutez un secteur ci-dessous. Sans secteur, l’heure de Paris s’applique.', icone: 'lieu', niveau: 'h3'} %}
-        {% else %}
-            <table class="data-table users-table">
-                <thead><tr><th>Secteur</th><th>Fuseau horaire</th><th>Utilisé par</th><th><span class="visuellement-cache">Actions</span></th></tr></thead>
-                <tbody>
+    <div class="deux-col">
+        <section class="fiches-section users-card" aria-labelledby="titre-secteurs">
+            <div class="fiches-page__tete users-card__head">
+                <h2 id="titre-secteurs">Secteurs <span class="users-count">{{ sectors|length }}</span></h2>
+            </div>
+            {% if sectors is empty %}
+                {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun secteur', texte: 'Ajoutez un secteur ci-contre. Sans secteur, l’heure de Paris s’applique.', icone: 'lieu', niveau: 'h3'} %}
+            {% else %}
+                {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-secteurs', recherche: 'Secteur ou fuseau', tris: [{cle: 'nom', libelle: 'nom'}, {cle: '-usage', libelle: 'les plus utilisés'}]} %}
+                <ul class="fiches fiches--larges" id="fiches-secteurs">
                     {% for sector in sectors %}
                         {% set n = counts[sector.id]|default(0) %}
-                        <tr>
-                            <td data-label="Secteur"><strong>{{ sector.name }}</strong></td>
-                            <td data-label="Fuseau horaire">{{ sector.timezoneLabel }}</td>
-                            <td data-label="Utilisé par">{{ n }} logement{{ n > 1 ? 's' }} ou compte{{ n > 1 ? 's' }}</td>
-                            <td data-label="Actions">
-                                <div class="row-actions">
-                                    <a href="{{ path('app_sector_edit', {id: sector.id}) }}" class="btn btn--petit">{{ icon('crayon') }}Fuseau</a>
-                                    {% if n == 0 %}
-                                        <form method="post" action="{{ path('app_sector_delete', {id: sector.id}) }}" class="inline-form" data-confirm="Le secteur « {{ sector.name }} » sera supprimé." data-confirm-title="Supprimer ce secteur ?" data-confirm-ok="Supprimer" data-confirm-danger>
-                                            <input type="hidden" name="_token" value="{{ csrf_token('sector_delete' ~ sector.id) }}">
-                                            <button type="submit" class="btn btn--danger btn--petit">{{ icon('poubelle') }}Supprimer</button>
-                                        </form>
-                                    {% endif %}
-                                </div>
-                            </td>
-                        </tr>
+                        <li class="fiche" data-fiche data-t-nom="{{ sector.name }}" data-t-usage="{{ '%06d'|format(n) }}">
+                            <div class="fiche__tete">
+                                <span class="fiche__avatar" aria-hidden="true">{{ icon('lieu') }}</span>
+                                <span class="fiche__titre"><b>{{ sector.name }}</b><small>{{ sector.timezoneLabel }}</small></span>
+                            </div>
+                            <p class="fiche__corps"><span>{{ n }} logement{{ n > 1 ? 's' }} ou compte{{ n > 1 ? 's' }}</span></p>
+                            <div class="fiche__actions">
+                                <a href="{{ path('app_sector_edit', {id: sector.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('crayon') }}Fuseau</a>
+                                {% if n == 0 %}
+                                    <details class="dem-plus" data-menu-plus>
+                                        <summary class="btn btn--discret btn--petit" aria-label="Plus d’actions pour {{ sector.name }}">{{ icon('plus3') }}Plus</summary>
+                                        <div class="dem-plus__menu">
+                                            <form method="post" action="{{ path('app_sector_delete', {id: sector.id}) }}" data-confirm="Le secteur « {{ sector.name }} » sera supprimé." data-confirm-title="Supprimer ce secteur ?" data-confirm-ok="Supprimer" data-confirm-danger>
+                                                <input type="hidden" name="_token" value="{{ csrf_token('sector_delete' ~ sector.id) }}">
+                                                <button type="submit" class="dem-plus__danger">{{ icon('poubelle') }}Supprimer</button>
+                                            </form>
+                                        </div>
+                                    </details>
+                                {% endif %}
+                            </div>
+                        </li>
                     {% endfor %}
-                </tbody>
-            </table>
-        {% endif %}
-    </div>
+                </ul>
+                <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+            {% endif %}
+        </section>
 
-    <div class="form-card">
-        <div class="form-card__head">
-            <div class="form-card__icon">{{ icon('plus') }}</div>
-            <div><h2>Ajouter un secteur</h2><p>Le nom ne pourra plus changer ensuite ; le fuseau, si.</p></div>
-        </div>
-        {{ form_start(form, {attr: {class: 'form-card__body'}}) }}
-            <div class="form-grid-2">
+        <aside class="form-card">
+            <div class="form-card__head">
+                <div class="form-card__icon">{{ icon('plus') }}</div>
+                <div><h2>Ajouter un secteur</h2><p>Le nom ne pourra plus changer ensuite ; le fuseau, si.</p></div>
+            </div>
+            {{ form_start(form, {attr: {class: 'form-card__body'}}) }}
                 {{ form_row(form.name) }}
                 {{ form_row(form.timezone) }}
-            </div>
-            <div class="form-card__actions">
-                <button type="submit" class="btn btn--principal">{{ icon('plus') }}Ajouter le secteur</button>
-            </div>
-        {{ form_end(form) }}
+                <div class="form-card__actions">
+                    <button type="submit" class="btn btn--principal">{{ icon('plus') }}Ajouter le secteur</button>
+                </div>
+            {{ form_end(form) }}
+        </aside>
     </div>
 {% endblock %}
+

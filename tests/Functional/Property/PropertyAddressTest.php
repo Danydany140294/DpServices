@@ -63,9 +63,9 @@ final class PropertyAddressTest extends AppWebTestCase
         $this->login($admin);
 
         $crawler = $this->client->request('GET', '/admin/properties');
-        $row = $crawler->filter('tr')->reduce(fn ($tr) => str_contains($tr->text(), 'Studio Sans Adresse'));
+        $row = $crawler->filter('.fiche')->reduce(fn ($tr) => str_contains($tr->text(), 'Studio Sans Adresse'));
         self::assertStringContainsString('Adresse manquante', $row->text());
-        $row = $crawler->filter('tr')->reduce(fn ($tr) => str_contains($tr->text(), 'Studio Avec Adresse'));
+        $row = $crawler->filter('.fiche')->reduce(fn ($tr) => str_contains($tr->text(), 'Studio Avec Adresse'));
         self::assertStringNotContainsString('Adresse manquante', $row->text());
 
         $crawler = $this->client->request('GET', '/admin');

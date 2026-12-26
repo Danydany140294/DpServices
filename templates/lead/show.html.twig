@@ -32,16 +32,12 @@
                         </div>
                         <details class="score-detail">
                             <summary>Détail du score</summary>
-                            <table class="score-detail__table">
+                            <dl class="score-detail__liste">
                                 {% for ligne in scoreDetail %}
-                                    <tr>
-                                        <td>{{ ligne.critere }}</td>
-                                        <td>{{ ligne.valeur }}</td>
-                                        <td class="td--right">+{{ ligne.points }}</td>
-                                    </tr>
+                                    <div><dt>{{ ligne.critere }}</dt><dd>{{ ligne.valeur }}</dd><dd class="td--right">+{{ ligne.points }}</dd></div>
                                 {% endfor %}
-                                <tr class="td--bold"><td colspan="2">Total (plafonné à 100)</td><td class="td--right">{{ scoreRecalcule }}</td></tr>
-                            </table>
+                                <div class="td--bold"><dt>Total (plafonné à 100)</dt><dd></dd><dd class="td--right">{{ scoreRecalcule }}</dd></div>
+                            </dl>
                             {% if scoreRecalcule != lead.score %}
                                 <p class="score-detail__stale">Score enregistré : {{ lead.score }}. Les règles ont changé depuis son calcul : utilisez « Recalculer tous les scores » dans la liste des prospects.</p>
                             {% endif %}

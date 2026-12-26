@@ -21,8 +21,8 @@ final class SectorAdminTest extends AppWebTestCase
         $this->login($this->createUser('ROLE_ADMIN'));
         $this->client->request('GET', '/admin/secteurs');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'Nimes');
-        self::assertSelectorTextContains('table', 'France métropolitaine (Europe/Paris)');
+        self::assertSelectorTextContains('#fiches-secteurs', 'Nimes');
+        self::assertSelectorTextContains('#fiches-secteurs', 'France métropolitaine (Europe/Paris)');
     }
 
     public function testAdminAddsAReunionSectorUsedForAssignment(): void

@@ -87,6 +87,24 @@ final class CompanySettingsTest extends AppWebTestCase
         self::assertNull($this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID));
     }
 
+    /** LOT 7 (7.2 B) : jeton refusé (session expirée) : la page dit que rien n'est enregistré, sans faux succès. */
+    public function testExpiredTokenSaysNothingWasSaved(): void
+    {
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/admin/parametres');
+        self::assertCount(1, $crawler->filter('form[name="company_settings"][data-garde]'), 'avertit avant de quitter un formulaire modifié');
+        self::assertCount(1, $crawler->filter('.barre-enregistrer button[type="submit"]'));
+        $form = $crawler->filter('form[name="company_settings"]')->form();
+        $form['company_settings[name]'] = 'Nom jamais enregistré';
+        $form['company_settings[_token]'] = 'jeton-expire';
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.alerte--erreur', 'Rien n’a été enregistré');
+        self::assertSelectorTextContains('.alerte--erreur', 'session a expiré');
+        self::assertSelectorTextNotContains('body', 'Paramètres enregistrés');
+        self::assertNull($this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID));
+    }
+
     public function testOnlyAdmin(): void
     {
         foreach (['ROLE_OWNER', 'ROLE_CLEANER'] as $role) {

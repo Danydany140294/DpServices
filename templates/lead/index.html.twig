@@ -9,7 +9,7 @@
     {% set toFollowUp = leads|filter(l => l.nextFollowUp is not null and l.nextFollowUp <= date()) %}
     {% if toFollowUp|length > 0 %}
         <div class="alert alert--warning alert--mb-sm">
-            🔔 <strong>{{ toFollowUp|length }} prospect(s) à relancer aujourd'hui</strong>
+            <strong>{{ toFollowUp|length }} prospect(s) à relancer aujourd'hui</strong>
         </div>
     {% endif %}
 
@@ -29,13 +29,13 @@
         <form method="get" class="filters__form">
             <select name="status">
                 <option value="">Tous les statuts</option>
-                <option value="NEW" {{ currentStatus == 'NEW' ? 'selected' : '' }}>🔵 Nouveau</option>
-                <option value="CONTACTED" {{ currentStatus == 'CONTACTED' ? 'selected' : '' }}>🟡 Contacté</option>
-                <option value="DISCUSSION" {{ currentStatus == 'DISCUSSION' ? 'selected' : '' }}>🟠 En discussion</option>
-                <option value="QUOTE_SENT" {{ currentStatus == 'QUOTE_SENT' ? 'selected' : '' }}>🟣 Devis envoyé</option>
-                <option value="CLIENT" {{ currentStatus == 'CLIENT' ? 'selected' : '' }}>🟢 Client</option>
-                <option value="LOST" {{ currentStatus == 'LOST' ? 'selected' : '' }}>🔴 Perdu</option>
-                <option value="TO_FOLLOW_UP" {{ currentStatus == 'TO_FOLLOW_UP' ? 'selected' : '' }}>⚪ À relancer</option>
+                <option value="NEW" {{ currentStatus == 'NEW' ? 'selected' : '' }}>Nouveau</option>
+                <option value="CONTACTED" {{ currentStatus == 'CONTACTED' ? 'selected' : '' }}>Contacté</option>
+                <option value="DISCUSSION" {{ currentStatus == 'DISCUSSION' ? 'selected' : '' }}>En discussion</option>
+                <option value="QUOTE_SENT" {{ currentStatus == 'QUOTE_SENT' ? 'selected' : '' }}>Devis envoyé</option>
+                <option value="CLIENT" {{ currentStatus == 'CLIENT' ? 'selected' : '' }}>Client</option>
+                <option value="LOST" {{ currentStatus == 'LOST' ? 'selected' : '' }}>Perdu</option>
+                <option value="TO_FOLLOW_UP" {{ currentStatus == 'TO_FOLLOW_UP' ? 'selected' : '' }}>À relancer</option>
             </select>
 
             <select name="category">
@@ -60,25 +60,25 @@
                     ? Aide
                 </button>
                 <div id="legend" class="legend-panel">
-                    <h3 class="legend-panel__title legend-panel__title--intro">📊 Comprendre le score</h3>
+                    <h3 class="legend-panel__title legend-panel__title--intro">Comprendre le score</h3>
                     <p class="legend-panel__intro">Plus le score est élevé, plus ce prospect a de chances de devenir client.</p>
-                    <div class="legend-panel__row">🔴 <strong>80-100</strong> — Priorité absolue → Appeler aujourd'hui</div>
-                    <div class="legend-panel__row">🟠 <strong>50-79</strong> — Important → Appeler cette semaine</div>
-                    <div class="legend-panel__row">🟡 <strong>20-49</strong> — Secondaire → Email suffira</div>
-                    <div class="legend-panel__row legend-panel__row--gap">⚪ <strong>0-19</strong> — Faible potentiel</div>
-                    <h3 class="legend-panel__title">📋 Statuts</h3>
+                    <div class="legend-panel__row"><strong>80-100</strong> — Priorité absolue → Appeler aujourd'hui</div>
+                    <div class="legend-panel__row"><strong>50-79</strong> — Important → Appeler cette semaine</div>
+                    <div class="legend-panel__row"><strong>20-49</strong> — Secondaire → Email suffira</div>
+                    <div class="legend-panel__row legend-panel__row--gap"><strong>0-19</strong> — Faible potentiel</div>
+                    <h3 class="legend-panel__title">Statuts</h3>
                     <div class="legend-panel__list">
-                        🔵 Nouveau · 🟡 Contacté · 🟠 En discussion<br>
-                        🟣 Devis envoyé · 🟢 Client · 🔴 Perdu · ⚪ À relancer
+                        Nouveau · Contacté · En discussion<br>
+                        Devis envoyé · Client · Perdu · À relancer
                     </div>
-                    <h3 class="legend-panel__title u-mt-1">🎯 Barème score</h3>
+                    <h3 class="legend-panel__title u-mt-1">Barème score</h3>
                     <div class="legend-panel__list">
                         Conciergerie Airbnb +50 · Gestion locative +30<br>
                         Agence immo +20 · &gt;100 avis +20 · Site web +10<br>
                         Note &gt;4.5 +10 · 50-100 avis +10 · Ville prioritaire +10
                     </div>
                     <button type="button" onclick="document.getElementById('legend').classList.remove('is-open')" class="legend-panel__close">
-                        ✖ Fermer
+                        Fermer
                     </button>
                 </div>
             </div>
@@ -88,106 +88,55 @@
     {# ── Boutons actions ── #}
     <div class="quick-links u-mb-1">
         <a href="{{ path('app_lead_new') }}" class="btn-quick btn-quick--blue">+ Nouveau prospect</a>
-        <a href="{{ path('app_lead_search') }}" class="btn-quick btn-quick--green">🔍 Rechercher</a>
-        <a href="{{ path('app_lead_group_email') }}" class="btn-quick btn-quick--purple">📧 Email groupé</a>
-        <a href="{{ path('app_prospection_journal') }}" class="btn-quick">📒 Journal de prospection</a>
-        <a href="{{ path('app_lead_import_file') }}" class="btn-quick btn-quick--cyan">📂 Importer un fichier</a>
-        <a href="{{ path('app_lead_export_excel', {status: currentStatus, city: currentCity, category: currentCategory, score_min: currentScoreMin}) }}" class="btn-quick btn-quick--emerald">📊 Export Excel</a>
-        <a href="{{ path('app_leads_kanban') }}" class="btn-quick btn-quick--orange">📋 Vue Kanban</a>
+        <a href="{{ path('app_lead_search') }}" class="btn-quick btn-quick--green">Rechercher</a>
+        <a href="{{ path('app_lead_group_email') }}" class="btn-quick btn-quick--purple">Email groupé</a>
+        <a href="{{ path('app_prospection_journal') }}" class="btn-quick">Journal de prospection</a>
+        <a href="{{ path('app_lead_import_file') }}" class="btn-quick btn-quick--cyan">Importer un fichier</a>
+        <a href="{{ path('app_lead_export_excel', {status: currentStatus, city: currentCity, category: currentCategory, score_min: currentScoreMin}) }}" class="btn-quick btn-quick--emerald">Export Excel</a>
+        <a href="{{ path('app_leads_kanban') }}" class="btn-quick btn-quick--orange">Vue Kanban</a>
         <form method="post" action="{{ path('app_leads_rescore_all') }}" class="inline">
             <input type="hidden" name="_token" value="{{ csrf_token('lead_rescore_all') }}">
             <button type="submit" class="btn-quick btn-quick--purple">
-                🔄 Recalculer tous les scores
+                Recalculer tous les scores
             </button>
         </form>
     </div>
 
-    {# ── Recherche rapide ── #}
-    <div class="u-mb-1">
-        <input type="text" id="searchInput" placeholder="🔍 Rechercher par nom ou ville..." class="form-control">
-    </div>
-
-    {# ── Tableau ── #}
-    <div class="table-wrapper">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="cursor:pointer;" onclick="sortTable(0)">Entreprise ↕</th>
-                    <th style="cursor:pointer;" onclick="sortTable(1)">Ville ↕</th>
-                    <th style="cursor:pointer;" onclick="sortTable(2)">Catégorie ↕</th>
-                    <th style="cursor:pointer;" onclick="sortTable(3)">Score ↕</th>
-                    <th style="cursor:pointer;" onclick="sortTable(4)">Statut ↕</th>
-                    <th style="cursor:pointer;" onclick="sortTable(5)">Relance ↕</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for lead in leads %}
-                <tr>
-                    <td>
-                        <div>{{ lead.companyName }}</div>
-                        {% if lead.contactName %}<div class="text-secondary--sm">{{ lead.contactName }}</div>{% endif %}
-                    </td>
-                    <td class="data-table__text">{{ lead.city }}</td>
-                    <td class="data-table__text">{{ lead.category ? lead.category.name : '—' }}</td>
-
-                    {# Colonne Score — badge + barre (réutilise .kanban-card__score et .progress-bar déjà définis) #}
-                    <td>
-                        {% set score = lead.score %}
-                        {% set scoreTier = score >= 80 ? 'critical' : (score >= 50 ? 'high' : (score >= 20 ? 'medium' : 'low')) %}
-                        {% set barTier = score >= 80 ? 'danger' : (score >= 50 ? 'warning' : (score >= 20 ? 'caution' : 'neutral')) %}
-                        {% if score >= 80 %}
-                            <span class="kanban-card__score kanban-card__score--critical">🔴 {{ score }}</span>
-                        {% elseif score >= 50 %}
-                            <span class="kanban-card__score kanban-card__score--high">🟠 {{ score }}</span>
-                        {% elseif score >= 20 %}
-                            <span class="kanban-card__score kanban-card__score--medium">🟡 {{ score }}</span>
-                        {% else %}
-                            <span class="kanban-card__score kanban-card__score--low">⚪ {{ score }}</span>
-                        {% endif %}
-                        <div class="progress-bar" style="width:100%; margin:6px 0 0;">
-                            <div class="progress-bar__fill progress-bar__fill--{{ barTier }}" style="width:{{ score }}%;"></div>
-                        </div>
-                    </td>
-
-                    {# Colonne Statut — réutilise .status-badge (section 10) en version compacte #}
-                    <td>
-                        {% if lead.status == 'NEW' %}
-                            <span class="status-badge status-badge--sm status-badge--info">🔵 Nouveau</span>
-                        {% elseif lead.status == 'CONTACTED' %}
-                            <span class="status-badge status-badge--sm status-badge--caution">🟡 Contacté</span>
-                        {% elseif lead.status == 'DISCUSSION' %}
-                            <span class="status-badge status-badge--sm status-badge--warning">🟠 En discussion</span>
-                        {% elseif lead.status == 'QUOTE_SENT' %}
-                            <span class="status-badge status-badge--sm status-badge--purple">🟣 Devis envoyé</span>
-                        {% elseif lead.status == 'CLIENT' %}
-                            <span class="status-badge status-badge--sm status-badge--success">🟢 Client</span>
-                        {% elseif lead.status == 'LOST' %}
-                            <span class="status-badge status-badge--sm status-badge--danger">🔴 Perdu</span>
-                        {% elseif lead.status == 'TO_FOLLOW_UP' %}
-                            <span class="status-badge status-badge--sm status-badge--neutral">⚪ À relancer</span>
-                        {% endif %}
-                    </td>
-
-                    {% set overdue = lead.nextFollowUp is not null and lead.nextFollowUp <= date() %}
-                    <td class="data-table__text{{ overdue ? ' follow-up-notice--overdue' : '' }}">
-                        {{ lead.nextFollowUp ? lead.nextFollowUp|date('d/m/Y') : '—' }}
-                    </td>
-                    <td>
-                        <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="table-action-link">Voir</a>
-                        <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="text-link--warning">Modifier</a>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7" class="table-wrapper__empty">
-                        Aucun prospect. <a href="{{ path('app_lead_search') }}" class="table-action-link">Lancer une recherche</a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    {# ── LOT 7, choix 7.1 B : prospects en cartes compactes (plus de tableau). Recherche et tri dans la page ;
+       filtres et pages restent faits par le serveur (formulaire ci-dessus). ── #}
+    {% set STATUTS = {NEW: ['Nouveau', 'info', 'statut--confirmee'], CONTACTED: ['Contacté', 'message', 'statut--attente'], DISCUSSION: ['En discussion', 'discussion', 'statut--attente'], QUOTE_SENT: ['Devis envoyé', 'document', 'statut--fin'], CLIENT: ['Client', 'coche', 'statut--terminee'], LOST: ['Perdu', 'annuler', 'statut--annulee'], TO_FOLLOW_UP: ['À relancer', 'rafraichir', 'statut--retard']} %}
+    {% if leads is empty %}
+        <p class="fiches-vide">Aucun prospect. <a href="{{ path('app_lead_search') }}">Lancer une recherche</a></p>
+    {% else %}
+        {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-prospects', recherche: 'Nom, contact ou ville', tris: [{cle: '-score', libelle: 'score'}, {cle: 'nom', libelle: 'nom'}, {cle: 'ville', libelle: 'ville'}, {cle: 'relance', libelle: 'prochaine relance'}]} %}
+        <ul class="fiches" id="fiches-prospects">
+            {% for lead in leads %}
+                {% set score = lead.score %}
+                {% set niveau = score >= 80 ? ['Priorité absolue', 'critical'] : (score >= 50 ? ['Important', 'high'] : (score >= 20 ? ['Secondaire', 'medium'] : ['Faible potentiel', 'low'])) %}
+                {% set barTier = score >= 80 ? 'danger' : (score >= 50 ? 'warning' : (score >= 20 ? 'caution' : 'neutral')) %}
+                {% set overdue = lead.nextFollowUp is not null and lead.nextFollowUp <= date() %}
+                {% set st = STATUTS[lead.status] ?? [lead.status, 'info', ''] %}
+                <li class="fiche{{ overdue ? ' fiche--a-traiter' }}{{ lead.status in ['LOST'] ? ' fiche--discret' }}" data-fiche data-t-score="{{ '%03d'|format(score) }}" data-t-nom="{{ lead.companyName }}" data-t-ville="{{ lead.city }}" data-t-relance="{{ lead.nextFollowUp ? lead.nextFollowUp|date('Y-m-d') : '9999' }}">
+                    <div class="fiche__tete fiche__tete--sans-visuel">
+                        <span class="fiche__titre"><a href="{{ path('app_lead_show', {id: lead.id}) }}"><b>{{ lead.companyName }}</b></a><small>{{ lead.contactName ? lead.contactName ~ ' · ' }}{{ lead.city }}{{ lead.category ? ' · ' ~ lead.category.name }}</small></span>
+                    </div>
+                    <div class="fiche__corps">
+                        <p class="fiche__etats">
+                            <span class="kanban-card__score kanban-card__score--{{ niveau[1] }}">Score {{ score }} · {{ niveau[0] }}</span>
+                            <span class="statut {{ st[2] }}">{{ icon(st[1]) }}{{ st[0] }}</span>
+                        </p>
+                        <div class="progress-bar" style="width:100%; margin:2px 0;" aria-hidden="true"><div class="progress-bar__fill progress-bar__fill--{{ barTier }}" style="width:{{ score }}%;"></div></div>
+                        <p class="{{ overdue ? 'follow-up-notice--overdue' }}">{{ icon('calendrier') }}<span>Relance : {{ lead.nextFollowUp ? lead.nextFollowUp|date('d/m/Y') ~ (overdue ? ' (à faire)') : 'aucune' }}</span></p>
+                    </div>
+                    <div class="fiche__actions">
+                        <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--discret btn--petit">{{ icon('crayon') }}Modifier</a>
+                        <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('oeil') }}Voir</a>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+    {% endif %}
 
     {# ── Pagination ── #}
     {% if leads.pageCount > 1 %}
@@ -212,15 +161,6 @@
     {% endif %}
 
     <script>
-        document.getElementById('searchInput').addEventListener('input', function() {
-            const search = this.value.toLowerCase();
-            const rows = document.querySelectorAll('tbody tr');
-            rows.forEach(row => {
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(search) ? '' : 'none';
-            });
-        });
-
         // Ferme la légende si on clique en dehors du panneau
         document.addEventListener('click', function(e) {
             const wrapper = document.querySelector('.legend-wrapper');
@@ -229,26 +169,6 @@
                 legend.classList.remove('is-open');
             }
         });
-    </script>
-
-    <script>
-    let sortDir = {};
-    function sortTable(col) {
-        const table = document.querySelector('tbody');
-        const rows = Array.from(table.querySelectorAll('tr'));
-        sortDir[col] = !sortDir[col];
-        rows.sort((a, b) => {
-            const aText = a.cells[col]?.textContent.trim().toLowerCase() || '';
-            const bText = b.cells[col]?.textContent.trim().toLowerCase() || '';
-            const aNum = parseFloat(aText);
-            const bNum = parseFloat(bText);
-            if (!isNaN(aNum) && !isNaN(bNum)) {
-                return sortDir[col] ? aNum - bNum : bNum - aNum;
-            }
-            return sortDir[col] ? aText.localeCompare(bText) : bText.localeCompare(aText);
-        });
-        rows.forEach(row => table.appendChild(row));
-    }
     </script>
 
 {% endblock %}

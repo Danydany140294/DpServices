@@ -4,68 +4,48 @@
 {% block page_title %}Gestion des logements{% endblock %}
 
 {% block body %}
-
-    <div class="mb-md">
-        <a href="{{ path('app_property_new') }}" class="btn btn--primary btn--md">
-            <i class="fa-solid fa-plus"></i> Nouveau logement
-        </a>
+{# LOT 7, choix 7.1 B : logements en cartes ; photos de même hauteur, alignées. #}
+<div class="fiches-page">
+    <div class="fiches-page__tete users-card__head">
+        <h2>Logements <span class="users-count">{{ properties|length }}</span></h2>
+        <a href="{{ path('app_property_new') }}" class="btn btn--principal">{{ icon('plus') }}Nouveau logement</a>
     </div>
-
-    <div class="card users-card">
-        <div class="users-card__head">
-            <h2>Logements</h2>
-            <span class="users-count">{{ properties|length }}</span>
-        </div>
-        <table class="data-table users-table">
-            <thead>
-                <tr>
-                    <th>Photo</th>
-                    <th>Nom</th>
-                    <th>Ville</th>
-                    <th>Propriétaire</th>
-                    <th>Créé le</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for property in properties %}
-                <tr>
-                    <td data-label="Photo">
-                        {% if property.photo %}
-                            <img src="{{ asset('uploads/properties/' ~ property.photo) }}" alt="{{ property.name }}" class="property-thumb">
-                        {% else %}
-                            <span class="property-thumb property-thumb--empty"><i class="fa-solid fa-house"></i></span>
-                        {% endif %}
-                    </td>
-                    <td data-label="Nom">
-                        <div class="user-cell">
-                            <span class="color-swatch" style="background:{{ property.color }};"></span>
-                            {{ property.name }}
-                        </div>
-                        {% if not property.address %}
-                            <span class="status-badge status-badge--sm status-badge--warning"><i class="fa-solid fa-location-dot"></i> Adresse manquante</span>
-                        {% endif %}
-                    </td>
-                    <td data-label="Ville">{{ property.city }}</td>
-                    <td data-label="Propriétaire">{{ property.owner.firstname }} {{ property.owner.lastname }}</td>
-                    <td data-label="Créé le">{{ property.createdAt|date('d/m/Y') }}</td>
-                    <td data-label="Actions">
-                        <div class="row-actions">
-                            <a href="{{ path('app_property_edit', {id: property.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
-                            <form method="post" action="{{ path('app_property_delete', {id: property.id}) }}" class="inline" data-confirm="Supprimer ce logement ?" data-confirm-title="Supprimer le logement" data-confirm-ok="Supprimer" data-confirm-danger>
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete_property' ~ property.id) }}">
-                                <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="6" class="data-table__empty">Aucun logement</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
+    {% if properties is empty %}
+        <p class="fiches-vide">Aucun logement</p>
+    {% else %}
+        {% set villes = {} %}{% for p in properties %}{% if p.city %}{% set villes = villes|merge({(p.city|lower): p.city}) %}{% endif %}{% endfor %}
+        {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-logements', recherche: 'Nom, ville, propriétaire', filtres: [{cle: 'ville', libelle: 'Ville', options: villes}, {cle: 'adresse', libelle: 'Adresse', options: {manque: 'Adresse manquante', ok: 'Adresse connue'}}], tris: [{cle: 'nom', libelle: 'nom'}, {cle: '-cree', libelle: 'plus récents'}, {cle: 'proprio', libelle: 'propriétaire'}]} %}
+        <ul class="fiches" id="fiches-logements">
+            {% for property in properties %}
+                <li class="fiche fiche--accent{{ not property.address ? ' fiche--a-traiter' }}" style="--c: {{ property.color ?: '#2E7D5B' }}" data-fiche data-f-ville="{{ property.city|lower }}" data-f-adresse="{{ property.address ? 'ok' : 'manque' }}" data-t-nom="{{ property.name }}" data-t-cree="{{ property.createdAt|date('Y-m-d') }}" data-t-proprio="{{ property.owner.lastname }}">
+                    {% if property.photo %}
+                        <img class="fiche__photo" src="{{ asset('uploads/properties/' ~ property.photo) }}" alt="" loading="lazy">
+                    {% else %}
+                        <span class="fiche__photo fiche__photo--vide" aria-hidden="true">{{ icon('maison') }}</span>
+                    {% endif %}
+                    <div class="fiche__corps">
+                        <p class="fiche__titre"><b>{{ property.name }}</b><small>{{ property.city ?: 'Ville non renseignée' }}</small></p>
+                        <p>{{ icon('utilisateur') }}<span>{{ property.owner.firstname }} {{ property.owner.lastname }}</span></p>
+                        <p>{{ icon('calendrier') }}<span>Créé le {{ property.createdAt|date('d/m/Y') }}</span></p>
+                        {% if not property.address %}<p class="fiche__etats"><span class="statut statut--retard">{{ icon('lieu') }}Adresse manquante</span></p>{% endif %}
+                    </div>
+                    <div class="fiche__actions">
+                        <a href="{{ path('app_property_edit', {id: property.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('crayon') }}Modifier</a>
+                        <details class="dem-plus" data-menu-plus>
+                            <summary class="btn btn--discret btn--petit" aria-label="Plus d’actions pour {{ property.name }}">{{ icon('plus3') }}Plus</summary>
+                            <div class="dem-plus__menu">
+                                <form method="post" action="{{ path('app_property_delete', {id: property.id}) }}" data-confirm="Supprimer ce logement ?" data-confirm-title="Supprimer le logement" data-confirm-ok="Supprimer" data-confirm-danger>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_property' ~ property.id) }}">
+                                    <button type="submit" class="dem-plus__danger">{{ icon('poubelle') }}Supprimer</button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+    {% endif %}
+</div>
 {% endblock %}
+

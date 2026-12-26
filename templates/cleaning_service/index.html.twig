@@ -4,48 +4,40 @@
 {% block page_title %}Gestion des prestations{% endblock %}
 
 {% block body %}
-
-    <div class="mb-md">
-        <a href="{{ path('app_service_new') }}" class="btn btn--primary btn--md">
-            <i class="fa-solid fa-plus"></i> Nouvelle prestation
-        </a>
+{# LOT 7, choix 7.1 B : prestations en cartes. #}
+<div class="fiches-page">
+    <div class="fiches-page__tete users-card__head">
+        <h2>Prestations <span class="users-count">{{ services|length }}</span></h2>
+        <a href="{{ path('app_service_new') }}" class="btn btn--principal">{{ icon('plus') }}Nouvelle prestation</a>
     </div>
-
-    <div class="card users-card">
-        <div class="users-card__head">
-            <h2>Prestations</h2>
-            <span class="users-count">{{ services|length }}</span>
-        </div>
-        <table class="data-table users-table">
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Durée</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for service in services %}
-                <tr>
-                    <td data-label="Nom">{{ service.name }}</td>
-                    <td data-label="Durée">{{ service.duration }} min</td>
-                    <td data-label="Actions">
-                        <div class="row-actions">
-                            <a href="{{ path('app_service_edit', {id: service.id}) }}" class="action-btn action-btn--edit" title="Modifier"><i class="fa-solid fa-pen"></i></a>
-                            <form method="post" action="{{ path('app_service_delete', {id: service.id}) }}" class="inline-form" data-confirm="Supprimer cette prestation ?" data-confirm-title="Supprimer la prestation" data-confirm-ok="Supprimer" data-confirm-danger>
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete_service' ~ service.id) }}">
-                                <button type="submit" class="action-btn action-btn--delete" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="3" class="table-empty-cell">Aucune prestation</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
+    {% if services is empty %}
+        <p class="fiches-vide">Aucune prestation</p>
+    {% else %}
+        {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-prestations', recherche: 'Nom de la prestation', tris: [{cle: 'nom', libelle: 'nom'}, {cle: 'duree', libelle: 'durée'}]} %}
+        <ul class="fiches" id="fiches-prestations">
+            {% for service in services %}
+                <li class="fiche" data-fiche data-t-nom="{{ service.name }}" data-t-duree="{{ '%05d'|format(service.duration) }}">
+                    <div class="fiche__tete">
+                        <span class="fiche__avatar" aria-hidden="true">{{ icon('balai') }}</span>
+                        <span class="fiche__titre"><b>{{ service.name }}</b><small>{{ service.duration }} min</small></span>
+                    </div>
+                    <span></span>
+                    <div class="fiche__actions">
+                        <a href="{{ path('app_service_edit', {id: service.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('crayon') }}Modifier</a>
+                        <details class="dem-plus" data-menu-plus>
+                            <summary class="btn btn--discret btn--petit" aria-label="Plus d’actions pour {{ service.name }}">{{ icon('plus3') }}Plus</summary>
+                            <div class="dem-plus__menu">
+                                <form method="post" action="{{ path('app_service_delete', {id: service.id}) }}" data-confirm="Supprimer cette prestation ?" data-confirm-title="Supprimer la prestation" data-confirm-ok="Supprimer" data-confirm-danger>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_service' ~ service.id) }}">
+                                    <button type="submit" class="dem-plus__danger">{{ icon('poubelle') }}Supprimer</button>
+                                </form>
+                            </div>
+                        </details>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+    {% endif %}
+</div>
 {% endblock %}

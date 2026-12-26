@@ -33,7 +33,7 @@
                 </select>
             </label>
             <div class="log-filters__buttons">
-                <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-filter"></i> Filtrer</button>
+                <button type="submit" class="btn btn--primary btn--sm">{{ icon('filtre') }}Filtrer</button>
                 {% if filters.date or filters.action or filters.author %}
                     <a href="{{ path('app_logs') }}" class="btn btn--secondary btn--sm">Réinitialiser</a>
                 {% endif %}
@@ -44,47 +44,36 @@
                 {% if filters.date or filters.action or filters.author %}Aucune action ne correspond à ces filtres.{% else %}Aucune action enregistrée.{% endif %}
             </div>
         {% else %}
-            <table class="data-table users-table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Action</th>
-                        <th>Objet</th>
-                        <th>Détail</th>
-                        <th>Par</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for log in logs %}
-                    <tr>
-                        <td data-label="Date" class="data-table__date">
-                            {{ log.createdAt|date('d/m/Y H:i') }}
-                        </td>
-                        <td data-label="Action">
-                            <span class="badge-action">
-                                {{ log.displayAction }}
-                            </span>
-                        </td>
-                        <td data-label="Objet" class="data-table__text">
-                            {% if log.missionId %}<a href="{{ path('app_requests', {focus: log.missionId}) }}" class="dash-link" title="Voir la mission">{{ log.subject }}</a>{% else %}{{ log.subject ?? '—' }}{% endif %}
-                        </td>
-                        <td data-label="Détail" class="data-table__text">
-                            {{ log.description ?? (log.changes is empty ? '—' : '') }}
-                            {% if log.changes is not empty %}
-                                <ul class="log-changes">
-                                    {% for c in log.changes %}
-                                        <li><strong>{{ c.field }}</strong> : <span class="log-changes__old">{{ c.old ?? 'vide' }}</span> → <span class="log-changes__new">{{ c.new ?? 'vide' }}</span></li>
-                                    {% endfor %}
-                                </ul>
-                            {% endif %}
-                        </td>
-                        <td data-label="Par" class="data-table__text">
-                            {{ log.author ? log.author.firstname ~ ' ' ~ log.author.lastname : 'Système' }}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            {# LOT 7 : plus de tableau ; une ligne par action, regroupée par jour. Filtres et pages côté serveur, inchangés. #}
+            {% set jourCourant = null %}
+            <div class="journal">
+            {% for log in logs %}
+                {% set j = log.createdAt|date('Y-m-d') %}
+                {% if j != jourCourant %}
+                    {% if jourCourant is not null %}</ol>{% endif %}
+                    {% set jourCourant = j %}
+                    <h3 class="journal__jour">{{ log.createdAt|date('d/m/Y') }}</h3>
+                    <ol class="journal__liste">
+                {% endif %}
+                <li class="journal-l" data-log>
+                    <time class="journal-l__h" datetime="{{ log.createdAt|date('c') }}">{{ log.createdAt|date('H:i') }}</time>
+                    <div class="journal-l__corps">
+                        <p class="journal-l__tete"><span class="badge-action">{{ log.displayAction }}</span>
+                            {% if log.missionId %}<a href="{{ path('app_requests', {focus: log.missionId}) }}" title="Voir la mission">{{ log.subject }}</a>{% else %}<span>{{ log.subject ?? '' }}</span>{% endif %}</p>
+                        {% if log.description %}<p class="journal-l__texte">{{ log.description }}</p>{% endif %}
+                        {% if log.changes is not empty %}
+                            <ul class="log-changes">
+                                {% for c in log.changes %}
+                                    <li><strong>{{ c.field }}</strong> : <span class="log-changes__old">{{ c.old ?? 'vide' }}</span> → <span class="log-changes__new">{{ c.new ?? 'vide' }}</span></li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        <p class="journal-l__par">{{ icon('utilisateur') }}{{ log.author ? log.author.firstname ~ ' ' ~ log.author.lastname : 'Système' }}</p>
+                    </div>
+                </li>
+            {% endfor %}
+            </ol>
+            </div>
             <div class="pagination-wrapper">{{ knp_pagination_render(logs) }}</div>
         {% endif %}
     </div>

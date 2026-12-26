@@ -4,48 +4,65 @@
 {% block page_title %}Paramètres de l'entreprise{% endblock %}
 
 {% block body %}
-    <div class="form-card">
-        <div class="form-card__head">
-            <div class="form-card__icon"><i class="fa-solid fa-building"></i></div>
-            <div>
-                <h2>Coordonnées de l'entreprise</h2>
-                <p>Affichées sur les devis PDF et dans les e-mails. Les clés d'API et mots de passe ne se règlent pas ici : ils restent sur le serveur.</p>
-            </div>
-        </div>
-        {{ form_start(form, {'attr': {'class': 'form-card__body'}}) }}
-            <div class="form-grid-2">
-                {{ form_row(form.name) }}
-                {{ form_row(form.phone) }}
-            </div>
-            <div class="form-grid-2">
-                {{ form_row(form.email) }}
-                {{ form_row(form.siret) }}
-            </div>
-            {{ form_row(form.address) }}
-            {{ form_row(form.tagline) }}
-            <div class="form-grid-2">
-                {{ form_row(form.vatMention) }}
-                {{ form_row(form.quoteValidityDays) }}
-            </div>
-            {{ form_row(form.emailSignature) }}
-            {{ form_row(form.defaultService) }}
-            {# Session 4 : automatisations, toutes désactivées par défaut. #}
-            <fieldset class="form-section">
-                <legend>Automatisations</legend>
-                <p class="help-text">Désactivées par défaut. Rien ne part tant que la case n'est pas cochée ; un même rapport ne part jamais deux fois tout seul.</p>
-                {{ form_row(form.monthlyReportAutoSend) }}
-                {{ form_row(form.quoteReminderEnabled) }}
-                {{ form_row(form.quoteReminderFirstDays) }}
-                {{ form_row(form.quoteReminderSecondDays) }}
-                {{ form_row(form.missionPhotoPurgeEnabled) }}
-                <p class="help-text">Les relances passent par les mêmes garde-fous que la prospection (plafond quotidien, simulation, liste d'opposition, journal). Elles s'arrêtent dès que le devis est accepté ou refusé, que le prospect se désinscrit, est « ne plus contacter » ou devient client. Particulier ou type inconnu : rien n'est envoyé, le prospect passe « À relancer ».</p>
-            </fieldset>
-            <div class="form-card__actions">
-                <button type="submit" class="btn btn--principal btn--lg">{{ icon('coche') }} Enregistrer</button>
-            </div>
-            {% if settings.updatedAt %}<p class="text-secondary">Dernière modification : {{ settings.updatedAt|date('d/m/Y H:i') }} (détail dans l'historique).</p>{% endif %}
-        {{ form_end(form) }}
-    </div>
+    {# LOT 7, choix 7.2 B : menu des sections et « Enregistrer » toujours visibles ; prévient avant de quitter
+       un formulaire modifié. Le message « enregistré » vient seulement du serveur : si la session a expiré
+       ou si le jeton est refusé, la page le dit et rien n'est annoncé comme enregistré. #}
+    <div class="fiche-form">
+        <nav class="fiche-form__menu" aria-label="Sections des paramètres">
+            <a href="#p-coordonnees">Coordonnées</a>
+            <a href="#p-devis">Devis et e-mails</a>
+            <a href="#p-missions">Missions</a>
+            <a href="#p-auto">Automatisations</a>
+            <a href="#photos-du-site">Photos du site</a>
+        </nav>
+        <div class="fiche-form__sections">
+            {{ form_start(form, {'attr': {'class': 'fiche-form__sections', 'data-garde': ''}}) }}
+                {% if not form.vars.valid %}
+                    <div class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span><strong>Rien n’a été enregistré.</strong> Corrigez les champs signalés{% if form.vars.errors|length > 0 %} ; si votre session a expiré, reconnectez-vous puis enregistrez de nouveau{% endif %}.</span></div>
+                    {{ form_errors(form) }}
+                {% endif %}
+                <section id="p-coordonnees" aria-labelledby="t-coordonnees">
+                    <h2 id="t-coordonnees">Coordonnées de l'entreprise</h2>
+                    <p class="help-text">Affichées sur les devis PDF et dans les e-mails. Les clés d'API et mots de passe ne se règlent pas ici : ils restent sur le serveur.</p>
+                    <div class="form-grid-2">
+                        {{ form_row(form.name) }}
+                        {{ form_row(form.phone) }}
+                    </div>
+                    <div class="form-grid-2">
+                        {{ form_row(form.email) }}
+                        {{ form_row(form.siret) }}
+                    </div>
+                    {{ form_row(form.address) }}
+                    {{ form_row(form.tagline) }}
+                </section>
+                <section id="p-devis" aria-labelledby="t-devis">
+                    <h2 id="t-devis">Devis et e-mails</h2>
+                    <div class="form-grid-2">
+                        {{ form_row(form.vatMention) }}
+                        {{ form_row(form.quoteValidityDays) }}
+                    </div>
+                    {{ form_row(form.emailSignature) }}
+                </section>
+                <section id="p-missions" aria-labelledby="t-missions">
+                    <h2 id="t-missions">Missions</h2>
+                    {{ form_row(form.defaultService) }}
+                </section>
+                {# Session 4 : automatisations, toutes désactivées par défaut. #}
+                <section id="p-auto" aria-labelledby="t-auto">
+                    <h2 id="t-auto">Automatisations</h2>
+                    <p class="help-text">Désactivées par défaut. Rien ne part tant que la case n'est pas cochée ; un même rapport ne part jamais deux fois tout seul.</p>
+                    {{ form_row(form.monthlyReportAutoSend) }}
+                    {{ form_row(form.quoteReminderEnabled) }}
+                    {{ form_row(form.quoteReminderFirstDays) }}
+                    {{ form_row(form.quoteReminderSecondDays) }}
+                    {{ form_row(form.missionPhotoPurgeEnabled) }}
+                    <p class="help-text">Les relances passent par les mêmes garde-fous que la prospection (plafond quotidien, simulation, liste d'opposition, journal). Elles s'arrêtent dès que le devis est accepté ou refusé, que le prospect se désinscrit, est « ne plus contacter » ou devient client. Particulier ou type inconnu : rien n'est envoyé, le prospect passe « À relancer ».</p>
+                </section>
+                <div class="barre-enregistrer">
+                    <p class="barre-enregistrer__etat" data-garde-etat aria-live="polite">{% if settings.updatedAt %}Dernière modification : {{ settings.updatedAt|date('d/m/Y H:i') }} (détail dans l'historique).{% else %}Aucune modification enregistrée.{% endif %}</p>
+                    <button type="submit" class="btn btn--principal">{{ icon('enregistrer') }}Enregistrer</button>
+                </div>
+            {{ form_end(form) }}
 
     {# Lot 2 : photos du site (connexion, états vides, pages d'erreur). Facultatives : sans elles, photos d'ambiance libres. #}
     <section class="form-card photos-site" id="photos-du-site" aria-labelledby="titre-photos">
@@ -107,4 +124,6 @@
             {% endif %}
         </div>
     </section>
+        </div>
+    </div>
 {% endblock %}

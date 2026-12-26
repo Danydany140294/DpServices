@@ -38,15 +38,15 @@ final class ActivityLogPageTest extends AppWebTestCase
         self::assertCount(1, $crawler->filter('.pagination, nav.pagination, .knp-pagination, ul.pagination'));
 
         $crawler = $this->client->request('GET', '/admin/logs?page=3');
-        self::assertCount(22, $crawler->filter('tbody tr'), '50 par page : la page 3 a les 22 dernières lignes');
+        self::assertCount(22, $crawler->filter('.journal-l'), '50 par page : la page 3 a les 22 dernières lignes');
 
         $crawler = $this->client->request('GET', '/admin/logs?action=Demande+valid%C3%A9e');
-        self::assertCount(1, $crawler->filter('tbody tr'));
+        self::assertCount(1, $crawler->filter('.journal-l'));
         $crawler = $this->client->request('GET', '/admin/logs?author='.$admin->getId());
-        self::assertCount(1, $crawler->filter('tbody tr'));
+        self::assertCount(1, $crawler->filter('.journal-l'));
         $crawler = $this->client->request('GET', '/admin/logs?date='.(new \DateTimeImmutable('-3 days'))->format('Y-m-d'));
-        self::assertStringContainsString('Logement modifié', $crawler->filter('tbody')->text());
-        self::assertStringNotContainsString('Action en masse', $crawler->filter('tbody')->text());
+        self::assertStringContainsString('Logement modifié', $crawler->filter('.journal')->text());
+        self::assertStringNotContainsString('Action en masse', $crawler->filter('.journal')->text());
 
         // Le lien mène bien à la mission, mise en évidence sur sa page.
         $crawler = $this->client->request('GET', '/admin/requests?focus='.$m->getId());
@@ -68,7 +68,7 @@ final class ActivityLogPageTest extends AppWebTestCase
         $this->log('Échec d\'envoi SMS', null, 'Léa Test — Aucun numéro de téléphone renseigné pour cet utilisateur.');
         $this->em->flush();
         $this->login($this->createUser('ROLE_ADMIN'));
-        $text = $this->client->request('GET', '/admin/logs')->filter('tbody')->text();
+        $text = $this->client->request('GET', '/admin/logs')->filter('.journal')->text();
         self::assertStringContainsString('SMS non envoyé : pas de numéro', $text);
         self::assertStringNotContainsString('Échec d\'envoi SMS', $text);
     }

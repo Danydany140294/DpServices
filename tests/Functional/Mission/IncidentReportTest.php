@@ -87,8 +87,8 @@ final class IncidentReportTest extends AppWebTestCase
         $this->client->request('GET', '/admin');
         self::assertSelectorTextContains('.dash-todo', 'problème signalé non résolu');
         $this->client->request('GET', '/admin/incidents');
-        self::assertSelectorTextContains('table', 'Verre de la table basse');
-        self::assertSelectorTextContains('table', 'Casse ou dégât');
+        self::assertSelectorTextContains('#fiches-problemes', 'Verre de la table basse');
+        self::assertSelectorTextContains('#fiches-problemes', 'Casse ou dégât');
         $this->client->request('GET', '/incidents/'.$incident->getId().'/photo');
         self::assertResponseIsSuccessful();
         $this->client->request('POST', '/admin/incidents/'.$incident->getId().'/status', ['_token' => $this->csrf('incident_status'.$incident->getId()), 'status' => 'resolved', 'note' => 'Propriétaire prévenu, verre remplacé.']);

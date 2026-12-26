@@ -9,7 +9,7 @@
             <div class="form-card__icon">{{ icon('horloge') }}</div>
             <div><h2>Fuseau horaire de « {{ sector.name }} »</h2><p>Le changement s’applique tout de suite à tous les logements de ce secteur.</p></div>
         </div>
-        {{ form_start(form, {attr: {class: 'form-card__body'}}) }}
+        {{ form_start(form, {attr: {class: 'form-card__body', 'data-garde': ''}}) }}
             {{ form_row(form.timezone) }}
             <div class="form-card__actions">
                 <a href="{{ path('app_sectors') }}" class="btn">{{ icon('gauche') }}Retour</a>

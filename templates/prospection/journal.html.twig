@@ -1,33 +1,38 @@
 {% extends 'base.html.twig' %}
 {% block title %}Journal de prospection{% endblock %}
-{% block page_title %}📒 Journal de prospection{% endblock %}
+{% block page_title %}Journal de prospection{% endblock %}
 
 {% block body %}
-<div class="welcome">
+{# LOT 7 : journal de prospection en lignes (plus de tableau), recherche et filtres par canal et résultat. #}
+<div class="fiches-page">
     {% if simulation %}
-        <div class="alert alert--info alert--mb-sm">🧪 Mode simulation actif : aucun message de prospection ne part réellement.</div>
+        <div class="alerte alerte--info">{{ icon('info') }}<span>Mode simulation actif : aucun message de prospection ne part réellement.</span></div>
     {% endif %}
     <p>Reste aujourd'hui : <strong>{{ remainingEmails }}</strong> e-mail(s) et <strong>{{ remainingSms }}</strong> SMS. Liste d'opposition : <strong>{{ oppositionCount }}</strong> coordonnée(s).</p>
 
-    <table class="table">
-        <thead>
-            <tr><th>Date</th><th>Canal</th><th>Origine</th><th>Prospect</th><th>Objet</th><th>Résultat</th><th>Détail</th></tr>
-        </thead>
-        <tbody>
-        {% for s in sends %}
-            <tr>
-                <td>{{ s.createdAt|date('d/m/Y H:i') }}</td>
-                <td>{{ s.channel == 'sms' ? 'SMS' : 'E-mail' }}</td>
-                <td>{{ {manual: 'Manuel', group: 'Groupé', auto: 'Automatique'}[s.origin] ?? s.origin }}</td>
-                <td>{% if s.lead %}<a href="{{ path('app_lead_show', {id: s.lead.id}) }}">{{ s.lead.companyName }}</a>{% else %}<span class="text-secondary">prospect supprimé</span>{% endif %}</td>
-                <td>{{ s.subject }}</td>
-                <td>{{ {sent: 'Envoyé', simulated: 'Simulé', blocked: 'Bloqué', error: 'Erreur', pending: 'En cours'}[s.status] ?? s.status }}</td>
-                <td>{{ s.reason }}</td>
-            </tr>
-        {% else %}
-            <tr><td colspan="7" class="text-secondary">Aucun envoi enregistré.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    {% set RES = {sent: 'Envoyé', simulated: 'Simulé', blocked: 'Bloqué', error: 'Erreur', pending: 'En cours'} %}
+    {% if sends is empty %}
+        <p class="fiches-vide">Aucun envoi enregistré.</p>
+    {% else %}
+        {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-envois', recherche: 'Prospect, objet, détail', filtres: [{cle: 'canal', libelle: 'Canal', options: {email: 'E-mail', sms: 'SMS'}}, {cle: 'resultat', libelle: 'Résultat', options: RES}]} %}
+        <ol class="journal__liste" id="fiches-envois">
+            {% for s in sends %}
+                <li class="journal-l fiche" data-fiche data-f-canal="{{ s.channel == 'sms' ? 'sms' : 'email' }}" data-f-resultat="{{ s.status }}">
+                    <time class="journal-l__h" datetime="{{ s.createdAt|date('c') }}">{{ s.createdAt|date('d/m') }}<br>{{ s.createdAt|date('H:i') }}</time>
+                    <div class="journal-l__corps">
+                        <p class="journal-l__tete">
+                            <span class="badge-action">{{ s.channel == 'sms' ? 'SMS' : 'E-mail' }}</span>
+                            {% if s.lead %}<a href="{{ path('app_lead_show', {id: s.lead.id}) }}">{{ s.lead.companyName }}</a>{% else %}<span>prospect supprimé</span>{% endif %}
+                            <span class="{{ s.status in ['error', 'blocked'] ? 'etat-inactif' : 'etat-actif' }}">{{ icon(s.status in ['error', 'blocked'] ? 'alerte' : 'coche') }}{{ RES[s.status] ?? s.status }}</span>
+                        </p>
+                        {% if s.subject %}<p class="journal-l__texte">{{ s.subject }}</p>{% endif %}
+                        <p class="journal-l__par">{{ {manual: 'Manuel', group: 'Groupé', auto: 'Automatique'}[s.origin] ?? s.origin }}{{ s.reason ? ' · ' ~ s.reason }}</p>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+        <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+    {% endif %}
 </div>
 {% endblock %}
+

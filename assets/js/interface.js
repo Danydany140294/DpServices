@@ -281,3 +281,24 @@ document.addEventListener('DOMContentLoaded', apercuPhotoSite);
     menus().forEach((m) => { if (!m.contains(e.target)) m.open = false; });
   });
 })();
+
+// LOT 7, choix 7.2 B : un formulaire [data-garde] modifié prévient avant de quitter la page.
+// Rien n'est affiché comme « enregistré » ici : seul le message du serveur, après l'envoi, le dit.
+document.querySelectorAll('form[data-garde]').forEach((form) => {
+  const etat = form.querySelector('[data-garde-etat]');
+  const initial = new FormData(form);
+  const signature = (fd) => JSON.stringify([...fd.entries()].filter(([k, v]) => !k.endsWith('[_token]') && !(v instanceof File)));
+  const depart = signature(initial);
+  let modifie = false;
+  const maj = () => {
+    modifie = signature(new FormData(form)) !== depart;
+    if (etat) {
+      etat.classList.toggle('modifie', modifie);
+      if (modifie) etat.textContent = 'Modifications non enregistrées.';
+    }
+  };
+  form.addEventListener('input', maj);
+  form.addEventListener('change', maj);
+  form.addEventListener('submit', () => { modifie = false; if (etat) etat.textContent = 'Envoi en cours…'; });
+  window.addEventListener('beforeunload', (e) => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+});

@@ -4,60 +4,38 @@
 {% block page_title %}Modifications en attente{% endblock %}
 
 {% block body %}
-
+    {# LOT 7 : modifications en cartes : avant → proposé, puis Accepter (principal) ou Refuser (avec confirmation). #}
     <a href="{{ path('app_requests') }}" class="back-link">{{ icon('fleche-gauche') }} Retour aux demandes</a>
 
-    <div class="card users-card">
-        <div class="users-card__head">
-            <h2>Modifications en attente</h2>
-            <span class="users-count">{{ requests|length }}</span>
+    <section class="fiches-section users-card" aria-labelledby="titre-modifs">
+        <div class="fiches-page__tete users-card__head">
+            <h2 id="titre-modifs">Modifications en attente <span class="users-count">{{ requests|length }}</span></h2>
         </div>
-        <table class="data-table users-table">
-            <thead>
-                <tr>
-                    <th>Logement</th>
-                    <th>Date actuelle</th>
-                    <th>Heure actuelle</th>
-                    <th>Date proposée</th>
-                    <th>Heure proposée</th>
-                    <th>Commentaire proposé</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
+        {% if requests is empty %}
+            <p class="fiches-vide">Aucune modification en attente</p>
+        {% else %}
+            <ul class="fiches fiches--larges">
                 {% for req in requests %}
-                <tr>
-                    <td data-label="Logement">
-                        <div class="user-cell">
-                            <span class="property-dot property-dot--square" style="background:{{ req.property.color }};"></span>
-                            {{ req.property.name }}
+                    <li class="fiche fiche--accent fiche--a-traiter" style="--c: {{ req.property.color ?: '#2E7D5B' }}">
+                        <span class="fiche__titre"><b>{{ req.property.name }}</b></span>
+                        <div class="fiche__corps">
+                            <p>{{ icon('calendrier') }}<span>Actuel : {{ req.scheduledDate ? req.scheduledDate|date('d/m/Y') : '—' }} à {{ req.scheduledTime ? req.scheduledTime|date('H:i') : '—' }}</span></p>
+                            <p>{{ icon('fleche') }}<span>Proposé : <strong class="pending-value">{{ req.pendingScheduledDate ? req.pendingScheduledDate|date('d/m/Y') : '—' }}</strong> à <strong class="pending-value">{{ req.pendingScheduledTime ? req.pendingScheduledTime|date('H:i') : '—' }}</strong></span></p>
+                            <p>{{ icon('note') }}<span>{{ req.pendingComment ?: 'Pas de commentaire' }}</span></p>
                         </div>
-                    </td>
-                    <td data-label="Date actuelle">{{ req.scheduledDate ? req.scheduledDate|date('d/m/Y') : '—' }}</td>
-                    <td data-label="Heure actuelle">{{ req.scheduledTime ? req.scheduledTime|date('H:i') : '—' }}</td>
-                    <td data-label="Date proposée"><strong class="pending-value">{{ req.pendingScheduledDate ? req.pendingScheduledDate|date('d/m/Y') : '—' }}</strong></td>
-                    <td data-label="Heure proposée"><strong class="pending-value">{{ req.pendingScheduledTime ? req.pendingScheduledTime|date('H:i') : '—' }}</strong></td>
-                    <td data-label="Commentaire proposé">{{ req.pendingComment ?: '—' }}</td>
-                    <td data-label="Actions">
-                        <div class="row-actions">
-                            <form method="post" action="{{ path('app_request_accept_modification', {id: req.id}) }}" class="inline-form">
-                                <input type="hidden" name="_token" value="{{ csrf_token('accept' ~ req.id) }}">
-                                <button type="submit" class="action-btn action-btn--enable" title="Accepter"><i class="fa-solid fa-check"></i></button>
-                            </form>
-                            <form method="post" action="{{ path('app_request_reject_modification', {id: req.id}) }}" class="inline-form" data-confirm="Refuser cette modification ?" data-confirm-title="Refuser la modification" data-confirm-ok="Refuser" data-confirm-danger>
+                        <div class="fiche__actions">
+                            <form method="post" action="{{ path('app_request_reject_modification', {id: req.id}) }}" data-confirm="Refuser cette modification ?" data-confirm-title="Refuser la modification" data-confirm-ok="Refuser" data-confirm-danger>
                                 <input type="hidden" name="_token" value="{{ csrf_token('reject' ~ req.id) }}">
-                                <button type="submit" class="action-btn action-btn--delete" title="Refuser"><i class="fa-solid fa-xmark"></i></button>
+                                <button type="submit" class="btn btn--discret btn--petit">{{ icon('croix') }}Refuser</button>
+                            </form>
+                            <form method="post" action="{{ path('app_request_accept_modification', {id: req.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('accept' ~ req.id) }}">
+                                <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('coche') }}Accepter</button>
                             </form>
                         </div>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7" class="table-empty-cell">Aucune modification en attente</td>
-                </tr>
+                    </li>
                 {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
+            </ul>
+        {% endif %}
+    </section>
 {% endblock %}

@@ -4,3 +4,4 @@ import './stimulus_bootstrap.js';
 import './js/interface.js';
 import './js/agent.js';
 import './js/proprietaire.js';
+import './js/fiches.js';
