@@ -39,6 +39,7 @@ final class AccessMatrixTest extends AppWebTestCase
             // Public
             'app_login' => ['GET', self::ALL],
             'app_home' => ['GET', self::ALL],
+            'app_vitrine_quote' => ['POST', self::ALL], // LOT 8 : 404 si connecté ou vitrine non publiée, CSRF + limite, voir VitrineTest
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
             'app_health' => ['GET', self::ALL], // session 4, point B7 : public, limité par IP, voir HealthTest
             'app_brevo_sms_webhook' => ['POST', self::ALL], // session 4, point A4 : protégé par jeton (404 si non configuré), voir SmsStopTest
@@ -64,6 +65,10 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_owner_request_new' => ['GET', [self::OWNER]],
             'app_owner_request_edit' => ['GET', [self::OWNER]],
             'app_owner_request_cancel' => ['POST', [self::OWNER]],
+            'app_vitrine_preview' => ['GET', $a], // LOT 8
+            'app_vitrine_edit' => ['GET', $a],
+            'app_vitrine_pair_add' => ['POST', $a],
+            'app_vitrine_pair_remove' => ['POST', $a],
             'app_owner_ready_seen' => ['POST', [self::OWNER]], // A3 ; jeton CSRF « pret_vu », ne marque que ses propres ménages (OwnerReadyTest)
             'app_owner_mission' => ['GET', [self::OWNER]], // LOT 5 ; autre propriétaire → 403, photos seulement après validation (OwnerSpaceTest)
             // Agent

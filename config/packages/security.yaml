@@ -38,6 +38,9 @@ security:
 
     access_control:
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        # LOT 8 : vitrine (affichée seulement si publiée, sinon renvoi vers la connexion) et sa demande de devis.
+        - { path: ^/$, roles: PUBLIC_ACCESS }
+        - { path: ^/devis$, roles: PUBLIC_ACCESS }
         # Lien d'activation de compte (décision 7) : public, protégé par le jeton.
         - { path: ^/activation/, roles: PUBLIC_ACCESS }
         # Mot de passe oublié (partie 2 b) : public, protégé par jeton à usage unique et limites d'essais.

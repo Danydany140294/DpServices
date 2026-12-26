@@ -25,6 +25,7 @@ final class SitePhotoLibrary
     private const PUBLIC_PATH = '/uploads/site';
     private const TAILLES = ['grande' => 1920, 'moyenne' => 960];
     private const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    private const TAILLES_PAIRE = ['grande' => 1600, 'moyenne' => 800];
 
     public function __construct(
         #[Autowire('%app.site_photos_dir%')]
@@ -126,6 +127,64 @@ final class SitePhotoLibrary
         file_put_contents($this->directory.'/'.$nom.'.point', $point);
 
         return $nom;
+    }
+
+    /**
+     * LOT 8 : une photo de la paire « avant / après » de la vitrine (public/uploads/site/paire).
+     * Même traitement que les photos d'ambiance : ré-encodée en JPEG, deux tailles, sans métadonnées.
+     *
+     * @throws \InvalidArgumentException si le fichier n'est pas une image acceptée
+     */
+    public function storePaire(UploadedFile $file): string
+    {
+        if (!\in_array($file->getMimeType(), self::TYPES, true)) {
+            throw new \InvalidArgumentException('Seules les photos JPEG, PNG ou WebP sont acceptées.');
+        }
+        $source = @imagecreatefromstring((string) file_get_contents($file->getPathname()));
+        if (false === $source) {
+            throw new \InvalidArgumentException('Cette image ne peut pas être lue.');
+        }
+        $source = $this->redresse($source, $file->getPathname());
+        $dossier = $this->directory.'/paire';
+        if (!is_dir($dossier) && !mkdir($dossier, 0o775, true) && !is_dir($dossier)) {
+            throw new \RuntimeException('Dossier des photos impossible à créer.');
+        }
+        $nom = bin2hex(random_bytes(16));
+        foreach (self::TAILLES_PAIRE as $taille => $largeur) {
+            $copie = $this->reduit($source, $largeur);
+            imageinterlace($copie, true);
+            imagejpeg($copie, $dossier.'/'.$nom.'-'.$taille.'.jpg', 78);
+            self::retireCommentaires($dossier.'/'.$nom.'-'.$taille.'.jpg');
+            imagedestroy($copie);
+        }
+        imagedestroy($source);
+
+        return $nom;
+    }
+
+    /** @return array{moyenne: string, grande: string, srcset: string}|null null si le fichier n'existe plus */
+    public function paire(?string $nom): ?array
+    {
+        if (null === $nom || !self::nomValide($nom) || !is_file($this->directory.'/paire/'.$nom.'-grande.jpg')) {
+            return null;
+        }
+        $m = self::PUBLIC_PATH.'/paire/'.$nom.'-moyenne.jpg';
+        $g = self::PUBLIC_PATH.'/paire/'.$nom.'-grande.jpg';
+
+        return ['moyenne' => $m, 'grande' => $g, 'srcset' => $m.' 800w, '.$g.' 1600w'];
+    }
+
+    public function removePaire(?string $nom): void
+    {
+        if (null === $nom || !self::nomValide($nom)) {
+            return;
+        }
+        foreach (array_keys(self::TAILLES_PAIRE) as $taille) {
+            $f = $this->directory.'/paire/'.$nom.'-'.$taille.'.jpg';
+            if (is_file($f)) {
+                unlink($f);
+            }
+        }
     }
 
     public function remove(string $nom): void

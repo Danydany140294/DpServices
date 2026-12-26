@@ -2,16 +2,233 @@
 
 namespace App\Controller;
 
+use App\Entity\Lead;
+use App\Service\NotificationService;
+use App\Service\ScoringService;
+use App\Service\Site\AmbiancePhotos;
+use App\Service\Site\SitePhotoLibrary;
+use App\Service\Site\VitrineProvider;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * LOT 8 : vitrine publique.
+ * - Non publiée (par défaut) : les visiteurs arrivent sur la connexion, comme avant ; l'administrateur
+ *   la voit en aperçu (/vitrine/apercu), non indexé par Google, envoi du formulaire désactivé.
+ * - Publiée : la page s'affiche aux visiteurs ; une personne connectée va toujours à son espace.
+ * - Demande de devis : jeton CSRF, case piège pour les robots, délai minimal, limite d'envois par connexion,
+ *   pas de doublon sur 24 h, accord RGPD obligatoire. Elle crée un prospect (acquisition existante) et prévient
+ *   les administrateurs dans l'application. Aucun e-mail ni SMS n'est envoyé.
+ */
 class HomeController extends AbstractController
 {
-    #[Route('/', name: 'app_home')]
-    public function index(): RedirectResponse
+    private const DELAI_MIN_SECONDES = 3;
+
+    #[Route('/', name: 'app_home', methods: ['GET'])]
+    public function index(Request $request, VitrineProvider $vitrine, SitePhotoLibrary $photos, AmbiancePhotos $ambiance): Response
     {
-        // Connecté : direction le tableau de bord du rôle ; sinon la connexion.
-        return $this->redirectToRoute(null !== $this->getUser() ? 'app_dashboard' : 'app_login');
+        if (null !== $this->getUser()) {
+            return $this->redirectToRoute('app_dashboard');
+        }
+        if (!$vitrine->estPubliee()) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        return $this->page($request, $vitrine, $photos, $ambiance, false);
+    }
+
+    #[Route('/vitrine/apercu', name: 'app_vitrine_preview', methods: ['GET'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function preview(Request $request, VitrineProvider $vitrine, SitePhotoLibrary $photos, AmbiancePhotos $ambiance): Response
+    {
+        return $this->page($request, $vitrine, $photos, $ambiance, true);
+    }
+
+    #[Route('/devis', name: 'app_vitrine_quote', methods: ['POST'])]
+    public function quote(
+        Request $request,
+        VitrineProvider $vitrine,
+        SitePhotoLibrary $photos,
+        AmbiancePhotos $ambiance,
+        EntityManagerInterface $em,
+        ScoringService $scoring,
+        NotificationService $notifications,
+        #[Autowire(service: 'limiter.vitrine_devis_ip')] RateLimiterFactory $limiteIp,
+    ): Response {
+        // Pas de formulaire public tant que la vitrine n'est pas publiée ; et une personne connectée n'en a pas besoin.
+        if (null !== $this->getUser() || !$vitrine->estPubliee()) {
+            throw new NotFoundHttpException();
+        }
+        $r = $request->request;
+        $retour = $this->redirectToRoute('app_home', ['_fragment' => 'devis']);
+        if (!$this->isCsrfTokenValid('vitrine_devis', (string) $r->get('_token'))) {
+            $this->addFlash('vitrine_erreur', 'La page était ouverte depuis trop longtemps. Merci de renvoyer votre demande.');
+
+            return $retour;
+        }
+        // Robots : case cachée remplie ou envoi trop rapide. Même réponse qu'un envoi réussi, rien n'est gardé.
+        $debut = (int) $r->get('t', 0);
+        if ('' !== trim((string) $r->get('site_web', '')) || $debut <= 0 || time() - $debut < self::DELAI_MIN_SECONDES) {
+            $this->addFlash('vitrine_ok', $this->merci($vitrine));
+
+            return $retour;
+        }
+        if (!$limiteIp->create((string) $request->getClientIp())->consume()->isAccepted()) {
+            $this->addFlash('vitrine_erreur', 'Plusieurs demandes ont déjà été envoyées depuis cette connexion. Merci de réessayer dans une heure.');
+
+            return $retour;
+        }
+
+        $cp = preg_replace('/\s+/', '', (string) $r->get('cp', '')) ?? '';
+        $valeurs = [
+            'cp' => $cp,
+            'nom' => trim((string) $r->get('nom', '')),
+            'telephone' => trim((string) $r->get('telephone', '')),
+            'email' => trim((string) $r->get('email', '')),
+            'besoin' => trim((string) $r->get('besoin', '')),
+        ];
+        $horsZone = 1 === preg_match('/^\d{5}$/', $cp) && false === $vitrine->couvre($cp);
+
+        $erreurs = [];
+        if (1 !== preg_match('/^\d{5}$/', $cp)) {
+            $erreurs['cp'] = 'Indiquez le code postal du logement (5 chiffres).';
+        }
+        if ($horsZone) {
+            // Hors zone : on ne garde l'e-mail qu'avec l'accord du visiteur.
+            if ('1' !== $r->get('accord')) {
+                $this->addFlash('vitrine_ok', 'C’est noté. Nous n’avons gardé aucune information.');
+
+                return $this->redirectToRoute('app_home', ['cp' => $cp, '_fragment' => 'devis']);
+            }
+            if (false === filter_var($valeurs['email'], \FILTER_VALIDATE_EMAIL) || mb_strlen($valeurs['email']) > 180) {
+                $erreurs['email'] = 'Indiquez une adresse e-mail valide.';
+            }
+        } else {
+            if ('' === $valeurs['nom'] || mb_strlen($valeurs['nom']) > 120) {
+                $erreurs['nom'] = 'Indiquez votre nom (120 caractères au plus).';
+            }
+            if ('' !== $valeurs['email'] && (false === filter_var($valeurs['email'], \FILTER_VALIDATE_EMAIL) || mb_strlen($valeurs['email']) > 180)) {
+                $erreurs['email'] = 'Cette adresse e-mail n’est pas valide.';
+            }
+            $chiffres = preg_replace('/\D/', '', $valeurs['telephone']) ?? '';
+            if ('' !== $valeurs['telephone'] && (\strlen($chiffres) < 9 || \strlen($chiffres) > 15 || mb_strlen($valeurs['telephone']) > 20)) {
+                $erreurs['telephone'] = 'Ce numéro de téléphone n’est pas valide.';
+            }
+            if ('' === $valeurs['email'] && '' === $valeurs['telephone']) {
+                $erreurs['telephone'] = 'Indiquez un téléphone ou un e-mail pour que nous puissions vous répondre.';
+            }
+            if (mb_strlen($valeurs['besoin']) > 2000) {
+                $erreurs['besoin'] = 'Votre message est trop long (2 000 caractères au plus).';
+            }
+            if ('1' !== $r->get('accord')) {
+                $erreurs['accord'] = 'Cochez la case pour que nous puissions utiliser vos coordonnées pour ce devis.';
+            }
+        }
+        if ([] !== $erreurs) {
+            return $this->page($request, $vitrine, $photos, $ambiance, false, $valeurs, $erreurs, new Response(null, 422));
+        }
+
+        // Pas de doublon : même e-mail ou même téléphone déjà reçu de la vitrine dans les 24 dernières heures.
+        $source = $horsZone ? 'vitrine-hors-zone' : 'vitrine';
+        if (!$this->dejaRecu($em, $valeurs['email'], $valeurs['telephone'])) {
+            $lead = new Lead();
+            $nom = $horsZone ? ($valeurs['email']) : $valeurs['nom'];
+            $lead->setCompanyName(mb_substr($nom, 0, 255));
+            $lead->setContactName($horsZone ? null : mb_substr($valeurs['nom'], 0, 255));
+            $lead->setEmail('' !== $valeurs['email'] ? $valeurs['email'] : null);
+            $lead->setPhone($horsZone || '' === $valeurs['telephone'] ? null : $valeurs['telephone']);
+            $lead->setCity($cp);
+            $lead->setSource($source);
+            $lead->setStatus('NEW');
+            $quand = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('d/m/Y à H:i');
+            $lead->setNotes($horsZone
+                ? 'Hors zone (code postal '.$cp.') : souhaite être prévenu si le secteur est couvert. Accord donné sur la vitrine le '.$quand.'.'
+                : ('' !== $valeurs['besoin'] ? $valeurs['besoin']."\n\n" : '').'Demande de devis envoyée depuis la vitrine le '.$quand.', avec accord pour être recontacté.');
+            $lead->setScore($scoring->calculate($lead));
+            $em->persist($lead);
+            $em->flush();
+            $notifications->notifyAdmins(
+                'lead',
+                $horsZone ? 'Vitrine : un visiteur hors zone ('.$cp.') souhaite être prévenu.' : 'Vitrine : nouvelle demande de devis de '.$valeurs['nom'].' ('.$cp.').',
+                $this->generateUrl('app_lead_show', ['id' => $lead->getId()]),
+            );
+        }
+        $this->addFlash('vitrine_ok', $horsZone ? 'Merci, nous vous écrirons si nous intervenons un jour dans votre secteur.' : $this->merci($vitrine));
+
+        return $retour;
+    }
+
+    /**
+     * @param array<string, string> $valeurs
+     * @param array<string, string> $erreurs
+     */
+    private function page(Request $request, VitrineProvider $vitrine, SitePhotoLibrary $photos, AmbiancePhotos $ambiance, bool $apercu, array $valeurs = [], array $erreurs = [], ?Response $reponse = null): Response
+    {
+        $v = $vitrine->get();
+        $cp = $valeurs['cp'] ?? preg_replace('/\s+/', '', (string) $request->query->get('cp', '')) ?? '';
+        $cpValide = 1 === preg_match('/^\d{5}$/', $cp);
+        // null : zone vide (formulaire tout de suite) ; true / false : dans la zone ou non.
+        $zone = $cpValide ? $vitrine->couvre($cp) : null;
+        $avant = $photos->paire($v->getPaireAvant());
+        $apres = $photos->paire($v->getPaireApres());
+
+        $reponse = $this->render('vitrine/index.html.twig', [
+            'v' => $v,
+            'entreprise' => $vitrine->entreprise(),
+            'apercu' => $apercu,
+            'manquantes' => $apercu ? $vitrine->mentionsManquantes($v) : [],
+            'photos' => $ambiance->serie(),
+            'paire' => null !== $avant && null !== $apres ? ['avant' => $avant, 'apres' => $apres] : null,
+            'cp' => $cp,
+            'cp_valide' => $cpValide,
+            'cp_erreur' => '' !== $cp && !$cpValide ? 'Indiquez les 5 chiffres du code postal.' : null,
+            'zone' => $zone,
+            'zone_vide' => [] === $v->getZoneCodes(),
+            'valeurs' => $valeurs,
+            'erreurs' => $erreurs,
+            't' => time(),
+        ], $reponse);
+        // Aperçu (et vitrine non publiée) : jamais indexé.
+        if ($apercu) {
+            $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return $reponse;
+    }
+
+    private function merci(VitrineProvider $vitrine): string
+    {
+        $delai = $vitrine->get()->getDelaiReponse();
+
+        return 'Merci, votre demande est bien reçue.'.(null !== $delai ? ' Nous vous répondrons '.$delai.'.' : ' Nous vous répondrons dès que possible.');
+    }
+
+    private function dejaRecu(EntityManagerInterface $em, string $email, string $telephone): bool
+    {
+        $qb = $em->createQueryBuilder()->select('COUNT(l.id)')->from(Lead::class, 'l')
+            ->where('l.source IN (:sources)')->andWhere('l.createdAt > :depuis')
+            ->setParameter('sources', ['vitrine', 'vitrine-hors-zone'])->setParameter('depuis', new \DateTimeImmutable('-24 hours'));
+        $ou = [];
+        if ('' !== $email) {
+            $ou[] = 'LOWER(l.email) = :email';
+            $qb->setParameter('email', mb_strtolower($email));
+        }
+        if ('' !== $telephone) {
+            $ou[] = 'l.phone = :tel';
+            $qb->setParameter('tel', $telephone);
+        }
+        if ([] === $ou) {
+            return false;
+        }
+        $qb->andWhere(implode(' OR ', $ou));
+
+        return (int) $qb->getQuery()->getSingleScalarResult() > 0;
     }
 }

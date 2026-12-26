@@ -1,0 +1,149 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vitrine — Paramètres — DP Services{% endblock %}
+{% block page_title %}Vitrine{% endblock %}
+
+{% block body %}
+    {# LOT 8 : réglages de la vitrine publique. Tout champ vide n'est pas affiché aux visiteurs.
+       « Publier la vitrine » est décoché par défaut ; publier est refusé tant qu'une mention obligatoire manque. #}
+    <div class="fiche-form">
+        <nav class="fiche-form__menu" aria-label="Sections de la vitrine">
+            <a href="{{ path('app_company_settings') }}">{{ icon('gauche') }}Paramètres</a>
+            <a href="#v-publier">Publication</a>
+            <a href="#v-textes">Textes</a>
+            <a href="#v-prestations">Prestations</a>
+            <a href="#v-zone">Zone et contact</a>
+            <a href="#v-mentions">Mentions légales</a>
+            <a href="#avant-apres">Avant / après</a>
+        </nav>
+        <div class="fiche-form__sections">
+            <form method="post" class="fiche-form__sections" data-garde>
+                <input type="hidden" name="_token" value="{{ csrf_token('vitrine_edit') }}">
+                <section id="v-publier" aria-labelledby="t-publier">
+                    <h2 id="t-publier">Publication</h2>
+                    <p class="statut-vitrine">
+                        {% if v.publiee and manquantes is empty %}
+                            <span class="statut statut--terminee">{{ icon('terminee') }}Publiée</span> Les visiteurs voient la vitrine à l’adresse du site.
+                        {% else %}
+                            <span class="statut statut--attente">{{ icon('sablier') }}Non publiée</span> Les visiteurs voient la page de connexion. Google ne l’indexe pas.
+                        {% endif %}
+                    </p>
+                    {% if manquantes is not empty %}
+                        <div class="alerte alerte--attention" role="status">{{ icon('alerte') }}<span><strong>Pour publier, il manque :</strong> {{ manquantes|join(', ') }}. Les champs marqués « Entreprise » se règlent dans <a href="{{ path('app_company_settings') }}#p-coordonnees">Paramètres → Coordonnées</a>.</span></div>
+                    {% endif %}
+                    <label class="case"><input type="checkbox" name="publiee" value="1"{{ v.publiee ? ' checked' }}> Publier la vitrine</label>
+                    <p><a class="btn btn--secondaire" href="{{ path('app_vitrine_preview') }}" target="_blank" rel="noopener">{{ icon('oeil') }}Voir l’aperçu</a></p>
+                </section>
+
+                <section id="v-textes" aria-labelledby="t-textes">
+                    <h2 id="t-textes">Textes</h2>
+                    <p class="help-text">Vides : le nom de l’entreprise sert de titre et l’accroche n’apparaît pas.</p>
+                    {{ _self.champ('titre', 'Titre de la page', v.titre, 120, 'Exemple : ' ~ entreprise.name) }}
+                    <div class="champ">
+                        <label for="f-accroche">Accroche (une ou deux phrases)</label>
+                        <textarea id="f-accroche" name="accroche" rows="2" maxlength="300">{{ v.accroche }}</textarea>
+                        <span class="champ__aide">Aussi utilisée comme description pour Google et le partage du lien. 300 caractères au plus.</span>
+                    </div>
+                    {{ _self.champ('delai', 'Délai de réponse aux demandes de devis', v.delaiReponse, 120, 'Exemple : sous 24 h ouvrées. Vide : rien n’est promis.') }}
+                </section>
+
+                <section id="v-prestations" aria-labelledby="t-prestations">
+                    <h2 id="t-prestations">Prestations</h2>
+                    <p class="help-text">Jusqu’à {{ max }} prestations, chacune dans une arche. Une ligne sans nom est ignorée ; sans aucune prestation, seules les 3 étapes s’affichent.</p>
+                    {% for i in 0..(max - 1) %}
+                        {% set p = v.prestations[i] ?? {nom: null, texte: null, prix: null} %}
+                        <fieldset class="presta-ligne">
+                            <legend>Prestation {{ i + 1 }}</legend>
+                            <div class="form-grid-2">
+                                {{ _self.champ('prestations[' ~ i ~ '][nom]', 'Nom', p.nom, 80, null, 'f-p' ~ i ~ '-nom') }}
+                                {{ _self.champ('prestations[' ~ i ~ '][prix]', 'Prix ou tarif (facultatif)', p.prix, 80, 'Écrit tel quel, par exemple « À partir de 45 € ».', 'f-p' ~ i ~ '-prix') }}
+                            </div>
+                            <div class="champ">
+                                <label for="f-p{{ i }}-texte">Description (facultatif)</label>
+                                <textarea id="f-p{{ i }}-texte" name="prestations[{{ i }}][texte]" rows="2" maxlength="400">{{ p.texte }}</textarea>
+                            </div>
+                        </fieldset>
+                    {% endfor %}
+                </section>
+
+                <section id="v-zone" aria-labelledby="t-zone">
+                    <h2 id="t-zone">Zone et contact</h2>
+                    <div class="champ">
+                        <label for="f-zone_codes">Codes postaux couverts</label>
+                        <textarea id="f-zone_codes" name="zone_codes" rows="2">{{ v.zoneCodesPostaux }}</textarea>
+                        <span class="champ__aide">Séparés par des virgules. Un début de code couvre tout le département ou la commune (« 34 » = tout l’Hérault). Vide : pas de vérification, le formulaire s’affiche directement.</span>
+                    </div>
+                    {{ _self.champ('zone_texte', 'Zone, écrite pour les visiteurs', v.zoneTexte, 200, 'Exemple : Montpellier et alentours.') }}
+                    {{ _self.champ('horaires', 'Horaires', v.horaires, 200, null) }}
+                    <p class="help-text">Téléphone, e-mail, adresse et SIRET : ceux de <a href="{{ path('app_company_settings') }}#p-coordonnees">Paramètres → Coordonnées</a>{% if not entreprise.phone %} (téléphone vide : pas de bouton « Appeler »){% endif %}.</p>
+                </section>
+
+                <section id="v-mentions" aria-labelledby="t-mentions">
+                    <h2 id="t-mentions">Mentions légales</h2>
+                    <p class="help-text">Obligatoires pour publier : éditeur, directeur de la publication, hébergeur (nom, adresse, téléphone), et dans Coordonnées : adresse, téléphone, e-mail, SIRET.</p>
+                    <div class="form-grid-2">
+                        {{ _self.champ('editeur', 'Éditeur : nom ou raison sociale', v.editeur, 200, null) }}
+                        {{ _self.champ('directeur', 'Directeur de la publication', v.directeurPublication, 200, null) }}
+                    </div>
+                    <div class="form-grid-2">
+                        {{ _self.champ('forme_capital', 'Forme juridique et capital (société seulement)', v.formeCapital, 200, 'Exemple : SAS au capital de 1 000 €. Vide pour un entrepreneur individuel.') }}
+                        {{ _self.champ('rcs', 'Immatriculation (RCS ou RM), facultatif', v.rcs, 200, null) }}
+                    </div>
+                    {{ _self.champ('hebergeur_nom', 'Hébergeur : nom', v.hebergeurNom, 200, null) }}
+                    <div class="form-grid-2">
+                        {{ _self.champ('hebergeur_adresse', 'Hébergeur : adresse', v.hebergeurAdresse, 300, null) }}
+                        {{ _self.champ('hebergeur_telephone', 'Hébergeur : téléphone', v.hebergeurTelephone, 40, null) }}
+                    </div>
+                    {{ _self.champ('paire_legende', 'Légende de la paire avant / après (facultatif)', v.paireLegende, 200, null) }}
+                </section>
+
+                <div class="barre-enregistrer">
+                    <p class="barre-enregistrer__etat" data-garde-etat aria-live="polite">{% if v.updatedAt %}Dernière modification : {{ v.updatedAt|date('d/m/Y H:i') }}.{% else %}Aucune modification enregistrée.{% endif %}</p>
+                    <button type="submit" class="btn btn--principal">{{ icon('enregistrer') }}Enregistrer</button>
+                </div>
+            </form>
+
+            <section class="form-card" id="avant-apres" aria-labelledby="t-paire">
+                <div class="form-card__head">
+                    <div class="form-card__icon">{{ icon('image') }}</div>
+                    <div>
+                        <h2 id="t-paire">Avant / après</h2>
+                        <p>Facultatif. Sans paire, la section « Avant / après » n’apparaît pas sur la vitrine.</p>
+                    </div>
+                </div>
+                <div class="form-card__body">
+                    <p class="alerte alerte--attention">{{ icon('alerte') }}<span><strong>Page publique :</strong> seulement avec l’accord du propriétaire du logement, sans personne, adresse, document ni objet personnel reconnaissable.</span></p>
+                    {% if paire.avant and paire.apres %}
+                        <div class="paire-admin">
+                            <figure><img src="{{ paire.avant.moyenne }}" alt="Photo avant" loading="lazy"><figcaption>Avant</figcaption></figure>
+                            <figure><img src="{{ paire.apres.moyenne }}" alt="Photo après" loading="lazy"><figcaption>Après</figcaption></figure>
+                        </div>
+                        <form method="post" action="{{ path('app_vitrine_pair_remove') }}" data-confirm="La section « Avant / après » disparaîtra de la vitrine." data-confirm-title="Retirer la paire ?" data-confirm-ok="Retirer" data-confirm-danger>
+                            <input type="hidden" name="_token" value="{{ csrf_token('vitrine_paire_retirer') }}">
+                            <button type="submit" class="btn btn--danger btn--petit">{{ icon('poubelle') }}Retirer la paire</button>
+                        </form>
+                    {% endif %}
+                    <form method="post" action="{{ path('app_vitrine_pair_add') }}" enctype="multipart/form-data" class="paire-ajout">
+                        <div class="form-grid-2">
+                            <div class="champ"><label for="f-avant">Photo avant</label><input type="file" id="f-avant" name="avant" accept="image/jpeg,image/png,image/webp" required></div>
+                            <div class="champ"><label for="f-apres">Photo après</label><input type="file" id="f-apres" name="apres" accept="image/jpeg,image/png,image/webp" required></div>
+                        </div>
+                        <span class="champ__aide">Même cadrage pour les deux. JPEG, PNG ou WebP, 10 Mo au maximum chacune ; réduites (1600 et 800 px), informations cachées retirées.</span>
+                        <label class="case"><input type="checkbox" name="accord" value="1" required> J’ai l’accord du propriétaire du logement, et aucune personne n’est reconnaissable.</label>
+                        <input type="hidden" name="_token" value="{{ csrf_token('vitrine_paire') }}">
+                        <button type="submit" class="btn btn--secondaire">{{ icon('plus') }}{{ paire.avant and paire.apres ? 'Remplacer la paire' : 'Ajouter la paire' }}</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock %}
+
+{% macro champ(nom, libelle, valeur, max, aide, id) %}
+    {% set id = id ?? 'f-' ~ nom %}
+    <div class="champ">
+        <label for="{{ id }}">{{ libelle }}</label>
+        <input type="text" id="{{ id }}" name="{{ nom }}" value="{{ valeur }}" maxlength="{{ max }}"{% if aide %} aria-describedby="{{ id }}-aide"{% endif %}>
+        {% if aide %}<span class="champ__aide" id="{{ id }}-aide">{{ aide }}</span>{% endif %}
+    </div>
+{% endmacro %}

@@ -15,6 +15,11 @@ framework:
             policy: sliding_window
             limit: 30
             interval: '1 minute'
+        # LOT 8 : demandes de devis de la vitrine, 5 par heure et par connexion.
+        vitrine_devis_ip:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
 
 # En test : compteur dans un cache à part, vidé au début de chaque test de HealthTest.
 when@test:
@@ -23,9 +28,16 @@ when@test:
             pools:
                 cache.health_limiter_test:
                     adapter: cache.adapter.filesystem
+                cache.vitrine_limiter_test:
+                    adapter: cache.adapter.filesystem
         rate_limiter:
             health_ip:
                 policy: sliding_window
                 limit: 30
                 interval: '1 minute'
                 cache_pool: cache.health_limiter_test
+            vitrine_devis_ip:
+                policy: sliding_window
+                limit: 5
+                interval: '1 hour'
+                cache_pool: cache.vitrine_limiter_test

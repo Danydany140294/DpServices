@@ -6,3 +6,4 @@ import './js/agent.js';
 import './js/proprietaire.js';
 import './js/fiches.js';
 import './js/lot-a.js';
+import './js/vitrine.js';

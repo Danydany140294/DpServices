@@ -1,0 +1,282 @@
+{#
+    LOT 8 : vitrine publique (8.1 a + 8.3 a réunies, 8.2 a, 8.4 b). Gabarit autonome : pas de menu des espaces connectés.
+    Tout ce qui est vide dans Paramètres n'est pas affiché (jamais « [À COMPLÉTER] »). Aucune ressource extérieure.
+    Photos : uniquement les photos d'ambiance libres de droits (jamais un logement d'un client) et, si l'administrateur
+    l'a ajoutée, la paire « avant / après ».
+#}
+{% set nom = v.titre ?: entreprise.name %}
+{% set description = v.accroche ?: (entreprise.name ~ (v.zoneTexte ? ' · ' ~ v.zoneTexte : '')) %}
+{% set action_cp = apercu ? path('app_vitrine_preview') : path('app_home') %}
+{% set heros = photos[0] %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    {% include '_interface/_tete.html.twig' with {couleur_theme: '#0A211B'} %}
+    <title>{{ nom }}{{ v.titre and v.titre != entreprise.name ? ' · ' ~ entreprise.name }}</title>
+    <meta name="description" content="{{ description|length > 160 ? description|slice(0, 159) ~ '…' : description }}">
+    {% if apercu %}<meta name="robots" content="noindex, nofollow">{% else %}<link rel="canonical" href="{{ url('app_home') }}">{% endif %}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ nom }}">
+    <meta property="og:description" content="{{ description|length > 200 ? description|slice(0, 199) ~ '…' : description }}">
+    <meta property="og:image" content="{{ absolute_url(heros.moyenne) }}">
+    <meta property="og:locale" content="fr_FR">
+    <link rel="preload" as="image" href="{{ heros.moyenne }}" imagesrcset="{{ heros.srcset }}" imagesizes="100vw" fetchpriority="high">
+</head>
+<body class="espace-vitrine sombre vitrine" data-vitrine>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+{% if apercu %}
+    <div class="vt-apercu" role="note">
+        <p><b>{{ icon('oeil') }} Aperçu</b> {{ v.publiee and manquantes is empty ? 'La vitrine est publiée.' : 'Les visiteurs ne voient pas cette page : ils arrivent sur la connexion. Google ne l’indexe pas.' }}</p>
+        {% if manquantes is not empty %}<p>Pour publier, il manque : {{ manquantes|join(', ') }}.</p>{% endif %}
+        <a class="btn btn--secondaire" href="{{ path('app_vitrine_edit') }}">{{ icon('gauche') }}Retour aux réglages</a>
+    </div>
+{% endif %}
+
+<header class="vt-haut">
+    <a class="vt-haut__logo" href="#contenu" aria-label="{{ entreprise.name }}, haut de page"><span class="logo__ovale" role="img" aria-label="{{ entreprise.name }}"></span></a>
+    <nav class="vt-haut__nav" aria-label="Sections de la page">
+        <a href="#prestations">{{ v.prestations is not empty ? 'Prestations' : 'Fonctionnement' }}</a>
+        {% if paire %}<a href="#avant-apres">Avant / après</a>{% endif %}
+        <a href="#contact">Contact</a>
+        <a href="{{ path('app_login') }}">Espace client</a>
+    </nav>
+    <a class="btn btn--contour vt-haut__devis" href="#devis">{{ icon('document') }}Devis</a>
+</header>
+
+<main id="contenu" tabindex="-1">
+    <section class="vt-heros" aria-labelledby="vt-titre">
+        <img src="{{ heros.moyenne }}" srcset="{{ heros.srcset }}" sizes="100vw" alt="" fetchpriority="high" decoding="async" style="object-position: {{ heros.position }}">
+        <div class="vt-heros__txt">
+            {% if v.zoneTexte %}<p class="vt-surtitre">{{ v.zoneTexte }}</p>{% endif %}
+            <h1 id="vt-titre">{{ nom }}</h1>
+            {% if v.accroche %}<p class="vt-heros__accroche">{{ v.accroche }}</p>{% endif %}
+            <div class="vt-heros__actions">
+                <a class="btn btn--principal" href="#devis">{{ icon('document') }}Demander un devis</a>
+                {% if entreprise.phone %}<a class="btn btn--contour" href="tel:{{ entreprise.phone|replace({' ': '', '.': ''}) }}">{{ icon('telephone') }}Appeler</a>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# 8.1 a + 8.3 a : une seule section. Les prestations dans des arches qui s'ouvrent comme un rideau, puis les 3 étapes reliées par le fil doré. #}
+    <section class="vt-sec" id="prestations" aria-labelledby="vt-prestations">
+        <div class="vt-sec__in">
+            {% if v.prestations is not empty %}
+                <div class="vt-entete revele">
+                    <p class="vt-surtitre">Prestations</p>
+                    <h2 id="vt-prestations">Nos prestations</h2>
+                </div>
+                <ul class="vt-arches" role="list">
+                    {% for p in v.prestations %}
+                        {% set ph = photos[(loop.index0 + 1) % photos|length] %}
+                        <li class="vt-arche revele">
+                            <div class="vt-arche__cadre">
+                                <img src="{{ ph.petite }}" srcset="{{ ph.srcset }}" sizes="(min-width: 768px) 33vw, 92vw" alt="" loading="lazy" decoding="async" style="object-position: {{ ph.position }}">
+                                <span class="vt-arche__rideau vt-arche__rideau--g" aria-hidden="true"></span><span class="vt-arche__rideau vt-arche__rideau--d" aria-hidden="true"></span>
+                            </div>
+                            <h3>{{ p.nom }}</h3>
+                            {% if p.texte %}<p>{{ p.texte }}</p>{% endif %}
+                            {% if p.prix %}<p class="vt-prix">{{ icon('euro') }}<span>{{ p.prix }}</span></p>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <div class="vt-entete revele">
+                <p class="vt-surtitre">Fonctionnement</p>
+                <h2 {% if v.prestations is empty %}id="vt-prestations"{% endif %}>En trois étapes</h2>
+            </div>
+            <ol class="vt-etapes" role="list">
+                <li class="revele"><span class="vt-num" aria-hidden="true">1</span><h3>Vous demandez</h3><p>Un ménage, depuis ce site ou depuis votre espace propriétaire.</p></li>
+                <li class="revele"><span class="vt-num" aria-hidden="true">2</span><h3>Nous confirmons</h3><p>L’équipe prévoit l’intervention et vous confirme l’heure.</p></li>
+                <li class="revele"><span class="vt-num" aria-hidden="true">3</span><h3>Votre logement est prêt</h3><p>Vous suivez le ménage, puis recevez les photos après contrôle.</p></li>
+            </ol>
+        </div>
+    </section>
+
+    {# 8.2 a : avant / après, seulement avec une vraie paire ajoutée dans Paramètres. Téléphone de démonstration marqué « Exemple ». #}
+    <section class="vt-sec vt-sec--clair" id="{{ paire ? 'avant-apres' : 'espace' }}" aria-labelledby="vt-espace">
+        <div class="vt-sec__in vt-duo">
+            {% if paire %}
+                <div class="revele">
+                    <p class="vt-surtitre">Avant / après</p>
+                    <h2 id="vt-espace">Glissez pour comparer</h2>
+                    <div class="vt-comparer" data-comparer style="--pos: 50%">
+                        <img class="vt-comparer__apres" src="{{ paire.apres.moyenne }}" srcset="{{ paire.apres.srcset }}" sizes="(min-width: 1024px) 45vw, 92vw" alt="Après le ménage" loading="lazy" decoding="async">
+                        <div class="vt-comparer__avant"><img src="{{ paire.avant.moyenne }}" srcset="{{ paire.avant.srcset }}" sizes="(min-width: 1024px) 45vw, 92vw" alt="Avant le ménage" loading="lazy" decoding="async"></div>
+                        <span class="vt-comparer__poignee" aria-hidden="true">{{ icon('gauche') }}{{ icon('droite') }}</span>
+                        <label class="visuellement-cache" for="vt-curseur">Part de la photo « avant » visible</label>
+                        <input class="vt-comparer__curseur" id="vt-curseur" type="range" min="0" max="100" value="50" data-comparer-curseur>
+                    </div>
+                    <p class="vt-comparer__legende"><span>Avant</span>{% if v.paireLegende %}<span>{{ v.paireLegende }}</span>{% endif %}<span>Après</span></p>
+                </div>
+            {% else %}
+                <div class="revele">
+                    <p class="vt-surtitre">Votre espace</p>
+                    <h2 id="vt-espace">Le suivi, sur votre téléphone</h2>
+                    <p class="vt-intro">Chaque propriétaire a son espace : ses demandes, le suivi du ménage et les photos de fin.</p>
+                </div>
+            {% endif %}
+            <figure class="vt-tel revele" aria-label="Exemple d’écran de l’espace propriétaire, données inventées">
+                <span class="vt-exemple">{{ icon('info') }}Exemple</span>
+                <div class="vt-tel__cadre" aria-hidden="true">
+                    <div class="vt-tel__ecran">
+                        <small>Espace propriétaire</small>
+                        <b>Votre logement est prêt</b>
+                        <span class="vt-tel__pastille">{{ icon('terminee') }}Terminée</span>
+                        <img src="{{ photos[2].petite }}" alt="" loading="lazy" decoding="async">
+                        <span>Logement exemple · photos disponibles</span>
+                        <span class="vt-tel__btn">Voir les photos</span>
+                    </div>
+                </div>
+                <figcaption>Ce que voit le propriétaire quand le ménage est contrôlé (exemple, données inventées).</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    {# 8.4 b : d'abord le code postal, comparé à la zone réglée dans Paramètres. Zone vide : le formulaire tout de suite. #}
+    <section class="vt-sec" id="devis" aria-labelledby="vt-devis">
+        <div class="vt-sec__in vt-devis">
+            <div class="vt-entete">
+                <p class="vt-surtitre">Devis</p>
+                <h2 id="vt-devis">Demander un devis</h2>
+                {% if v.delaiReponse %}<p class="vt-intro">Réponse {{ v.delaiReponse }}. Sans engagement.</p>{% else %}<p class="vt-intro">Sans engagement.</p>{% endif %}
+            </div>
+
+            {% for m in app.flashes('vitrine_ok') %}<p class="alerte alerte--ok" role="status" tabindex="-1" data-vitrine-message>{{ icon('terminee') }}<span>{{ m }}</span></p>{% endfor %}
+            {% for m in app.flashes('vitrine_erreur') %}<p class="alerte alerte--erreur" role="alert" tabindex="-1" data-vitrine-message>{{ icon('alerte') }}<span>{{ m }}</span></p>{% endfor %}
+
+            {% if not zone_vide %}
+                <form class="vt-carte vt-cp" method="get" action="{{ action_cp }}#devis" novalidate>
+                    <div class="champ">
+                        <label for="vt-cp">Code postal du logement</label>
+                        <div class="vt-cp__ligne">
+                            <input id="vt-cp" name="cp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" value="{{ cp }}" required{% if cp_erreur %} aria-invalid="true" aria-describedby="vt-cp-erreur"{% endif %}>
+                            <button class="btn btn--secondaire" type="submit">Vérifier</button>
+                        </div>
+                        {% if cp_erreur %}<p class="champ__erreur" id="vt-cp-erreur">{{ cp_erreur }}</p>{% endif %}
+                    </div>
+                    {% if cp_valide and zone == true %}
+                        <p class="alerte alerte--ok" role="status">{{ icon('terminee') }}<span>Bonne nouvelle, nous intervenons dans votre secteur. Continuez ci-dessous.</span></p>
+                    {% elseif cp_valide and zone == false %}
+                        <p class="alerte alerte--info" role="status">{{ icon('info') }}<span>Nous n’intervenons pas encore dans ce secteur{{ v.zoneTexte ? ' (zone actuelle : ' ~ v.zoneTexte ~ ')' }}. Merci de votre intérêt.</span></p>
+                    {% endif %}
+                </form>
+            {% endif %}
+
+            {% if cp_valide and zone == false %}
+                {# Hors zone : l'e-mail n'est gardé qu'avec l'accord du visiteur. #}
+                <form class="vt-carte" method="post" action="{{ path('app_vitrine_quote') }}" novalidate>
+                    <h3>Être prévenu si nous venons dans votre secteur</h3>
+                    <p>Facultatif. Sans votre accord, nous ne gardons rien.</p>
+                    {{ _self.securite(cp, t) }}
+                    <div class="champ">
+                        <label for="vt-hz-email">E-mail</label>
+                        <input id="vt-hz-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="180" value="{{ valeurs.email ?? '' }}"{% if erreurs.email is defined %} aria-invalid="true" aria-describedby="vt-hz-email-e"{% endif %}>
+                        {% if erreurs.email is defined %}<p class="champ__erreur" id="vt-hz-email-e">{{ erreurs.email }}</p>{% endif %}
+                    </div>
+                    <label class="vt-accord"><input type="checkbox" name="accord" value="1"><span>J’accepte que mon e-mail soit gardé pour être prévenu si {{ entreprise.name }} intervient un jour dans mon secteur (voir <a href="#confidentialite">Confidentialité</a>).</span></label>
+                    {{ _self.envoyer(apercu, 'Me prévenir') }}
+                </form>
+            {% elseif zone_vide or (cp_valide and zone == true) %}
+                <form class="vt-carte vt-form" method="post" action="{{ path('app_vitrine_quote') }}" novalidate>
+                    {% if erreurs is not empty %}<p class="alerte alerte--erreur" role="alert" tabindex="-1" data-vitrine-message>{{ icon('alerte') }}<span>Merci de corriger {{ erreurs|length > 1 ? 'les ' ~ erreurs|length ~ ' champs indiqués' : 'le champ indiqué' }}.</span></p>{% endif %}
+                    {{ _self.securite(zone_vide ? null : cp, t) }}
+                    {% if zone_vide %}
+                        {{ _self.champ('cp', 'Code postal du logement', 'text', valeurs.cp ?? cp, erreurs, 'postal-code', 'numeric', 5) }}
+                    {% endif %}
+                    {{ _self.champ('nom', 'Nom', 'text', valeurs.nom ?? '', erreurs, 'name', null, 120) }}
+                    {{ _self.champ('telephone', 'Téléphone', 'tel', valeurs.telephone ?? '', erreurs, 'tel', 'tel', 20) }}
+                    {{ _self.champ('email', 'E-mail', 'email', valeurs.email ?? '', erreurs, 'email', 'email', 180) }}
+                    <p class="vt-aide" id="vt-aide-contact">Un téléphone ou un e-mail suffit.</p>
+                    <div class="champ">
+                        <label for="vt-besoin">Votre besoin <span class="vt-facultatif">(facultatif)</span></label>
+                        <textarea id="vt-besoin" name="besoin" rows="4" maxlength="2000"{% if erreurs.besoin is defined %} aria-invalid="true" aria-describedby="vt-besoin-e"{% endif %}>{{ valeurs.besoin ?? '' }}</textarea>
+                        {% if erreurs.besoin is defined %}<p class="champ__erreur" id="vt-besoin-e">{{ erreurs.besoin }}</p>{% endif %}
+                    </div>
+                    <label class="vt-accord"><input type="checkbox" name="accord" value="1" required{% if erreurs.accord is defined %} aria-invalid="true" aria-describedby="vt-accord-e"{% endif %}><span>J’accepte que mes coordonnées servent à me recontacter pour ce devis (voir <a href="#confidentialite">Confidentialité</a>).</span></label>
+                    {% if erreurs.accord is defined %}<p class="champ__erreur" id="vt-accord-e">{{ erreurs.accord }}</p>{% endif %}
+                    {{ _self.envoyer(apercu, 'Envoyer ma demande') }}
+                </form>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<footer class="vt-pied" id="contact">
+    <div class="vt-pied__in">
+        <div>
+            <span class="logo__ovale" role="img" aria-label="{{ entreprise.name }}"></span>
+            <p>{{ entreprise.name }}</p>
+            {% if v.zoneTexte %}<p>Zone d’intervention : {{ v.zoneTexte }}</p>{% endif %}
+            {% if v.horaires %}<p>Horaires : {{ v.horaires }}</p>{% endif %}
+        </div>
+        {% if entreprise.phone or entreprise.email %}
+            <div>
+                <h2>Nous joindre</h2>
+                {% if entreprise.phone %}<a href="tel:{{ entreprise.phone|replace({' ': '', '.': ''}) }}">{{ icon('telephone') }}{{ entreprise.phone }}</a>{% endif %}
+                {% if entreprise.email %}<a href="mailto:{{ entreprise.email }}">{{ icon('message') }}{{ entreprise.email }}</a>{% endif %}
+            </div>
+        {% endif %}
+        <div>
+            <h2>Informations</h2>
+            <a href="#mentions">Mentions légales</a>
+            <a href="#confidentialite">Confidentialité</a>
+            <a href="{{ path('app_login') }}">Espace client</a>
+        </div>
+    </div>
+
+    <section class="vt-mentions" id="mentions" aria-labelledby="vt-mentions-t">
+        <h2 id="vt-mentions-t">Mentions légales</h2>
+        <dl>
+            {% for libelle, valeur in {
+                'Éditeur du site': v.editeur,
+                'Forme juridique et capital': v.formeCapital,
+                'SIRET': entreprise.siret,
+                'Immatriculation': v.rcs,
+                'Adresse': entreprise.address,
+                'Téléphone': entreprise.phone,
+                'E-mail': entreprise.email,
+                'Directeur de la publication': v.directeurPublication,
+                'Hébergeur': [v.hebergeurNom, v.hebergeurAdresse, v.hebergeurTelephone]|filter(x => x)|join(' · '),
+            } %}
+                {% if valeur %}<div><dt>{{ libelle }}</dt><dd>{{ valeur }}</dd></div>{% endif %}
+            {% endfor %}
+            <div><dt>Photos</dt><dd>Photos d’ambiance libres de droits (licence Unsplash), qui ne montrent pas des logements de clients.</dd></div>
+        </dl>
+    </section>
+    <section class="vt-mentions" id="confidentialite" aria-labelledby="vt-confidentialite-t">
+        <h2 id="vt-confidentialite-t">Confidentialité</h2>
+        <p>Les informations envoyées par le formulaire de devis (nom, téléphone, e-mail, code postal, message) servent uniquement à vous répondre et à préparer votre devis{{ v.editeur ? ', par ' ~ v.editeur }}. Elles ne sont ni vendues ni cédées. Sans votre accord coché, rien n’est gardé.</p>
+        <p>Vous pouvez demander à les consulter, les corriger ou les effacer{{ entreprise.email ? ' en écrivant à ' ~ entreprise.email }}. Vous pouvez aussi saisir la CNIL.</p>
+        <p>Ce site n’utilise ni publicité ni outil de mesure d’audience. Un seul cookie technique sert à protéger le formulaire.</p>
+    </section>
+</footer>
+
+{{ encore_entry_script_tags('app') }}
+</body>
+</html>
+
+{% macro securite(cp, t) %}
+    <input type="hidden" name="_token" value="{{ csrf_token('vitrine_devis') }}">
+    <input type="hidden" name="t" value="{{ t }}">
+    {% if cp %}<input type="hidden" name="cp" value="{{ cp }}">{% endif %}
+    {% set id_piege = 'vt-site-' ~ random(99999) %}<div class="vt-piege" aria-hidden="true"><label for="{{ id_piege }}">Ne pas remplir</label><input id="{{ id_piege }}" type="text" name="site_web" tabindex="-1" autocomplete="off"></div>
+{% endmacro %}
+
+{% macro champ(nom, libelle, type, valeur, erreurs, auto, mode, max) %}
+    <div class="champ">
+        <label for="vt-{{ nom }}">{{ libelle }}</label>
+        <input id="vt-{{ nom }}" name="{{ nom }}" type="{{ type }}" value="{{ valeur }}" autocomplete="{{ auto }}"{% if mode %} inputmode="{{ mode }}"{% endif %} maxlength="{{ max }}"{% if erreurs[nom] is defined %} aria-invalid="true" aria-describedby="vt-{{ nom }}-e"{% endif %}>
+        {% if erreurs[nom] is defined %}<p class="champ__erreur" id="vt-{{ nom }}-e">{{ erreurs[nom] }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro envoyer(apercu, texte) %}
+    {% if apercu %}
+        <p class="alerte alerte--info">{{ icon('info') }}<span>Aperçu : l’envoi est désactivé.</span></p>
+        <button class="btn btn--principal" type="button" disabled>{{ icon('envoi') }}{{ texte }}</button>
+    {% else %}
+        <button class="btn btn--principal" type="submit">{{ icon('envoi') }}{{ texte }}</button>
+    {% endif %}
+{% endmacro %}

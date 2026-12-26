@@ -8,7 +8,8 @@
             "mot-de-passe-oublie": "/mot-de-passe/oublie",
             "activation-lien-invalide": "/activation/lien-invalide-de-test",
             "nouveau-mot-de-passe-lien-invalide": "/mot-de-passe/nouveau/lien-invalide-de-test",
-            "erreur-404": "/page-qui-n-existe-pas"
+            "erreur-404": "/page-qui-n-existe-pas",
+            "vitrine-ou-connexion": "/"
         }
     },
     "agent": {
@@ -77,7 +78,10 @@
             "prospect": "/acquisition/leads/1",
             "kanban": "/acquisition/leads/kanban",
             "journal": "/acquisition/prospection/journal",
-            "calendrier-fenetre": "/calendar?mission={mission}"
+            "calendrier-fenetre": "/calendar?mission={mission}",
+            "vitrine-reglages": "/admin/vitrine",
+            "vitrine-apercu": "/vitrine/apercu",
+            "vitrine-apercu-hors-zone": "/vitrine/apercu?cp=75011#devis"
         }
     }
 }
