@@ -158,3 +158,18 @@
   .nav-bas--ancree { padding-inline: 4px; }
   .nav-bas span { letter-spacing: -.02em; }
 }
+
+/* Partie 2 (27/12/2026) : sur téléphone, le bandeau part du haut, juste sous la barre, d'un bord à l'autre.
+   Avant : l'espace du contenu (20 px) + l'écart entre blocs laissaient une bande vide au-dessus du bandeau. */
+@media (max-width: 767px) {
+  .contenu:has(.bandeau) { padding-top: 0; }
+  .contenu > .messages:not(:has(*)) + * { margin-top: 0; }
+  .bandeau { margin-top: 0; }
+  .bandeau__photo { inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+}
+
+/* Partie 2 : carrousel du propriétaire. Dans WebKit, un enfant en position absolue d'une grille sans placement
+   prenait la hauteur de la première ligne (photo réduite à une bande, grand vide dessous). En colonne flexible,
+   la photo (ou le dégradé sans photo) couvre toute la carte dans tous les navigateurs. */
+.pr-diapo { display: flex; flex-direction: column; justify-content: flex-end; }
+.pr-diapo__texte { align-self: stretch; }

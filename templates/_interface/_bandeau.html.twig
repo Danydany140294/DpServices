@@ -12,7 +12,7 @@
             <div class="bandeau__info">
                 {% if b.avancement and b.avancement.total > 0 %}
                     {% set pct = (b.avancement.fait / b.avancement.total * 100)|round %}
-                    <span class="bandeau__anneau" style="--p: {{ pct }}" role="img" aria-label="{{ b.avancement.fait }} sur {{ b.avancement.total }} faites aujourd’hui"><b>{{ b.avancement.fait }}/{{ b.avancement.total }}</b></span>
+                    <span class="bandeau__anneau" style="--p: {{ pct }}" role="img" aria-label="{{ b.avancement.fait }} mission{{ b.avancement.fait > 1 ? "s" }} faite{{ b.avancement.fait > 1 ? "s" }} sur {{ b.avancement.total }} aujourd’hui"><b>{{ b.avancement.fait }}/{{ b.avancement.total }}</b></span>
                 {% else %}
                     <span class="bandeau__icone" aria-hidden="true">{{ icon(b.info.icone ?? 'calendrier') }}</span>
                 {% endif %}

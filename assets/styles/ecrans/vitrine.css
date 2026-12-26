@@ -146,3 +146,11 @@
 .paire-admin figure { margin: 0; display: grid; gap: 4px; }
 .paire-admin img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
 .paire-ajout { display: grid; gap: 12px; }
+
+/* Partie 2 (27/12/2026) : sur ordinateur, la partie « Votre espace » et son téléphone avaient trop de vide autour.
+   Section moins haute, texte et téléphone rapprochés au centre. */
+@media (min-width: 1024px) {
+  .vt-sec--espace { padding-block: 72px; }
+  .vt-sec--espace:not(.vt-sec--paire) .vt-duo { max-width: 960px; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; }
+  .vt-sec--espace .vt-tel__cadre { width: 240px; }
+}

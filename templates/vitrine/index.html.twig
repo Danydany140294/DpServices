@@ -95,7 +95,7 @@
     </section>
 
     {# 8.2 a : avant / après, seulement avec une vraie paire ajoutée dans Paramètres. Téléphone de démonstration marqué « Exemple ». #}
-    <section class="vt-sec vt-sec--clair" id="{{ paire ? 'avant-apres' : 'espace' }}" aria-labelledby="vt-espace">
+    <section class="vt-sec vt-sec--clair vt-sec--espace{{ paire ? ' vt-sec--paire' }}" id="{{ paire ? 'avant-apres' : 'espace' }}" aria-labelledby="vt-espace">
         <div class="vt-sec__in vt-duo">
             {% if paire %}
                 <div class="revele">

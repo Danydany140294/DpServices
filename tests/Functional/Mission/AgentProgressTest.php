@@ -25,7 +25,7 @@ final class AgentProgressTest extends AppWebTestCase
         $anneau = $crawler->filter('[data-bandeau] .bandeau__anneau');
         self::assertSame('1/2', trim($anneau->text()));
         self::assertStringContainsString('--p: 50', (string) $anneau->attr('style'));
-        self::assertStringContainsString('1 faite aujourd’hui sur 2', $crawler->filter('[data-bandeau]')->text());
+        self::assertStringContainsString('1 mission faite sur 2', $crawler->filter('[data-bandeau]')->text());
         self::assertStringContainsString('Fin à valider', $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
         self::assertStringContainsString('Terminée à '.$finished->setTimezone(new \DateTimeZone('Europe/Paris'))->format('H:i'), $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
     }

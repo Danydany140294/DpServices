@@ -83,9 +83,9 @@ class CleanerController extends AbstractController
         $nbFait = \count($done);
         $heure = fn (CleaningRequest $m) => $m->getScheduledTime()?->format('H:i').' · '.$m->getProperty()?->getName();
         if (null !== $current && null !== $current->getStartedAt()) {
-            $info = ['titre' => 'En cours : '.$heure($current), 'texte' => $nbFait.' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui sur '.\count($todayMissions)];
+            $info = ['titre' => 'En cours : '.$heure($current), 'texte' => $nbFait.($nbFait > 1 ? ' missions faites' : ' mission faite').' sur '.\count($todayMissions)];
         } elseif (null !== $current) {
-            $info = ['titre' => 'Prochaine : '.$heure($current), 'texte' => $nbFait.' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui sur '.\count($todayMissions)];
+            $info = ['titre' => 'Prochaine : '.$heure($current), 'texte' => $nbFait.($nbFait > 1 ? ' missions faites' : ' mission faite').' sur '.\count($todayMissions)];
         } elseif ([] !== $todayMissions && [] === $open) {
             $info = ['titre' => 'Journée terminée', 'texte' => $nbFait.' mission'.($nbFait > 1 ? 's' : '').' faite'.($nbFait > 1 ? 's' : '').' aujourd’hui', 'icone' => 'coche'];
         } elseif (null !== $next) {
