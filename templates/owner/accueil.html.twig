@@ -28,7 +28,7 @@
             <ul class="pr-diapos" data-diapos data-defile tabindex="0" aria-label="Logements, faites défiler">
                 {% for d in accueil.diapos %}
                     {% set p = d.p %}{% set m = d.m %}
-                    <li class="pr-diapo{{ p.id == id_bandeau ? ' pr-diapo--bandeau' }}" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ nb }} : {{ p.name }}" style="--c: {{ p.color ?: '#2E7D5B' }}">
+                    <li class="pr-diapo{{ p.id == id_bandeau ? ' pr-diapo--bandeau' }}{{ loop.first and nb > 1 ? ' pr-diapo--active' }}" aria-roledescription="diapositive" aria-label="{{ loop.index }} sur {{ nb }} : {{ p.name }}" style="--c: {{ p.color ?: '#2E7D5B' }}">
                         <div class="pr-diapo__photo">
                             {% if p.photo and p.id != id_bandeau %}
                                 <img src="{{ asset('uploads/properties/' ~ p.photo) }}" alt="" {{ loop.first ? 'fetchpriority="high"' : 'loading="lazy"' }}>

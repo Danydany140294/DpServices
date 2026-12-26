@@ -17,6 +17,7 @@ function initCarrousel(c) {
     actif = i;
     if (pos) pos.textContent = String(i + 1);
     points.forEach((p, n) => p.classList.toggle('actif', n === i));
+    diapos.forEach((d, n) => d.classList.toggle('pr-diapo--active', n === i));
     if (prec) prec.disabled = i === 0;
     if (suiv) suiv.disabled = i === diapos.length - 1;
   };

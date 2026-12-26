@@ -41,3 +41,6 @@ yarn-error.log
 # Session 4, point B12 : sauvegardes prises par bin/ops/deploy.sh (./backups/<projet>) :
 # jamais dans Git, et elles ne doivent pas bloquer le déploiement suivant.
 /backups/
+
+# Sauvegardes de base (pg_dump) : jamais dans Git.
+*.dump

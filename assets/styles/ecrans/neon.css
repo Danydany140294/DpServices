@@ -1,0 +1,74 @@
+/* Couleurs « Émeraude néon » (27/12/2026), choisies par le gérant sur var/maquettes/couleurs-neon :
+   - agent : proposition B (équilibrée) ;
+   - propriétaire : proposition C (fonds un peu plus clairs) SANS titres dorés, avec un néon #2BE5A0 plus visible
+     mais limité aux éléments actifs : flèches et points du carrousel, contour du logement affiché, liens d'action,
+     étape en cours du suivi, filtre actif ;
+   - barre du bas des deux : icône et texte dorés sur vert foncé, aucun fond doré.
+   L'administrateur et la vitrine ne changent pas (seules .espace-agent et .espace-proprio sont visées).
+   Pastilles : pleines, icône + mot ; « Terminée » et « En cours » éloignées du vert néon (ΔE ≥ 22). Aucune lueur sur les textes. */
+
+/* ---------- Propriétaire ---------- */
+.espace-proprio {
+  --fond: #0F4535; --fond-2: #124B3A; --surface: #175A46; --surface-2: #1C624D;
+  --ligne: #3A7E66; --ligne-champ: #7FB9A2;
+  --texte: #F2FFF9; --texte-2: #C9EEDD;
+  --neon: #2BE5A0; --or-neon: #FFD35C; --or-neon-doux: #E8B93A;
+  --vert: #2BE5A0; --vert-vif: #2BE5A0; --vert-texte: #6AF2C0; --vert-doux: rgba(43, 229, 160, .16); --sur-vert: #04241A;
+  --menu-f: #082F24; --menu-t: #C9EEDD; --menu-actif-f: #2BE5A0; --menu-actif-t: #04241A;
+  --entete-f: #0D3F31; --entete-t: #F2FFF9; --entete-t2: #C9EEDD;
+  --nav-f: #0A3529; --nav-t: var(--or-neon-doux);
+  --or: #FFD35C; --or-encre: #2A1D00; --or-survol: #FFDF85; --or-presse: #F2C23F; --or-texte: #FFD35C;
+  --focus: #2BE5A0;
+  --pa-terminee-f: #E2F5E8; --pa-terminee-t: #08331C;
+  --pa-encours-f: #9ADFF0; --pa-encours-t: #00303A;
+  background: var(--fond);
+}
+.espace-proprio .bandeau { --ciel-1: #0E4A39; --ciel-2: #12503E; --ciel-or: #FFD35C; }
+.espace-proprio .bandeau--photo::before { background: linear-gradient(180deg, rgba(8, 47, 36, .74), rgba(8, 47, 36, .9)); }
+.espace-proprio .btn--secondaire, .espace-proprio .btn--secondary { border-color: var(--neon); }
+.espace-proprio .pr-diapo, .espace-proprio .pr-carte, .espace-proprio .k { border-color: rgba(43, 229, 160, .32); }
+
+/* Néon plus visible, seulement sur ce qui est actif ou se touche. */
+.espace-proprio .pr-carrousel__fl { border: 1.5px solid var(--neon); color: var(--neon); background: rgba(43, 229, 160, .08); }
+.espace-proprio .pr-carrousel__fl:hover:not(:disabled) { background: rgba(43, 229, 160, .18); }
+.espace-proprio .pr-carrousel__fl:disabled { border-color: var(--ligne); color: var(--texte-2); background: none; }
+.espace-proprio .pr-points span { background: rgba(201, 238, 221, .35); }
+.espace-proprio .pr-points span.actif { background: var(--neon); }
+.espace-proprio .pr-diapo--active { border: 2px solid var(--neon); }
+.espace-proprio .bandeau__lien, .espace-proprio .pr-retour, .espace-proprio .pr-suivi a:not(.btn) { color: var(--neon); }
+.espace-proprio .pr-diapo__actions .btn--secondaire { color: var(--neon); }
+.espace-proprio .pr-ligne__e--cours .pr-ligne__pt { border-color: var(--neon); box-shadow: 0 0 0 6px rgba(43, 229, 160, .2); }
+.espace-proprio .pr-ligne__e--cours .pr-ligne__pt i { background: var(--neon); }
+.espace-proprio .pr-ligne__e--cours .pr-ligne__h { color: var(--neon); }
+.espace-proprio .list-tabs__tab--active, .espace-proprio .list-tabs__tab--active:hover { background: var(--neon); border-color: var(--neon); color: #04241A; }
+.espace-proprio .list-tabs__tab--active .list-tabs__count { background: rgba(4, 36, 26, .16); color: #04241A; }
+
+/* ---------- Agent (proposition B) ---------- */
+.espace-agent {
+  --fond: #F1FFF8; --fond-2: #E3F8EC; --surface: #FFFFFF; --surface-2: #EAF8F0;
+  --ligne: #BFE3CF; --ligne-carte: #6FA88B; --ligne-champ: #4F7A66;
+  --texte: #04241A; --texte-2: #2E4A3E;
+  --vert: #007A4D; --vert-vif: #00A86B; --vert-texte: #006B43; --vert-doux: #D4F5E3; --sur-vert: #FFFFFF;
+  --entete-f: #00A86B; --entete-t: #04241A; --entete-t2: #063D2B;
+  --or-neon: #FFD35C; --or-neon-doux: #E8B93A;
+  --or: #FFD35C; --or-encre: #2A1D00; --or-survol: #FFDF85; --or-presse: #F2C23F;
+  --menu-actif-f: #007A4D; --menu-actif-t: #FFFFFF;
+  --nav-f: #063D2B; --nav-t: var(--or-neon-doux);
+}
+body.espace-agent { background: var(--fond); }
+/* Bannière : vert #00A86B, texte vert très foncé (5,35:1) ; le blanc n'y serait pas lisible (3,08:1). */
+.espace-agent .bandeau { --ciel-1: #00A86B; --ciel-2: #00995F; --ciel-or: #FFD35C; --bandeau-texte: #04241A; }
+.espace-agent .bandeau--photo::before { background: linear-gradient(180deg, rgba(0, 168, 107, .86), rgba(0, 153, 95, .93)); }
+.espace-agent .bandeau__info { background: rgba(255, 255, 255, .32); border-color: rgba(4, 36, 26, .18); }
+.espace-agent .bandeau__anneau, .espace-agent .bandeau--photo .bandeau__anneau { background: radial-gradient(closest-side, #E9FFF4 74%, transparent 75% 100%), conic-gradient(#04241A calc(var(--p) * 1%), rgba(4, 36, 26, .2) 0); }
+.espace-agent .entete .logo + *, .espace-agent .entete__titre { color: #04241A; }
+.espace-agent .btn--secondaire, .espace-agent .btn--secondary { border-color: #007A4D; color: #006B43; }
+.espace-agent .k { border-color: #6FA88B; }
+
+/* ---------- Barre du bas (agent et propriétaire) ----------
+   Icône et texte en or sur vert foncé, aucun fond doré. Onglet actif : or plus vif, icône plus épaisse, petit trait. */
+.espace-agent .nav-bas, .espace-proprio .nav-bas { background: var(--nav-f); border-color: rgba(255, 211, 92, .18); box-shadow: 0 10px 30px -6px rgba(0, 0, 0, .35); }
+.espace-agent .nav-bas a, .espace-agent .nav-bas button, .espace-proprio .nav-bas a, .espace-proprio .nav-bas button { position: relative; color: var(--or-neon-doux); background: none; }
+.espace-agent .nav-bas [aria-current="page"], .espace-proprio .nav-bas [aria-current="page"] { color: var(--or-neon); background: none; }
+.espace-agent .nav-bas [aria-current="page"] .i, .espace-proprio .nav-bas [aria-current="page"] .i { stroke-width: 2.6; }
+.espace-agent .nav-bas [aria-current="page"]::after, .espace-proprio .nav-bas [aria-current="page"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 3px; border-radius: 3px; background: currentColor; }
