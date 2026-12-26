@@ -44,6 +44,13 @@ final class MissionExtension extends AbstractExtension
             new TwigFunction('mission_action_label', MissionWorkflow::label(...)),
             new TwigFunction('mission_owner_cancel_too_late', fn (CleaningRequest $m) => $this->workflow->ownerCancelTooLate($m, $this->security->getUser())),
             // Lot 2 (fuseaux) : « (heure de La Réunion) » après une heure de mission hors métropole, rien pour Paris.
+            // LOT 6 : « soit 11:00 à votre heure » (ou null) pour la personne connectée, décalage calculé à la date de la mission.
+            new TwigFunction('mission_autre_heure', function (CleaningRequest $m): ?string {
+                $at = $this->localTime->scheduledAt($m);
+                $u = $this->security->getUser();
+
+                return null === $at || null === $m->getScheduledTime() ? null : \App\Service\Time\MissionTime::pourLecteur($at, $this->localTime->zoneForUser($u instanceof \App\Entity\User ? $u : null))['autre'];
+            }),
             new TwigFunction('mission_zone_suffix', fn (CleaningRequest $m) => LocalTime::zoneSuffix($this->localTime->zoneForMission($m))),
             // Heure limite d'annulation en ligne par le propriétaire, dans le fuseau du logement.
             new TwigFunction('mission_cancel_deadline', fn (CleaningRequest $m) => $this->localTime->scheduledAt($m)?->modify(sprintf('-%d hours', OwnerCancellationPolicy::MIN_HOURS))),

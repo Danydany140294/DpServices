@@ -117,6 +117,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_requests_pending' => ['GET', $a],
             'app_request_new' => ['GET', $a],
             'app_request_validate' => ['GET', $a],
+            'app_request_validate_proposed' => ['POST', $a], // LOT 6 : jeton + revérification, voir AdminDashboardLot6Test
             'app_request_accept_modification' => ['POST', $a],
             'app_request_reject_modification' => ['POST', $a],
             'app_request_complete' => ['POST', $a],
@@ -297,6 +298,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_photo_delete' => ['id' => $ids['validated'], 'photo' => $ids['photo']],
             'app_mission_photo' => ['id' => $ids['photo']],
             'app_request_control' => ['id' => $ids['mission']],
+            'app_request_validate_proposed' => ['id' => $ids['mission'], 'agent' => $ids['user']],
             'app_calendrier_fenetre', 'app_calendrier_deplacer' => ['id' => $ids['validated']],
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],

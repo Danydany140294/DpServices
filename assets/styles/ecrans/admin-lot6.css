@@ -1,0 +1,136 @@
+/* LOT 6 : tableau de bord sur un écran (6.1 C), « Aujourd'hui » par heure (6.2 B), agent proposé (6.3 B). */
+.tdb { display: grid; gap: var(--e-4); min-width: 0; }
+.tdb__tete { display: grid; gap: var(--e-3); }
+.tdb__date { margin: 0; color: var(--texte-2); font-weight: 700; }
+.tdb__titre { margin: 0; font-size: clamp(26px, 4vw, 32px); }
+.tdb .tdb-chiffres { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
+.tdb .tdb-chiffres .dash-kpi { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; min-height: 0; }
+.tdb .tdb-chiffres a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ligne); color: var(--texte); text-decoration: none; }
+.tdb .tdb-chiffres a.a-voir { border-color: var(--or); box-shadow: inset 4px 0 0 var(--or); }
+.tdb .tdb-chiffres strong { font: 600 28px/1 var(--police-titre); }
+.tdb .tdb-chiffres span { font-size: 15px; font-weight: 700; color: var(--texte-2); line-height: 1.25; }
+@media (min-width: 900px) {
+  .tdb__tete { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--e-5); }
+  .tdb .tdb-chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.tdb__grille { display: grid; gap: var(--e-4); min-width: 0; }
+@media (min-width: 1100px) {
+  .tdb__grille { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .9fr); align-items: start; }
+  /* Un écran d'ordinateur : chaque colonne défile seule si elle déborde, la page ne s'allonge pas. */
+  .tdb-jour, .tdb-valider { max-height: calc(100dvh - 250px); overflow: auto; overscroll-behavior: contain; }
+}
+.tdb-col3 { display: grid; gap: var(--e-4); align-content: start; min-width: 0; }
+.tdb-bloc { display: grid; gap: var(--e-3); align-content: start; padding: var(--e-4); border-radius: 20px; background: var(--surface); border: 1px solid var(--ligne); min-width: 0; }
+.tdb-bloc h3 { display: flex; align-items: center; gap: 8px; margin: 0; font: 800 18px/1.3 var(--police-texte); }
+.tdb-bloc h3 .i { color: var(--vert-texte); }
+.tdb-bloc__tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+/* En-tête collé en haut de la colonne qui défile : fond plein et place réservée, la première ligne n'est jamais cachée. */
+.tdb-jour > .tdb-bloc__tete, .tdb-valider > .tdb-bloc__tete { position: sticky; top: calc(-1 * var(--e-4)); z-index: 2; margin: calc(-1 * var(--e-4)) calc(-1 * var(--e-4)) 0; padding: var(--e-4) var(--e-4) var(--e-2); background: var(--surface); }
+.tdb-lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; font: 800 15px var(--police-texte); color: var(--vert-texte); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tdb-compte { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--or); color: var(--or-encre); font-size: 14px; }
+.tdb-vide { margin: 0; color: var(--texte-2); }
+.tdb-note { margin: 0; color: var(--texte-2); font-size: 14px; }
+
+/* Liste par heure */
+.tdb-heures { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tdb-h a { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--ligne); border-left: 4px solid var(--c); color: var(--texte); text-decoration: none; background: var(--fond); }
+.tdb-h a:hover { background: var(--surface-2); }
+.tdb-h__heure { display: grid; align-content: start; line-height: 1.2; }
+.tdb-h__heure b { font: 600 20px var(--police-titre); }
+.tdb-h__heure small { font-size: 14px; color: var(--texte-2); font-weight: 700; }
+.tdb-h__corps { display: grid; gap: 2px; min-width: 0; }
+.tdb-h__corps > b { overflow-wrap: anywhere; }
+.tdb-h__corps small { font-size: 15px; color: var(--texte-2); overflow-wrap: anywhere; }
+.tdb-autre { display: flex; gap: 4px; align-items: center; font-weight: 700; }
+.tdb-autre .i { width: 15px; height: 15px; }
+.tdb-h__etats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.tdb-h--passe a { opacity: .78; }
+.tdb-h--finie a { opacity: .62; }
+.tdb-maintenant { position: relative; display: flex; align-items: center; gap: 8px; margin: 2px 0; color: var(--or-texte, var(--texte)); font-weight: 800; font-size: 14px; }
+.tdb-maintenant::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 4px color-mix(in srgb, var(--or) 25%, transparent); flex: none; }
+.tdb-maintenant::after { content: ""; flex: 1; height: 3px; border-radius: 2px; background: var(--or); }
+
+/* À valider avec l'agent proposé */
+.tdb-demandes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.tdb-d { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--ligne); border-left: 4px solid var(--or); background: var(--fond); }
+.tdb-d__quoi { margin: 0; display: grid; }
+.tdb-d__quoi b { overflow-wrap: anywhere; }
+.tdb-d__quoi small { font-size: 15px; color: var(--texte-2); }
+.tdb-d__prop { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 15px; }
+.tdb-d__prop .i { flex: none; margin-top: 2px; color: var(--vert-texte); }
+.tdb-d__prop--aucun .i { color: var(--danger); }
+.tdb-d__actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tdb-d__actions form { margin: 0; }
+.tdb-regle summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 800; color: var(--vert-texte); }
+.tdb-regle p { margin: 0; color: var(--texte-2); font-size: 15px; }
+.tdb-fins { display: grid; gap: 6px; border-top: 1px solid var(--ligne); padding-top: var(--e-3); }
+.tdb-fins h4 { display: flex; gap: 6px; align-items: center; margin: 0; font: 800 16px var(--police-texte); }
+.tdb-fins ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tdb-fins a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 4px 8px; border-radius: 12px; color: var(--texte); text-decoration: none; }
+.tdb-fins a:hover { background: var(--surface-2); }
+.tdb-fins small { color: var(--texte-2); font-size: 15px; }
+.tdb-fins__go { margin-left: auto; font-weight: 800; color: var(--vert-texte); }
+
+/* Colonne 3 */
+.tdb-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tdb-todo a { display: block; padding: 8px 10px; min-height: 44px; border-radius: 12px; border-left: 3px solid var(--or); background: var(--fond); color: var(--texte); text-decoration: none; font-size: 15px; line-height: 1.35; }
+.tdb-todo a:hover { background: var(--surface-2); }
+.tdb-court ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tdb-court li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 15px; }
+.tdb-court li.non-lu { grid-template-columns: 10px minmax(0, 1fr) auto; font-weight: 700; }
+.tdb-court li > a, .tdb-court li > span { overflow-wrap: anywhere; color: var(--texte); }
+.tdb-court time { color: var(--texte-2); font-size: 14px; white-space: nowrap; }
+.tdb-pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--or); align-self: center; }
+.tdb-statuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tdb-statuts .statut { text-decoration: none; min-height: 44px; }
+.tdb-court li > a, .tdb-court li > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 1100px) { .tdb-col3 { max-height: calc(100dvh - 250px); overflow: auto; overscroll-behavior: contain; } }
+.espace-admin .contenu .tdb .a-traiter.tdb-bloc.dash-todo { background: var(--surface); border: 1px solid var(--ligne); box-shadow: none; margin: 0; padding: var(--e-4); }
+.tdb .a-traiter.tdb-bloc h3 { color: var(--texte); font: 800 18px/1.3 var(--police-texte); }
+@media (min-width: 1100px) { .tdb-jour, .tdb-valider, .tdb-col3 { max-height: calc(100dvh - 330px); } }
+
+/* /admin/requests : cartes compactes (LOT 6, mêmes cartes que 7.1 B) */
+.dem-barre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); margin-bottom: var(--e-3); }
+.dem-barre .list-tabs, .dem-barre > nav, .dem-barre > ul { margin: 0; }
+.dem-filtres { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.dem-filtres .filters__form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.dem-filtres select, .dem-filtres input[type="date"] { min-height: 44px; font-size: 16px; }
+.dem-liste { display: grid; gap: var(--e-3); background: none; border: 0; box-shadow: none; padding: 0; }
+.dem-liste__tete { display: flex; align-items: center; gap: 8px; }
+.dem-liste__tete h2 { margin: 0; font-size: 20px; }
+.dem-cartes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+@media (min-width: 1280px) { .dem-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dem-c { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--ligne); }
+.dem-c::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 5px; border-radius: 0 4px 4px 0; background: var(--c); }
+/* À traiter : fin liseré doré, pas de fond jaune. */
+.dem-c--a-traiter { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.dem-c--discret { background: transparent; }
+.dem-c--discret .dem-c__corps { opacity: .8; }
+.dem-c.is-highlighted { box-shadow: 0 0 0 3px var(--focus); }
+.dem-c__corps { display: grid; gap: 3px; min-width: 0; }
+.dem-c__corps p { margin: 0; }
+.dem-c__ligne1 { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.dem-c__nom { font-size: 17px; overflow-wrap: anywhere; }
+.dem-c__quand { font-weight: 700; color: var(--texte); }
+.dem-c__quand small { font-weight: 600; color: var(--texte-2); font-size: 14px; }
+.dem-c__ligne2 { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--texte-2); font-size: 15px; }
+.dem-c__agent { display: inline-flex; gap: 4px; align-items: center; }
+.dem-c__agent .i { width: 16px; height: 16px; }
+.dem-c__etats { display: flex; flex-wrap: wrap; gap: 4px; }
+.dem-c__actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+@media (max-width: 560px) { .dem-c { grid-template-columns: minmax(0, 1fr); } .dem-c__actions { justify-content: flex-start; } }
+.dem-vide { padding: var(--e-4); color: var(--texte-2); }
+.dem-plus { position: relative; }
+.dem-plus > summary { list-style: none; cursor: pointer; }
+.dem-plus > summary::-webkit-details-marker { display: none; }
+.dem-plus__menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; display: grid; min-width: 220px; max-width: min(300px, 86vw); padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--ligne-champ); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.dem-plus__menu form { margin: 0; display: contents; }
+.dem-plus__menu a, .dem-plus__menu button { display: flex; gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--texte); font: 700 15px var(--police-texte); text-align: left; text-decoration: none; cursor: pointer; }
+.dem-plus__menu a:hover, .dem-plus__menu button:hover, .dem-plus__menu a:focus-visible, .dem-plus__menu button:focus-visible { background: var(--surface-2); }
+.dem-plus__menu .dem-plus__danger { color: var(--danger); }
+.espace-admin .contenu .dem-barre .filters.dem-filtres { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; flex: 1 1 420px; }
+.espace-admin .contenu .dem-barre .dem-filtres .filters__form { display: flex; flex-wrap: nowrap; gap: 6px; padding: 0; background: none; border: 0; box-shadow: none; }
+.espace-admin .contenu .dem-barre .dem-filtres select { flex: 1 1 160px; min-width: 0; }
+.espace-admin .contenu .dem-barre .dem-filtres input[type="date"] { flex: 0 1 170px; min-width: 0; }
+@media (max-width: 700px) { .espace-admin .contenu .dem-barre .dem-filtres .filters__form { flex-wrap: wrap; } }

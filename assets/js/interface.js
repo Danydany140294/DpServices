@@ -262,3 +262,22 @@ function apercuPhotoSite() {
 }
 
 document.addEventListener('DOMContentLoaded', apercuPhotoSite);
+
+// LOT 6 : menus « Plus » des cartes. Un seul ouvert à la fois ; Échap ou un clic ailleurs le ferme
+// et rend le focus au bouton. <details>/<summary> reste utilisable au clavier sans JavaScript.
+(() => {
+  const menus = () => document.querySelectorAll('details[data-menu-plus][open]');
+  document.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.hasAttribute('data-menu-plus') || !d.open) return;
+    menus().forEach((m) => { if (m !== d) m.open = false; });
+    d.querySelector('.dem-plus__menu a, .dem-plus__menu button')?.focus();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    menus().forEach((m) => { m.open = false; m.querySelector('summary')?.focus(); });
+  });
+  document.addEventListener('click', (e) => {
+    menus().forEach((m) => { if (!m.contains(e.target)) m.open = false; });
+  });
+})();

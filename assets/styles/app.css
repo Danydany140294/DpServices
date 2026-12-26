@@ -39,4 +39,5 @@
 /* Couleurs de l’admin : « Eucalyptus » (chargées en dernier : elles priment sur les jetons communs). */
 @import "./ecrans/agent-lot3.css";
 @import "./ecrans/proprietaire-lot5.css";
+@import "./ecrans/admin-lot6.css";
 @import "./ecrans/admin-couleurs.css";

@@ -15,113 +15,116 @@
     {% if app.request.query.getBoolean('pastPending') %}
         <div class="alert alert--warning">Demandes jamais validées dont la date est passée : validez-les, déplacez-les ou annulez-les. <a href="{{ path('app_requests') }}">Voir toutes les demandes</a></div>
     {% endif %}
+    <div class="dem-barre">
     {% include '_list_tabs.html.twig' with {tabs: tabs, counts: counts, current: tab, route: 'app_requests', params: listParams} only %}
-    <div class="filters">
+    <div class="filters dem-filtres">
         <form method="get" class="filters__form">
             <input type="hidden" name="tab" value="{{ tab }}">
-            <select name="status">
+            <label class="sr-only" for="dem-statut">Statut</label>
+            <select name="status" id="dem-statut">
                 <option value="">Tous les statuts</option>
                 {% for code, label in mission_status_labels() %}
                     <option value="{{ code }}" {{ currentStatus == code ? 'selected' : '' }}>{{ label }}</option>
                 {% endfor %}
             </select>
-            <input type="date" name="date" value="{{ currentDate }}">
-            <button type="submit"><i class="fa-solid fa-filter"></i> Filtrer</button>
-            <a href="{{ path('app_requests') }}" class="filters__reset">Réinitialiser</a>
+            <label class="sr-only" for="dem-date">Date</label>
+            <input type="date" name="date" id="dem-date" value="{{ currentDate }}">
+            {% for k in ['overdue', 'unassigned', 'pastPending', 'inactiveOwner'] %}{% if app.request.query.getBoolean(k) %}<input type="hidden" name="{{ k }}" value="1">{% endif %}{% endfor %}
+            <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('filtre') }}Filtrer</button>
+            <a href="{{ path('app_requests') }}" class="filters__reset btn btn--discret btn--petit">Réinitialiser</a>
         </form>
+    </div>
     </div>
 
     {# Lot 2 : un seul bouton « Nouvelle demande » sur la page, celui de l’en-tête. #}
     {% if pendingModificationsCount > 0 %}
     <div class="mb-md requests-actions">
         <a href="{{ path('app_requests_pending') }}" class="btn btn--secondary btn--md">
-            <i class="fa-solid fa-hourglass-half"></i> Modifications en attente ({{ pendingModificationsCount }})
+            {{ icon('sablier') }} Modifications en attente ({{ pendingModificationsCount }})
         </a>
     </div>
     {% endif %}
 
-    <div class="card users-card">
-        <div class="users-card__head">
+    {# LOT 6 : cartes compactes à la place du tableau. Une ligne : logement, date et heure ; puis prestation, agent,
+       statut en couleur. UN bouton principal selon le statut, le reste dans « Plus » (clavier : Entrée, Échap).
+       « Annuler » demande toujours une confirmation. Seules les actions permises par MissionWorkflow sont proposées,
+       et le serveur refuse les autres. #}
+    <div class="dem-liste users-card">
+        <div class="users-card__head dem-liste__tete">
             <h2>Demandes</h2>
             <span class="users-count">{{ requests.getTotalItemCount }}</span>
         </div>
-        <table class="data-table users-table">
-            <thead>
-                <tr>
-                    <th>Logement</th>
-                    <th>Prestation</th>
-                    <th>Date</th>
-                    <th>Heure</th>
-                    <th>Agent</th>
-                    <th>Statut</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for req in requests %}
-                <tr data-mission-id="{{ req.id }}" id="mission-{{ req.id }}"{% if req.id == highlight %} class="is-highlighted"{% endif %}>
-                    <td data-label="Logement">
-                        <div class="user-cell">
-                            <span class="property-dot property-dot--square" style="background:{{ req.property.color }};"></span>
-                            {{ req.property.name }}
+        <ul class="dem-cartes">
+            {% for req in requests %}
+                {% set aTraiter = req.status in ['PENDING', 'PENDING_MODIFICATION', 'AWAITING_VALIDATION'] or req.needsConfirmation %}
+                {% set autre = mission_autre_heure(req) %}
+                <li class="dem-c{{ aTraiter ? ' dem-c--a-traiter' }}{{ req.status in ['COMPLETED', 'CANCELLED'] ? ' dem-c--discret' }}{{ req.id == highlight ? ' is-highlighted' }}" data-mission-id="{{ req.id }}" id="mission-{{ req.id }}" style="--c: {{ req.property.color ?: '#2E7D5B' }}">
+                    <div class="dem-c__corps">
+                        <p class="dem-c__ligne1">
+                            <b class="dem-c__nom">{{ req.property.name }}</b>
+                            <span class="dem-c__quand">{{ req.scheduledDate ? req.scheduledDate|date('d/m/Y') }}{{ req.scheduledTime ? ' · ' ~ req.scheduledTime|date('H:i') }}{% if autre %}<small> ({{ autre }})</small>{% endif %}</span>
+                        </p>
+                        <p class="dem-c__ligne2">
+                            <span>{{ req.service ? req.service.name }}</span>
+                            <span class="dem-c__agent">{{ icon(req.assignedCleaner ? 'utilisateur' : 'utilisateur-barre') }}{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : 'Sans agent' }}</span>
+                            {% if req.startedAt or req.finishedAt %}<small class="mission-real-times" title="Heures réelles">réel : {{ req.startedAt ? req.startedAt|date('H:i') : '?' }}–{{ req.finishedAt ? req.finishedAt|date('H:i') : '…' }}</small>{% endif %}
+                        </p>
+                        <p class="dem-c__etats">
+                            {% include '_interface/_statut_mission.html.twig' with {statut: req.status} only %}
                             {% if req.urgent %}<span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
-                        </div>
-                    </td>
-                    <td data-label="Prestation">{{ req.service.name }}</td>
-                    <td data-label="Date">{{ req.scheduledDate|date('d/m/Y') }}</td>
-                    <td data-label="Heure">{{ req.scheduledTime|date('H:i') }}<small class="heure-zone">{{ mission_zone_suffix(req) }}</small>{% if req.startedAt or req.finishedAt %}<br><small class="mission-real-times" title="Heures réelles">réel : {{ req.startedAt ? req.startedAt|date('H:i') : '?' }}–{{ req.finishedAt ? req.finishedAt|date('H:i') : '…' }}</small>{% endif %}</td>
-                    <td data-label="Agent">{{ req.assignedCleaner ? req.assignedCleaner.firstname ~ ' ' ~ req.assignedCleaner.lastname : '—' }}</td>
-                    <td data-label="Statut">
-                        {% include '_interface/_statut_mission.html.twig' with {statut: req.status} only %}
-                    </td>
-                    <td data-label="Actions">
-                        <div class="row-actions">
-                            {# Seules les actions permises par MissionWorkflow sont proposées (et le serveur refuse les autres). #}
-                            {% if mission_can('validate', req) %}
-                                <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-check"></i> Valider</a>
-                            {% elseif mission_can('reschedule', req) %}
-                                <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-pen"></i> Modifier</a>
-                            {% endif %}
-                            {% if req.status == 'AWAITING_VALIDATION' %}
-                                <a href="{{ path('app_request_control', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit">{{ icon('oeil') }} Contrôler{% if req.finishReason %} <span class="statut statut--retard">{{ icon('alerte') }}Raison</span>{% endif %}</a>
-                            {% endif %}
-                            {% if mission_can('validate_completion', req) %}
-                                <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
-                                    <button type="submit" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-flag-checkered"></i> Valider la fin</button>
-                                </form>
-                            {% elseif mission_can('admin_complete', req) %}
-                                <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form" data-confirm="Marquer cette mission comme terminée sans attendre l'agent ?" data-confirm-title="Marquer terminée" data-confirm-ok="Oui, terminée">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
-                                    <button type="submit" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-flag-checkered"></i> Marquer terminée</button>
-                                </form>
-                            {% endif %}
-                            {% if mission_can('reject_completion', req) %}
-                                <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" class="inline-form" data-confirm="Renvoyer la mission {{ req.property.name }} à l'agent ? Elle repasse en « Validée » et l'agent est prévenu." data-confirm-title="Renvoyer à l'agent" data-confirm-ok="Renvoyer" data-confirm-reason="Motif (transmis à l'agent, facultatif)">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
-                                    <input type="hidden" name="reason" value="">
-                                    <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-rotate-left"></i> Renvoyer à l'agent</button>
-                                </form>
-                            {% endif %}
-                            {% if mission_can('correct_times', req) and (req.startedAt or req.finishedAt or req.status != 'VALIDATED') %}
-                                <a href="{{ path('app_request_times', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-stopwatch"></i> Heures</a>
-                            {% endif %}
-                            {% if mission_can('admin_cancel', req) %}
-                                <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" class="inline-form" data-confirm="Annuler cette mission ? L'agent et le propriétaire seront prévenus." data-confirm-title="Annuler la mission" data-confirm-ok="Oui, annuler" data-confirm-danger>
-                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
-                                    <button type="submit" class="action-btn action-btn--text action-btn--delete"><i class="fa-solid fa-xmark"></i> Annuler</button>
-                                </form>
-                            {% endif %}
-                        </div>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="7" class="table-empty-cell">Aucune demande</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                            {% if req.status == 'AWAITING_VALIDATION' and req.finishReason %}<span class="statut statut--retard">{{ icon('alerte') }}Raison donnée</span>{% endif %}
+                        </p>
+                    </div>
+                    <div class="dem-c__actions">
+                        {# Bouton principal selon le statut #}
+                        {% if mission_can('validate', req) %}
+                            <a href="{{ path('app_request_validate', {id: req.id}) }}" class="btn btn--secondaire btn--petit dem-c__principal">{{ icon('coche') }}Valider</a>
+                        {% elseif req.status == 'AWAITING_VALIDATION' %}
+                            <a href="{{ path('app_request_control', {id: req.id}) }}" class="btn btn--secondaire btn--petit dem-c__principal">{{ icon('oeil') }}Contrôler</a>
+                        {% elseif mission_can('reschedule', req) %}
+                            <a href="{{ path('app_request_validate', {id: req.id}) }}" class="btn btn--discret btn--petit dem-c__principal">{{ icon('crayon') }}Modifier</a>
+                        {% endif %}
+                        {% set plus = mission_can('validate_completion', req) or mission_can('admin_complete', req) or mission_can('reject_completion', req) or (mission_can('correct_times', req) and (req.startedAt or req.finishedAt or req.status != 'VALIDATED')) or mission_can('admin_cancel', req) %}
+                        {% if plus %}
+                            <details class="dem-plus" data-menu-plus>
+                                <summary class="btn btn--discret btn--petit" aria-label="Plus d’actions pour {{ req.property.name }}">{{ icon('plus3') }}Plus</summary>
+                                <div class="dem-plus__menu">
+                                    {% if mission_can('validate_completion', req) %}
+                                        <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
+                                            <button type="submit">{{ icon('drapeau') }}Valider la fin</button>
+                                        </form>
+                                    {% elseif mission_can('admin_complete', req) %}
+                                        <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" data-confirm="Marquer cette mission comme terminée sans attendre l'agent ?" data-confirm-title="Marquer terminée" data-confirm-ok="Oui, terminée">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
+                                            <button type="submit">{{ icon('drapeau') }}Marquer terminée</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if mission_can('reject_completion', req) %}
+                                        <form method="post" action="{{ path('app_request_reject_completion', {id: req.id}) }}" data-confirm="Renvoyer la mission {{ req.property.name }} à l'agent ? Elle repasse en « Validée » et l'agent est prévenu." data-confirm-title="Renvoyer à l'agent" data-confirm-ok="Renvoyer" data-confirm-reason="Motif (transmis à l'agent, facultatif)">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
+                                            <input type="hidden" name="reason" value="">
+                                            <button type="submit">{{ icon('rafraichir') }}Renvoyer à l'agent</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if mission_can('correct_times', req) and (req.startedAt or req.finishedAt or req.status != 'VALIDATED') %}
+                                        <a href="{{ path('app_request_times', {id: req.id}) }}">{{ icon('horloge') }}Heures réelles</a>
+                                    {% endif %}
+                                    {% if mission_can('admin_cancel', req) %}
+                                        <form method="post" action="{{ path('app_request_cancel', {id: req.id}) }}" data-confirm="Annuler cette mission ? L'agent et le propriétaire seront prévenus." data-confirm-title="Annuler la mission" data-confirm-ok="Oui, annuler" data-confirm-danger>
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ req.id) }}"><input type="hidden" name="_back" value="{{ listBack }}">
+                                            <button type="submit" class="dem-plus__danger">{{ icon('annuler') }}Annuler</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </details>
+                        {% endif %}
+                    </div>
+                </li>
+            {% else %}
+                <li class="dem-vide">Aucune demande</li>
+            {% endfor %}
+        </ul>
     </div>
 
     <div class="u-mt-1">

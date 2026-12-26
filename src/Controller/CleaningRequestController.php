@@ -306,6 +306,41 @@ class CleaningRequestController extends AbstractController
         return $response;
     }
 
+    /**
+     * LOT 6, choix 6.3 B : valider une demande en attente avec l'agent proposé par le tableau de bord.
+     * Le serveur revérifie tout : droits du workflow, agent actif, et chevauchement au moment même.
+     * Si l'agent n'est plus libre, rien n'est validé : on ouvre le formulaire habituel pour choisir.
+     */
+    #[Route('/{id}/valider-avec/{agent}', name: 'app_request_validate_proposed', requirements: ['id' => '\d+', 'agent' => '\d+'], methods: ['POST'])]
+    public function validateProposed(CleaningRequest $cleaningRequest, int $agent, Request $request, UserRepository $users, OverlapDetector $overlaps): Response
+    {
+        $this->denyUnlessCsrf('valider_propose'.$cleaningRequest->getId(), $request);
+        if (CleaningRequest::STATUS_PENDING !== $cleaningRequest->getStatus() || !$this->workflow->can(MissionWorkflow::VALIDATE, $cleaningRequest, $this->appUser())) {
+            $this->addFlash('error', sprintf('Une demande « %s » ne se valide plus ici.', $cleaningRequest->getStatusLabel()));
+
+            return $this->redirectToRoute('app_admin');
+        }
+        $choisi = $users->find($agent);
+        if (null === $choisi || !$choisi->isActive() || !in_array('ROLE_CLEANER', $choisi->getRoles(), true)) {
+            $this->addFlash('error', 'Cet agent n’est pas disponible. Choisissez un agent dans le formulaire.');
+
+            return $this->redirectToRoute('app_request_validate', ['id' => $cleaningRequest->getId()]);
+        }
+
+        $before = $this->workflow->snapshot($cleaningRequest);
+        $cleaningRequest->setAssignedCleaner($choisi);
+        if ([] !== $overlaps->overlapsFor($cleaningRequest)) {
+            $cleaningRequest->setAssignedCleaner($before['cleaner']);
+            $this->addFlash('error', sprintf('%s n’est plus libre sur ce créneau : rien n’a été validé. Choisissez un autre agent.', $choisi->getFirstname() ?: 'Cet agent'));
+
+            return $this->redirectToRoute('app_request_validate', ['id' => $cleaningRequest->getId()]);
+        }
+        $this->workflow->validate($cleaningRequest, $this->appUser(), $before);
+        $this->addFlash('success', sprintf('Demande validée avec %s.', $choisi->getFirstname() ?: 'l’agent'));
+
+        return $this->redirectToRoute('app_admin');
+    }
+
     /** « Valider la fin » (mission à valider) ou « Marquer terminée » (mission validée). */
     #[Route('/{id}/complete', name: 'app_request_complete', methods: ['POST'])]
     public function complete(CleaningRequest $cleaningRequest, Request $request): Response

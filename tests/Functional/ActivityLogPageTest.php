@@ -50,7 +50,7 @@ final class ActivityLogPageTest extends AppWebTestCase
 
         // Le lien mène bien à la mission, mise en évidence sur sa page.
         $crawler = $this->client->request('GET', '/admin/requests?focus='.$m->getId());
-        self::assertCount(1, $crawler->filter('tr.is-highlighted[data-mission-id="'.$m->getId().'"]'));
+        self::assertCount(1, $crawler->filter('.dem-c.is-highlighted[data-mission-id="'.$m->getId().'"]'));
     }
 
     public function testMissionStepsAreLinkedToTheirMission(): void

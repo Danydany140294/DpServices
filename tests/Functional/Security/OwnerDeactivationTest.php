@@ -36,7 +36,7 @@ final class OwnerDeactivationTest extends AppWebTestCase
         self::assertCount(1, $crawler->filter('.dash-todo a[href="/admin/requests?inactiveOwner=1"]'));
 
         $crawler = $this->client->request('GET', '/admin/requests?inactiveOwner=1');
-        $html = $crawler->filter('table')->text();
+        $html = $crawler->filter('.dem-cartes')->text();
         self::assertSame(2, substr_count($html, 'Villa Partie'), 'les deux missions à venir, pas la mission terminée');
         self::assertStringNotContainsString('Villa Restée', $html);
         unset($done, $other);

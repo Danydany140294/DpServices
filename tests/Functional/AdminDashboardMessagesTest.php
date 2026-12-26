@@ -18,7 +18,7 @@ final class AdminDashboardMessagesTest extends AppWebTestCase
         $this->login($admin);
         $crawler = $this->client->request('GET', '/admin');
         $items = $crawler->filter('[data-dashboard-messages] [data-notification]');
-        self::assertCount(5, $items);
+        self::assertCount(3, $items, 'LOT 6 : trois messages, la cloche donne les autres');
         self::assertStringContainsString('Message numéro 7', $items->first()->text(), 'la plus récente en premier');
         self::assertStringNotContainsString('autre admin', $crawler->filter('[data-dashboard-messages]')->text());
         self::assertStringNotContainsString('Aucun message récent', $crawler->filter('[data-dashboard-messages]')->text());

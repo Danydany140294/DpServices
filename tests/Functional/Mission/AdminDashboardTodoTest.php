@@ -21,7 +21,8 @@ final class AdminDashboardTodoTest extends AppWebTestCase
         self::assertResponseIsSuccessful();
         $todo = $crawler->filter('.dash-todo')->text('');
         self::assertStringContainsString('1 fin de mission à valider', $todo);
-        self::assertStringContainsString('Appart Fin', $todo);
+        // LOT 6 : le détail (logement, agent, « Contrôler ») est dans le bloc « À valider ».
+        self::assertStringContainsString('Appart Fin', $crawler->filter('.tdb-fins')->text());
         self::assertStringContainsString('1 mission passée jamais terminée', $todo);
         self::assertCount(1, $crawler->filter('.dash-todo a[href="/admin/requests?status=AWAITING_VALIDATION"]'));
         self::assertCount(0, $crawler->filter('a[href="#"].dash-link'), 'Aucun lien sans destination');

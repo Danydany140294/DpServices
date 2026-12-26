@@ -19,6 +19,6 @@ final class RejectReasonDialogTest extends AppWebTestCase
         self::assertNotEmpty($form->attr('data-confirm'));
         self::assertStringContainsString('Motif', (string) $form->attr('data-confirm-reason'));
         self::assertCount(1, $form->filter('input[type="hidden"][name="reason"]'));
-        self::assertStringNotContainsString('prompt(', $crawler->filter('table')->html(), 'plus de prompt() dans la liste');
+        self::assertStringNotContainsString('prompt(', $crawler->filter('.dem-cartes')->html(), 'plus de prompt() dans la liste');
     }
 }
