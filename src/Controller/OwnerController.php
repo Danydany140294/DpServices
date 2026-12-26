@@ -56,7 +56,8 @@ class OwnerController extends AbstractController
     #[Route('/calendar', name: 'app_owner_calendar')]
     public function ownerCalendar(): Response
     {
-        return $this->render('owner/calendar.html.twig');
+        // LOT 4 : un seul calendrier pour les trois rôles (le serveur ne montre que les logements du propriétaire).
+        return $this->redirectToRoute('app_calendar');
     }
 
     #[Route('/properties', name: 'app_owner_properties')]

@@ -1,0 +1,203 @@
+/* LOT 4 : calendrier des trois rôles. Téléphone d'abord. La disposition dépend de la place réellement
+   disponible (requête de conteneur) : avec le menu ouvert dans une fenêtre de 950 px, on garde la
+   disposition « mois + liste », plus lisible ; la grande grille de la semaine vient à partir de 1000 px. */
+.cal { container-type: inline-size; container-name: cal; display: grid; gap: var(--e-4); --px: 1.1px; --or-ligne: #C99A2E; }
+.cal h1, .cal h2 { margin: 0; }
+
+/* En-tête */
+.cal-tete { display: grid; gap: var(--e-3); }
+.cal-tete__ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.cal-titre { font: 600 26px/1.15 var(--police-titre); }
+.cal-titre__semaine { display: none; }
+.cal-tete__nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.cal-vues { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--ligne); }
+.cal-vues a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; font-weight: 800; color: var(--texte); text-decoration: none; }
+.cal-vues a[aria-current="page"] { background: var(--vert); color: var(--sur-vert); }
+.cal-filtres { border: 1px solid var(--ligne); border-radius: 16px; background: var(--surface); }
+.cal-filtres summary { display: flex; align-items: center; gap: var(--e-2); min-height: 48px; padding: 0 var(--e-4); font-weight: 800; cursor: pointer; list-style: none; }
+.cal-filtres summary::-webkit-details-marker { display: none; }
+.cal-filtres__nb { min-width: 24px; height: 24px; border-radius: 12px; background: var(--or); color: var(--or-encre); display: inline-grid; place-items: center; font-size: 14px; }
+.cal-filtres__form { display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); padding: 0 var(--e-4) var(--e-4); align-items: end; }
+.cal-filtres__form label { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
+.cal-filtres__form select { min-height: 44px; font: 16px var(--police-texte); border-radius: var(--r-champ); border: 1.5px solid var(--ligne-champ); background: var(--surface); color: var(--texte); padding: 0 8px; max-width: 100%; }
+.cal-filtres__boutons { display: flex; gap: var(--e-2); flex-wrap: wrap; }
+
+/* Mode « Déplacer » */
+.cal-deplacer { position: sticky; top: calc(var(--entete-h) + var(--haut-sur) + 4px); z-index: 15; display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: 18px; background: var(--surface); border: 2px solid var(--or); box-shadow: var(--ombre-2); }
+@media (min-width: 1024px) { .cal-deplacer { top: 84px; } }
+.cal-deplacer__titre { display: flex; gap: var(--e-2); align-items: flex-start; margin: 0; font-weight: 600; }
+.cal-deplacer__titre .i { flex: none; color: var(--or-texte, #8A5A00); margin-top: 2px; }
+.cal-deplacer__champs { display: flex; flex-wrap: wrap; gap: var(--e-3); align-items: end; }
+.cal-deplacer__champs label { display: grid; gap: 4px; font-weight: 700; font-size: 15px; }
+.cal-deplacer__champs input { min-height: 48px; font: 16px var(--police-texte); padding: 0 10px; border-radius: var(--r-champ); border: 1.5px solid var(--ligne-champ); background: var(--surface); color: var(--texte); }
+.cal-deplacer__aide { margin: 0; color: var(--texte-2); font-size: 15px; }
+
+/* Corps : téléphone = mois puis liste ; « Semaine » = grille seule */
+.cal-corps { display: grid; gap: var(--e-4); min-width: 0; }
+.cal-cote { display: grid; gap: var(--e-4); align-content: start; min-width: 0; }
+.cal[data-vue="mois"] .cal-semaine { display: none; }
+.cal[data-vue="semaine"] .cal-cote { display: none; }
+
+/* Mois */
+.cal-mois, .cal-liste, .cal-semaine { background: var(--surface); border: 1px solid var(--ligne-carte); border-radius: 20px; padding: var(--e-3); min-width: 0; }
+.cal-mois { padding: var(--e-3) 6px; }
+.cal-mois__tete, .cal-liste__tete, .cal-semaine__tete { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.cal-mois__tete h2, .cal-liste__tete h2, .cal-semaine__tete h2 { font: 600 19px/1.2 var(--police-titre); text-align: center; }
+.cal-liste__tete h2::first-letter { text-transform: uppercase; }
+.cal-mois__grille { display: grid; gap: 2px; margin-top: var(--e-2); }
+.cal-mois__jours, .cal-mois__ligne { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+.cal-mois__jours span { text-align: center; font-size: 14px; font-weight: 800; color: var(--texte-2); padding: 4px 0; }
+.cal-jour-num { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 48px; border-radius: 12px; text-decoration: none; color: var(--texte); position: relative; }
+.cal-jour-num .n { font-weight: 700; font-size: 16px; line-height: 1; }
+.cal-jour-num.hors { color: var(--texte-2); opacity: .55; }
+.cal-jour-num:hover { background: var(--surface-2); }
+.cal-jour-num.auj .n { color: var(--vert-texte); font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+.cal-jour-num[aria-current="date"] { background: var(--vert); color: var(--sur-vert); }
+.cal-jour-num[aria-current="date"] .n { color: inherit; }
+.cal-jour-num.charge::after { content: ""; position: absolute; top: 4px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--or); box-shadow: 0 0 0 2px var(--surface); }
+.pts { display: flex; gap: 3px; height: 7px; align-items: center; }
+.pt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--st-confirmee-t); flex: none; }
+.pt--pending, .pt--pending_modification { background: var(--st-attente-t); }
+.pt--awaiting_validation { background: var(--st-fin-t); }
+.pt--completed { background: var(--st-terminee-t); }
+.pts .plus { font: 800 14px/7px var(--police-texte); font-style: normal; }
+.cal-jour-num[aria-current="date"] .pt { box-shadow: 0 0 0 1.5px #fff; }
+.cal-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: var(--e-3) 0 0; font-size: 14px; color: var(--texte-2); }
+.cal-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-legende .charge-l::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--or); }
+
+/* Liste du jour */
+.cal-liste { display: grid; gap: var(--e-3); align-content: start; }
+.cal-charge { justify-self: start; margin: 0; }
+.cal-liste__items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.cal-ev { --c: var(--vert); display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: var(--e-3); align-items: start; padding: 10px 12px 10px 10px; border-radius: 14px; border: 1px solid var(--ligne); border-left: 5px solid var(--c); background: var(--surface); color: var(--texte); text-decoration: none; min-height: 48px; }
+.cal-ev:hover { border-color: var(--ligne-champ); border-left-color: var(--c); background: var(--surface-2); }
+.cal-ev__heure { display: grid; font: 800 17px/1.15 var(--police-texte); font-variant-numeric: tabular-nums; }
+.cal-ev__heure small { font-weight: 600; font-size: 14px; color: var(--texte-2); }
+.cal-ev__corps { display: grid; gap: 4px; min-width: 0; justify-items: start; }
+.cal-ev__nom { font-weight: 800; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.cal-ev__detail { font-size: 15px; color: var(--texte-2); overflow-wrap: anywhere; }
+.cal-ev__autre { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--texte-2); }
+.cal-ev__autre .i { width: 15px; height: 15px; }
+.cal-ev--passee { background: var(--surface-2); }
+.cal-ev--passee .cal-ev__nom { font-weight: 700; }
+.cal-maintenant { position: relative; display: flex; align-items: center; gap: 8px; font: 800 14px var(--police-texte); color: var(--or-texte, #8A5A00); text-transform: uppercase; letter-spacing: .06em; }
+.cal-maintenant::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--or-ligne); }
+.cal-maintenant::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--or-ligne); }
+.cal-autre { display: flex; align-items: center; gap: var(--e-2); flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; border: 1px dashed var(--ligne-champ); font-size: 15px; }
+.cal-autre small { color: var(--texte-2); margin-left: auto; }
+.cal-vide { display: grid; justify-items: center; gap: var(--e-2); padding: var(--e-6) var(--e-3); text-align: center; color: var(--texte-2); }
+.cal-vide > .i { width: 36px; height: 36px; color: var(--vert-texte); }
+.cal-vide p { margin: 0; }
+
+/* Grille de la semaine */
+.cal-semaine { display: grid; gap: var(--e-3); }
+.cal-grille-cadre { overflow: auto; max-height: min(74vh, 900px); border-radius: 14px; border: 1px solid var(--ligne); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cal-grille-cadre:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cal-grille { --hauteur: calc(var(--h-nb) * 60 * var(--px)); display: grid; grid-template-columns: 54px repeat(7, minmax(112px, 1fr)); min-width: calc(54px + 7 * 112px); position: relative; }
+.cal-grille__coin { position: sticky; top: 0; left: 0; z-index: 12; background: var(--surface); border-bottom: 1px solid var(--ligne); }
+.cal-grille__coin--jour { top: auto; position: sticky; left: 0; font-size: 14px; font-weight: 700; color: var(--texte-2); display: grid; place-items: center; z-index: 3; }
+.cal-grille__jour { position: sticky; top: 0; z-index: 11; display: grid; justify-items: center; gap: 0; padding: 6px 2px; min-height: 56px; background: var(--surface); border-bottom: 1px solid var(--ligne); border-left: 1px solid var(--ligne); text-decoration: none; color: var(--texte); }
+.cal-grille__jour span { font-size: 14px; font-weight: 700; color: var(--texte-2); text-transform: capitalize; }
+.cal-grille__jour b { font-size: 18px; }
+.cal-grille__jour.auj b { color: var(--vert-texte); text-decoration: underline; text-underline-offset: 3px; }
+.cal-grille__jour[aria-current="date"] { background: var(--vert-doux); }
+.cal-charge-b { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 800; color: var(--st-attente-t); }
+.cal-charge-b .i { width: 14px; height: 14px; }
+.cal-grille__journee { border-left: 1px solid var(--ligne); border-bottom: 1px solid var(--ligne); padding: 4px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.cal-grille__journee .cal-autre { padding: 4px 6px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.cal-grille__heures { position: sticky; left: 0; z-index: 9; height: var(--hauteur); background: var(--surface); border-right: 1px solid var(--ligne); }
+.cal-grille__heures span { position: absolute; top: calc(var(--h) * 60 * var(--px)); right: 6px; transform: translateY(-50%); font-size: 14px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.cal-grille__heures span:first-child { transform: none; top: 2px; }
+.cal-grille__col { position: relative; height: var(--hauteur); border-left: 1px solid var(--ligne); background-image: repeating-linear-gradient(to bottom, var(--ligne) 0 1px, transparent 1px calc(60 * var(--px))); }
+.cal-grille__col.auj { background-color: color-mix(in srgb, var(--vert-doux) 45%, transparent); }
+.cal-ev--grille { position: absolute; top: calc(var(--debut) * var(--px) + 1px); height: calc(max(var(--duree), 40) * var(--px) - 3px); left: calc(var(--col) / var(--cols) * 100% + 2px); width: calc(100% / var(--cols) - 4px);
+  grid-template-columns: 1fr; gap: 2px; padding: 4px 6px 4px 7px; border-left-width: 4px; overflow: hidden; align-content: start; z-index: 1; font-size: 14px; }
+.cal-ev--grille .cal-ev__heure { font-size: 14px; }
+.cal-ev--grille .cal-ev__nom { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cal-ev--grille .cal-ev__autre { font-size: 14px; }
+.cal-ev--grille .statut { font-size: 14px; padding: 2px 8px 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev--grille .statut .i { width: 14px; height: 14px; }
+.cal-ev--grille:hover, .cal-ev--grille:focus-visible { z-index: 5; overflow: visible; height: auto; min-height: calc(max(var(--duree), 40) * var(--px) - 3px); box-shadow: var(--ombre-2); }
+.cal-ev--google { border-left-color: #7B8794; background: var(--surface-2); }
+.cal-ligne-or { position: absolute; left: 0; right: 0; top: calc(var(--debut) * var(--px)); height: 2px; background: var(--or-ligne); z-index: 6; pointer-events: none; }
+.cal-ligne-or::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--or-ligne); }
+.cal-maintenant-h { position: absolute; right: 2px; top: calc(var(--debut) * var(--px)); transform: translateY(-50%); padding: 1px 5px; border-radius: 8px; background: var(--or-ligne); color: #1C1606; font: 800 14px/18px var(--police-texte); z-index: 3; }
+.cal-legende-sem { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 14px; color: var(--texte-2); }
+.cal-legende-sem .i { width: 16px; height: 16px; }
+.cal-ev__h { font-variant-numeric: tabular-nums; margin-right: 2px; }
+.cal-ev--grille .cal-ev__nom { -webkit-line-clamp: 3; }
+.cal-ev--grille .statut { white-space: normal; text-align: left; line-height: 1.15; }
+.cal-ev--cascade { left: calc(var(--col) * 10px + 2px); width: calc(100% - var(--col) * 10px - 4px); z-index: calc(1 + var(--col)); box-shadow: -2px 0 0 var(--surface); }
+@media (min-width: 1024px) { .cal-nouvelle { display: none; } }
+.cal-creneau { position: absolute; left: 0; right: 0; top: calc(var(--h) * var(--px)); height: calc(30 * var(--px)); border: 0; background: transparent; cursor: copy; z-index: 2; padding: 0; }
+.cal-creneau:hover, .cal-creneau:focus-visible { background: color-mix(in srgb, var(--or) 22%, transparent); outline: 2px solid var(--or); outline-offset: -2px; }
+.cal-creneau[aria-pressed="true"] { background: color-mix(in srgb, var(--or) 40%, transparent); outline: 2px solid var(--or); outline-offset: -2px; }
+.cal--deplacer .cal-ev--grille { opacity: .6; pointer-events: none; }
+.cal-vide-semaine { display: flex; gap: var(--e-2); align-items: center; margin: 0; color: var(--texte-2); }
+
+/* Zone large (ordinateur, ou tablette paysage sans menu) : grille + petit mois à côté */
+@container cal (min-width: 1000px) {
+  .cal-titre__mois { display: none; }
+  .cal-titre__semaine { display: inline; }
+  .cal-vues { display: none; }
+  .cal-corps { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+  .cal[data-vue] .cal-cote, .cal[data-vue] .cal-semaine { display: grid; }
+  .cal-cote { position: sticky; top: 92px; }
+  .cal-jour-num { min-height: 44px; }
+  .cal-grille { grid-template-columns: 54px repeat(7, minmax(0, 1fr)); min-width: 0; }
+  .cal-grille-cadre { max-height: calc(100vh - 230px); }
+}
+@container cal (min-width: 1320px) { .cal-corps { grid-template-columns: 360px minmax(0, 1fr); } }
+
+/* Fenêtre d'une mission : panneau du bas sur téléphone, fenêtre centrée au-delà */
+.cal-fenetre { border: 0; padding: 0; margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border-radius: 24px; background: var(--surface); color: var(--texte); box-shadow: var(--ombre-2); overflow: auto; }
+.cal-fenetre::backdrop { background: rgba(4, 14, 10, .55); }
+.cal-fenetre[open] { animation: cal-entre .22s var(--courbe); }
+@keyframes cal-entre { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@media (max-width: 767px) {
+  .cal-fenetre { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; border-radius: 24px 24px 0 0; padding-bottom: var(--bas-sur); transition: transform .3s cubic-bezier(.34, 1.3, .64, 1); will-change: transform; }
+  .cal-fenetre.tire { transition: none; }
+  .cal-fenetre[open] { animation: cal-monte .28s var(--courbe); }
+  .fen__tete::before { content: ""; position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; border-radius: 3px; background: var(--ligne-champ); transform: translateX(-50%); }
+  .fen__tete { touch-action: none; cursor: grab; padding-top: 22px; }
+}
+@keyframes cal-monte { from { transform: translateY(100%); } }
+.fen { display: grid; gap: var(--e-4); padding: var(--e-5); }
+.fen__tete { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) 48px; gap: var(--e-3); align-items: start; }
+.fen__photo { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; }
+.fen__photo--vide { display: grid; place-items: center; background: color-mix(in srgb, var(--c) 22%, var(--surface-2)); color: var(--texte); }
+.fen__photo--vide .i { width: 28px; height: 28px; }
+.fen__titres { display: grid; gap: 4px; min-width: 0; }
+.fen__nom { font: 600 22px/1.2 var(--police-titre); overflow-wrap: anywhere; }
+.fen__quand { margin: 0; color: var(--texte-2); }
+.fen__quand::first-letter { text-transform: uppercase; }
+.fen__quand b { color: var(--texte); }
+.fen__quand small { display: inline-flex; gap: 4px; align-items: center; font-size: 15px; font-weight: 700; }
+.fen__quand small .i { width: 15px; height: 15px; }
+.fen__fermer { margin: -6px -6px 0 0; }
+.fen__infos { margin: 0; display: grid; gap: var(--e-2); }
+.fen__infos div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--e-3); align-items: center; padding: 6px 0; border-bottom: 1px solid var(--ligne); }
+.fen__infos div:last-child { border-bottom: 0; }
+.fen__infos dt { color: var(--texte-2); font-weight: 700; font-size: 15px; }
+.fen__infos dd { margin: 0; overflow-wrap: anywhere; }
+.fen__actions { display: grid; gap: var(--e-2); }
+.fen__actions form { display: contents; }
+.fen__actions .btn { width: 100%; }
+.fen__note { margin: 0; font-size: 15px; color: var(--texte-2); display: flex; gap: 6px; align-items: flex-start; }
+@media (min-width: 520px) { .fen__actions { grid-template-columns: 1fr 1fr; } .fen__actions .btn--principal { grid-column: 1 / -1; } .fen__note { grid-column: 1 / -1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-fenetre, .cal-fenetre[open] { animation: none; transition: none; }
+}
+
+/* Confirmation du déplacement */
+.cal-confirmer { max-width: 640px; display: grid; gap: var(--e-4); padding: var(--e-6); border-radius: 24px; background: var(--surface); border: 1px solid var(--ligne-carte); border-top: 3px solid var(--or); }
+.cal-confirmer__titre { font: 600 26px/1.2 var(--police-titre); margin: 0; overflow-wrap: anywhere; }
+.cal-confirmer p { margin: 0; }
+.cal-confirmer__etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.cal-confirmer__etapes li { display: grid; gap: 2px; padding: var(--e-3) var(--e-4); border-radius: 14px; background: var(--surface-2); }
+.cal-confirmer__etapes li span { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--texte-2); }
+.cal-confirmer__etapes .apres { background: var(--vert-doux); border-left: 4px solid var(--vert); }
+.cal-confirmer__etapes small { display: inline-flex; gap: 4px; align-items: center; color: var(--texte-2); font-weight: 700; }
+.cal-confirmer__boutons { display: flex; flex-wrap: wrap; gap: var(--e-2); }

@@ -5,18 +5,17 @@ namespace App\Controller;
 use App\Entity\CleaningRequest;
 use App\Repository\CleaningRequestRepository;
 use App\Repository\LeadRepository;
-use App\Repository\UserRepository;
 use App\Security\MissionVoter;
 use App\Service\Color\ReadableTextColor;
 use App\Service\Google\CalendarGatewayInterface;
 use App\Service\GoogleSyncService;
 use App\Service\Mission\MissionWorkflow;
 use App\Service\Mission\OverlapDetector;
+use App\Service\Time\LocalTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -24,34 +23,8 @@ class CalendarController extends AbstractController
 {
     use AppUserTrait;
     use CsrfGuardTrait;
-    /** Secteurs des logements (mêmes valeurs que le formulaire de logement). */
-    private const SECTORS = ['montpellier' => 'Montpellier', 'nimes' => 'Nîmes'];
-
-    #[Route('/calendar', name: 'app_calendar')]
-    #[IsGranted('ROLE_USER')]
-    public function index(UserRepository $userRepository, \App\Repository\PropertyRepository $propertyRepository): Response
-    {
-        // Les listes nominatives (filtres) ne sont envoyées qu'à l'admin :
-        // un propriétaire ne doit jamais voir les noms des autres clients ni des agents.
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
-        $cleaners = $isAdmin ? $userRepository->findByRole('ROLE_CLEANER') : [];
-        $owners = $isAdmin ? $userRepository->findByRole('ROLE_OWNER') : [];
-
-        if ($this->isGranted('ROLE_CLEANER') && !$isAdmin) {
-            return $this->render('calendar/cleaner.html.twig', [
-                'today' => new \DateTime('today'),
-            ]);
-        }
-
-        return $this->render('calendar/index.html.twig', [
-            'cleaners' => $cleaners,
-            'owners' => $owners,
-            // Session 3, point 34 : filtres logement, statut, secteur (admin seulement).
-            'filterProperties' => $isAdmin ? $propertyRepository->findBy([], ['name' => 'ASC']) : [],
-            'filterStatuses' => $isAdmin ? array_diff_key(CleaningRequest::STATUS_LABELS, [CleaningRequest::STATUS_CANCELLED => true]) : [],
-            'filterSectors' => $isAdmin ? self::SECTORS : [],
-        ]);
-    }
+    // LOT 4 : la page /calendar est rendue par CalendrierController ; restent ici les appels JSON
+    // (événements, déplacement, détails, « consultée »).
 
     #[Route('/api/calendar/events', name: 'app_calendar_events')]
     #[IsGranted('ROLE_USER')]
@@ -239,6 +212,7 @@ class CalendarController extends AbstractController
         EntityManagerInterface $em,
         MissionWorkflow $workflow,
         OverlapDetector $overlaps,
+        LocalTime $localTime,
     ): JsonResponse {
         $this->denyUnlessCsrf('calendar_move', $httpRequest);
         $data = json_decode($httpRequest->getContent(), true);
@@ -252,8 +226,8 @@ class CalendarController extends AbstractController
         }
 
         try {
-            // Le navigateur envoie une date ISO (UTC) : on la ramène à l'heure de Paris.
-            $newStart = (new \DateTimeImmutable((string) $data['start']))->setTimezone(new \DateTimeZone('Europe/Paris'));
+            // Le navigateur envoie une date ISO (UTC) : on la ramène à l'heure du logement (fuseau de son secteur, LOT 4).
+            $newStart = (new \DateTimeImmutable((string) $data['start']))->setTimezone($localTime->zoneForMission($request));
         } catch (\Exception) {
             return $this->json(['success' => false, 'error' => 'Date invalide'], 400);
         }

@@ -30,9 +30,9 @@ final class CalendarFiltersTest extends AppWebTestCase
 
         $this->login($this->createUser('ROLE_ADMIN'));
         $crawler = $this->client->request('GET', '/calendar');
-        self::assertCount(1, $crawler->filter('select#filter-property option[value="'.$a->getId().'"]'));
-        self::assertCount(1, $crawler->filter('select#filter-status option[value="VALIDATED"]'));
-        self::assertCount(1, $crawler->filter('select#filter-sector option[value="nimes"]'));
+        self::assertCount(1, $crawler->filter('select[name=logement] option[value="'.$a->getId().'"]'));
+        self::assertCount(1, $crawler->filter('select[name=statut] option[value="VALIDATED"]'));
+        self::assertCount(1, $crawler->filter('select[name=secteur] option[value="nimes"]'));
 
         self::assertSame(['cr_'.$m1->getId(), 'cr_'.$m2->getId()], $this->ids('?property='.$a->getId()));
         self::assertSame(['cr_'.$m2->getId(), 'cr_'.$m3->getId()], $this->ids('?status=VALIDATED'));
@@ -44,6 +44,6 @@ final class CalendarFiltersTest extends AppWebTestCase
         $this->login($other);
         self::assertSame([], $this->ids('?property='.$a->getId()));
         $crawler = $this->client->request('GET', '/calendar');
-        self::assertCount(0, $crawler->filter('select#filter-property'));
+        self::assertCount(0, $crawler->filter('select[name=logement]'));
     }
 }

@@ -1,0 +1,164 @@
+{# LOT 4, calendrier des trois rôles (choix 4.1 : mélange B et C ; 4.2 B ; 4.3 B).
+   Téléphone et tablette : le mois en haut avec des points, la liste du jour choisi dessous, et
+   « Mois / Semaine » qui ouvre la grille des heures. Ordinateur (zone large) : la grille de la semaine,
+   avec le petit mois à côté. Tout est calculé par le serveur (CalendarBuilder) : la page marche sans
+   JavaScript ; le JavaScript n'ajoute que la fenêtre sans rechargement et le choix du créneau à la souris. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Calendrier — DP Services{% endblock %}
+{% block page_title %}Calendrier{% endblock %}
+
+{% block stylesheets %}{{ encore_entry_link_tags('calendar') }}{% endblock %}
+{% block javascripts %}{{ encore_entry_script_tags('calendar') }}{% endblock %}
+
+{% block body %}
+{% set c = cal %}
+<div class="cal{{ deplacement ? ' cal--deplacer' }}" data-cal data-vue="{{ vue }}" data-fragment="{{ path('app_calendrier_fenetre', {id: 0}) }}"{% if role == 'agent' %} data-ouvert="{{ csrf_token('calendar_open') }}" data-ouvert-url="{{ path('app_calendar_open', {id: 0}) }}"{% endif %}>
+    <header class="cal-tete">
+        <div class="cal-tete__ligne">
+            <h1 class="cal-titre"><span class="cal-titre__mois">{{ c.titreMois|capitalize }}</span><span class="cal-titre__semaine">Semaine {{ c.titreSemaine }}</span></h1>
+            <div class="cal-tete__nav">
+                {% if c.choisi != c.aujourdhui %}<a class="btn btn--secondaire btn--petit" href="{{ path('app_calendar', lien|merge({date: c.aujourdhui})) }}">Aujourd’hui</a>{% endif %}
+                <nav class="cal-vues" aria-label="Affichage">
+                    <a href="{{ path('app_calendar', lien|merge({date: c.choisi, vue: 'mois'})) }}"{% if vue == 'mois' %} aria-current="page"{% endif %}>Mois</a>
+                    <a href="{{ path('app_calendar', lien|merge({date: c.choisi, vue: 'semaine'})) }}"{% if vue == 'semaine' %} aria-current="page"{% endif %}>Semaine</a>
+                </nav>
+                {% if role == 'admin' %}
+                    <a class="btn btn--secondaire btn--petit cal-nouvelle" href="{{ path('app_request_new', {date: c.choisi}) }}">{{ icon('plus') }}Nouvelle demande</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if role == 'admin' %}
+            <details class="cal-filtres"{% if filtresActifs > 0 %} open{% endif %}>
+                <summary>{{ icon('filtre') }}Filtres{% if filtresActifs > 0 %} <span class="cal-filtres__nb">{{ filtresActifs }}</span>{% endif %}</summary>
+                <form method="get" action="{{ path('app_calendar') }}" class="cal-filtres__form">
+                    <input type="hidden" name="date" value="{{ c.choisi }}"><input type="hidden" name="vue" value="{{ vue }}">
+                    <label>Agent<select name="agent"><option value="">Tous</option>{% for a in agents %}<option value="{{ a.id }}"{{ filtres.agent == a.id ? ' selected' }}>{{ a.firstname }} {{ a.lastname }}</option>{% endfor %}</select></label>
+                    <label>Propriétaire<select name="proprio"><option value="">Tous</option>{% for o in proprios %}<option value="{{ o.id }}"{{ filtres.proprio == o.id ? ' selected' }}>{{ o.firstname }} {{ o.lastname }}</option>{% endfor %}</select></label>
+                    <label>Logement<select name="logement"><option value="">Tous</option>{% for p in logements %}<option value="{{ p.id }}"{{ filtres.logement == p.id ? ' selected' }}>{{ p.name }}</option>{% endfor %}</select></label>
+                    <label>Statut<select name="statut"><option value="">Tous</option>{% for code, l in statuts %}<option value="{{ code }}"{{ filtres.statut == code ? ' selected' }}>{{ l }}</option>{% endfor %}</select></label>
+                    <label>Secteur<select name="secteur"><option value="">Tous</option>{% for cle, nom in secteurs %}<option value="{{ cle }}"{{ filtres.secteur == cle ? ' selected' }}>{{ nom }}</option>{% endfor %}</select></label>
+                    <div class="cal-filtres__boutons"><button type="submit" class="btn btn--vert btn--petit">Filtrer</button>{% if filtresActifs > 0 %}<a class="btn btn--discret btn--petit" href="{{ path('app_calendar', {date: c.choisi, vue: vue}) }}">Tout effacer</a>{% endif %}</div>
+                </form>
+            </details>
+        {% endif %}
+    </header>
+
+    {% if deplacement %}
+        {% set dm = deplacement.m %}
+        <form method="post" action="{{ path('app_calendrier_deplacer', {id: dm.id}) }}" class="cal-deplacer" data-cal-deplacer aria-labelledby="dep-titre">
+            <input type="hidden" name="_token" value="{{ csrf_token('calendrier_deplacer' ~ dm.id) }}">
+            <p class="cal-deplacer__titre" id="dep-titre">{{ icon('calendrier') }}<span>Déplacer <b>{{ dm.property.name }}</b> (aujourd’hui prévue {{ deplacement.quand }} à {{ deplacement.heure }}) : choisissez le jour et l’heure du logement{{ deplacement.zone ? ' (' ~ deplacement.zone ~ ')' }}. Touchez un créneau de la semaine ou écrivez-les.</span></p>
+            <div class="cal-deplacer__champs">
+                <label>Jour<input type="date" name="date" value="{{ deplacement.date }}" required data-dep-date></label>
+                <label>Heure<input type="time" name="heure" value="{{ deplacement.heure }}" step="300" required data-dep-heure></label>
+                <button type="submit" class="btn btn--principal">{{ icon('droite') }}Vérifier</button>
+                <a class="btn btn--discret" href="{{ path('app_calendar', lien|merge({date: c.choisi})) }}">Abandonner</a>
+            </div>
+            <p class="cal-deplacer__aide">Rien ne change avant votre confirmation à l’étape suivante.</p>
+        </form>
+    {% endif %}
+
+    <div class="cal-corps">
+        <aside class="cal-cote">
+            <section class="cal-mois" aria-labelledby="cal-mois-t">
+                <div class="cal-mois__tete">
+                    <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.precedentMois})) }}" aria-label="Mois précédent">{{ icon('gauche') }}</a>
+                    <h2 id="cal-mois-t">{{ c.titreMois|capitalize }}</h2>
+                    <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.suivantMois})) }}" aria-label="Mois suivant">{{ icon('droite') }}</a>
+                </div>
+                <div class="cal-mois__grille" role="grid" aria-labelledby="cal-mois-t">
+                    <div class="cal-mois__jours" role="row">{% for j in ['L', 'M', 'M', 'J', 'V', 'S', 'D'] %}<span role="columnheader" aria-hidden="true">{{ j }}</span>{% endfor %}</div>
+                    {% for semaine in c.mois|batch(7) %}
+                        <div class="cal-mois__ligne" role="row">
+                            {% for j in semaine %}
+                                <a role="gridcell" class="cal-jour-num{{ j.dansMois ? '' : ' hors' }}{{ j.aujourdhui ? ' auj' }}{{ j.charge ? ' charge' }}" href="{{ path('app_calendar', lien|merge({date: j.date})) }}"{% if j.choisi %} aria-current="date"{% endif %} data-jour="{{ j.date }}"
+                                   aria-label="{{ j.libelle }}{{ j.aujourdhui ? ', aujourd’hui' }} : {{ j.nombre == 0 ? 'aucune mission' : j.nombre ~ ' mission' ~ (j.nombre > 1 ? 's') }}{{ j.charge ? ', jour chargé' }}">
+                                    <span class="n">{{ j.num }}</span>
+                                    <span class="pts" aria-hidden="true">{% for p in j.points %}<i class="pt pt--{{ p|lower }}"></i>{% endfor %}{% if j.nombre > 3 %}<i class="plus">+</i>{% endif %}</span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="cal-legende"><span><i class="pt pt--pending"></i>À valider</span><span><i class="pt pt--validated"></i>Validée</span><span><i class="pt pt--awaiting_validation"></i>Fin à valider</span><span><i class="pt pt--completed"></i>Terminée</span>{% if role == 'admin' %}<span class="charge-l">Chargé : {{ seuil }} missions ou plus</span>{% endif %}</p>
+            </section>
+
+            <section class="cal-liste" aria-labelledby="cal-jour-t">
+                <div class="cal-liste__tete">
+                    <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.veille})) }}" aria-label="Jour précédent">{{ icon('gauche') }}</a>
+                    <h2 id="cal-jour-t">{{ c.choisi == c.aujourdhui ? 'Aujourd’hui, ' }}{{ c.titreJour }}</h2>
+                    <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.lendemain})) }}" aria-label="Jour suivant">{{ icon('droite') }}</a>
+                </div>
+                {% if c.jourCharge %}<p class="statut statut--attente cal-charge">{{ icon('alerte') }}Jour chargé : {{ c.jour|length }} missions</p>{% endif %}
+                {% if c.jour is empty and c.jourAutres is empty %}
+                    <div class="cal-vide">{{ icon('calendrier') }}<p>{{ role == 'agent' ? 'Aucune mission ce jour-là.' : (role == 'proprio' ? 'Aucun ménage prévu ce jour-là.' : 'Aucune mission ce jour-là.') }}</p>
+                        {% if role == 'proprio' %}<a class="btn btn--secondaire btn--petit" href="{{ path('app_owner_request_new') }}">{{ icon('plus') }}Demander un ménage</a>{% endif %}
+                    </div>
+                {% else %}
+                    <ol class="cal-liste__items">
+                        {% for i in c.jour %}
+                            {% if c.maintenantApres is not null and loop.index0 == c.maintenantApres %}<li class="cal-maintenant" aria-label="Maintenant">Maintenant</li>{% endif %}
+                            <li>{% include 'calendrier/_mission.html.twig' with {i: i, role: role, lien: lien, heureMin: c.heureMin} only %}</li>
+                        {% endfor %}
+                        {% if c.maintenantApres is not null and c.maintenantApres == c.jour|length and c.jour is not empty %}<li class="cal-maintenant" aria-label="Maintenant">Maintenant</li>{% endif %}
+                        {% for a in c.jourAutres %}
+                            <li class="cal-autre cal-autre--{{ a.type }}">{{ icon(a.type == 'relance' ? 'telephone' : 'calendrier') }}<span>{% if a.heure %}<b>{{ a.heure }}</b> {% endif %}{{ a.nom }}</span><small>{{ a.type == 'relance' ? 'Prospection' : 'Google Agenda' }}</small></li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+            </section>
+        </aside>
+
+        <section class="cal-semaine" aria-labelledby="cal-sem-t">
+            <div class="cal-semaine__tete">
+                <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.precedenteSemaine})) }}" aria-label="Semaine précédente">{{ icon('gauche') }}</a>
+                <h2 id="cal-sem-t">Semaine {{ c.titreSemaine }}</h2>
+                <a class="icone-btn" href="{{ path('app_calendar', lien|merge({date: c.suivanteSemaine})) }}" aria-label="Semaine suivante">{{ icon('droite') }}</a>
+            </div>
+            <div class="cal-grille-cadre" tabindex="0" aria-label="Grille de la semaine (faites défiler)">
+                <div class="cal-grille" style="--h-nb: {{ c.heureMax - c.heureMin }}">
+                    <div class="cal-grille__coin"></div>
+                    {% for j in c.semaine %}
+                        <a class="cal-grille__jour{{ j.aujourdhui ? ' auj' }}{{ j.items|length >= seuil ? ' charge' }}" href="{{ path('app_calendar', lien|merge({date: j.date})) }}"{% if j.choisi %} aria-current="date"{% endif %}>
+                            <span>{{ j.libelle }}</span><b>{{ j.num }}</b>{% if role == 'admin' and j.items|length >= seuil %}<small class="cal-charge-b">{{ icon('alerte') }}Chargé</small>{% endif %}
+                        </a>
+                    {% endfor %}
+                    {% set journee = c.semaine|filter(j => j.journee is not empty) %}
+                    {% if journee is not empty %}
+                        <div class="cal-grille__coin cal-grille__coin--jour">Journée</div>
+                        {% for j in c.semaine %}<div class="cal-grille__journee">{% for a in j.journee %}<span class="cal-autre cal-autre--{{ a.type }}" title="{{ a.nom }}">{{ a.nom }}</span>{% endfor %}</div>{% endfor %}
+                    {% endif %}
+                    <div class="cal-grille__heures" aria-hidden="true">{% for h in c.heureMin..(c.heureMax - 1) %}<span style="--h: {{ h - c.heureMin }}">{{ '%02d'|format(h) }}:00</span>{% endfor %}{% if c.semaine|filter(j => j.aujourdhui)|length > 0 and c.maintenantMinutes >= c.heureMin * 60 and c.maintenantMinutes < c.heureMax * 60 %}<b class="cal-maintenant-h" style="--debut: {{ c.maintenantMinutes - c.heureMin * 60 }}">{{ c.maintenantHeure }}</b>{% endif %}</div>
+                    {% for j in c.semaine %}
+                        <div class="cal-grille__col{{ j.aujourdhui ? ' auj' }}" data-jour="{{ j.date }}">
+                            {% if deplacement %}
+                                {% for h in c.heureMin..(c.heureMax - 1) %}{% for mn in [0, 30] %}
+                                    <button type="button" class="cal-creneau" style="--h: {{ (h - c.heureMin) * 60 + mn }}" data-creneau-date="{{ j.date }}" data-creneau-heure="{{ '%02d:%02d'|format(h, mn) }}" aria-label="{{ j.libelle }} {{ j.num }} à {{ '%02d:%02d'|format(h, mn) }}"></button>
+                                {% endfor %}{% endfor %}
+                            {% endif %}
+                            {% for i in j.items %}
+                                {% if i.type == 'mission' %}
+                                    {% include 'calendrier/_mission.html.twig' with {i: i, role: role, lien: lien, grille: true, heureMin: c.heureMin} only %}
+                                {% else %}
+                                    <span class="cal-ev cal-ev--google cal-ev--grille" style="--debut: {{ i.minutes - c.heureMin * 60 }}; --duree: {{ i.duree }}; --col: {{ i.col }}; --cols: {{ i.cols }};"><span class="cal-ev__heure">{{ i.heure }}</span><span class="cal-ev__corps"><b class="cal-ev__nom">{{ i.nom }}</b><small>Google Agenda</small></span></span>
+                                {% endif %}
+                            {% endfor %}
+                            {% if j.aujourdhui and c.maintenantMinutes >= c.heureMin * 60 and c.maintenantMinutes < c.heureMax * 60 %}
+                                <span class="cal-ligne-or" style="--debut: {{ c.maintenantMinutes - c.heureMin * 60 }}" role="img" aria-label="Maintenant, {{ c.maintenantHeure }}{{ c.maintenantVotreHeure ? ' à votre heure' }}"></span>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <p class="cal-legende-sem">{{ icon('horloge') }}Heures du logement. Ligne dorée : maintenant{{ c.maintenantVotreHeure ? ', à votre heure' }}.</p>
+            {% if c.total == 0 %}<p class="cal-vide-semaine">{{ icon('info') }} Aucune mission sur cette période.</p>{% endif %}
+        </section>
+    </div>
+
+    <dialog class="cal-fenetre" id="cal-fenetre" aria-labelledby="fen-titre"{% if fenetre %} data-ouvrir{% endif %}>
+        {% if fenetre %}{% include 'calendrier/_fenetre.html.twig' with fenetre|merge({role: role, date: c.choisi, lien: lien}) only %}{% endif %}
+    </dialog>
+</div>
+{% endblock %}

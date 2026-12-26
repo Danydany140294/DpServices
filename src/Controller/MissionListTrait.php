@@ -35,6 +35,12 @@ trait MissionListTrait
      */
     private function backToList(Request $request, string $route, bool $recomputePage = false): RedirectResponse
     {
+        // LOT 4 : action lancée depuis la fenêtre du calendrier : retour au même jour du calendrier.
+        if ('calendrier' === $request->request->getString('_retour')) {
+            $date = $request->request->getString('_date');
+
+            return $this->redirectToRoute('app_calendar', 1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? ['date' => $date] : []);
+        }
         $params = self::listBackParams($request);
         if ($recomputePage) {
             unset($params['page']);

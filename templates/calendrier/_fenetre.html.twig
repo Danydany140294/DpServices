@@ -1,0 +1,65 @@
+{# LOT 4, choix 4.2 B : fenêtre compacte d'une mission (panneau du bas sur téléphone). Toutes les actions
+   permises au rôle ET au statut, visibles sans défiler ; le serveur revérifie chaque action (MissionWorkflow).
+   Variables : m (CleaningRequest), i (élément de CalendarBuilder), role ('admin', 'proprio', 'agent'), date (jour affiché). #}
+{% set libelle = role == 'agent' ? m.status|mission_status_agent : m.status|mission_status %}
+<div class="fen" data-fen-mission="{{ m.id }}">
+    <header class="fen__tete">
+        {% if m.property.photo %}
+            <img class="fen__photo" src="{{ asset('uploads/properties/' ~ m.property.photo) }}" alt="" width="64" height="64">
+        {% else %}
+            <span class="fen__photo fen__photo--vide" style="--c: {{ m.property.color ?: '#5A8670' }}">{{ icon('maison') }}</span>
+        {% endif %}
+        <div class="fen__titres">
+            <h2 class="fen__nom" id="fen-titre">{{ m.property.name }}</h2>
+            <p class="fen__quand">{{ quand }} · <b>{{ i.heure }}</b>–{{ i.heureFin }}{% if i.autre %}<br><small>{{ icon('horloge') }}{{ i.autre }}</small>{% endif %}</p>
+        </div>
+        <button type="button" class="icone-btn fen__fermer" data-fen-fermer aria-label="Fermer">{{ icon('croix') }}</button>
+    </header>
+
+    <dl class="fen__infos">
+        <div><dt>Statut</dt><dd>{% include '_interface/_statut_mission.html.twig' with {statut: m.status, pour: role == 'agent' ? 'agent' : ''} only %}{% if m.urgent and m.status == 'VALIDATED' %} <span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}</dd></div>
+        <div><dt>Prestation</dt><dd>{{ m.service.name }}{% if m.service.duration %} · {{ m.service.duration }} min{% endif %}</dd></div>
+        {% if role != 'agent' %}<div><dt>Agent</dt><dd>{{ m.assignedCleaner ? m.assignedCleaner.firstname ~ ' ' ~ m.assignedCleaner.lastname : 'À choisir' }}</dd></div>{% endif %}
+        {% if role == 'admin' %}<div><dt>Propriétaire</dt><dd>{{ m.property.owner.firstname }} {{ m.property.owner.lastname }}</dd></div>{% endif %}
+    </dl>
+
+    <div class="fen__actions">
+        {% if role == 'agent' %}
+            <a class="btn btn--principal" href="{{ path('app_cleaner_mission', {id: m.id}) }}">{{ icon('document') }}Ouvrir la fiche</a>
+        {% elseif role == 'proprio' %}
+            {% if mission_can('owner_edit', m) %}
+                <a class="btn btn--principal" href="{{ path('app_owner_request_edit', {id: m.id}) }}">{{ icon('crayon') }}Modifier</a>
+            {% endif %}
+            {% if mission_can('owner_cancel', m) %}
+                <form method="post" action="{{ path('app_owner_request_cancel', {id: m.id}) }}" data-confirm="Annuler le ménage du {{ quand }} à {{ i.heure }} ? Cette action ne peut pas être défaite." data-confirm-title="Annuler la demande" data-confirm-ok="Oui, annuler" data-confirm-back="Garder la demande" data-confirm-danger>
+                    <input type="hidden" name="_token" value="{{ csrf_token('owner_cancel' ~ m.id) }}">
+                    <input type="hidden" name="_retour" value="calendrier"><input type="hidden" name="_date" value="{{ date }}">
+                    <button type="submit" class="btn btn--danger">{{ icon('annuler') }}Annuler la demande</button>
+                </form>
+                {% if mission_cancel_deadline(m) %}<p class="fen__note">Annulation en ligne possible jusqu’au {{ mission_cancel_deadline(m)|date('d/m/Y à H:i', false) }} (heure du logement).</p>{% endif %}
+            {% elseif mission_owner_cancel_too_late(m) %}
+                <p class="fen__note">{{ icon('info') }} Moins de 24 h avant le ménage : pour annuler, contactez DP Services.</p>
+            {% endif %}
+            <a class="btn btn--secondaire" href="{{ path('app_owner_requests') }}">{{ icon('liste') }}Mes demandes</a>
+        {% else %}
+            {% if mission_can('validate', m) %}
+                <a class="btn btn--principal" href="{{ path('app_request_validate', {id: m.id}) }}">{{ icon('coche') }}Valider</a>
+            {% elseif m.status == 'AWAITING_VALIDATION' %}
+                <a class="btn btn--principal" href="{{ path('app_request_control', {id: m.id}) }}">{{ icon('oeil') }}Contrôler la fin</a>
+            {% elseif mission_can('reschedule', m) %}
+                <a class="btn btn--principal" href="{{ path('app_request_validate', {id: m.id}) }}">{{ icon('crayon') }}Modifier</a>
+            {% endif %}
+            {% if mission_can('reschedule', m) %}
+                <a class="btn btn--secondaire" href="{{ path('app_calendar', lien|default({})|merge({date: date, deplacer: m.id})) }}" data-fen-deplacer>{{ icon('calendrier') }}Déplacer</a>
+            {% endif %}
+            {% if mission_can('admin_cancel', m) %}
+                <form method="post" action="{{ path('app_request_cancel', {id: m.id}) }}" data-confirm="Annuler la mission {{ m.property.name }} du {{ quand }} ? L'agent et le propriétaire seront prévenus." data-confirm-title="Annuler la mission" data-confirm-ok="Oui, annuler" data-confirm-back="Garder la mission" data-confirm-danger>
+                    <input type="hidden" name="_token" value="{{ csrf_token('cancel' ~ m.id) }}">
+                    <input type="hidden" name="_retour" value="calendrier"><input type="hidden" name="_date" value="{{ date }}">
+                    <button type="submit" class="btn btn--danger">{{ icon('annuler') }}Annuler</button>
+                </form>
+            {% endif %}
+            <a class="btn btn--discret" href="{{ path('app_requests', {highlight: m.id}) }}">{{ icon('liste') }}Voir dans les demandes</a>
+        {% endif %}
+    </div>
+</div>

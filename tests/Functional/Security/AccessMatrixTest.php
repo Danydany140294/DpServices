@@ -110,6 +110,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_incident_photo' => ['GET', [self::ADMIN, self::CLEANER]], // l'agent de la matrice est l'auteur ; un autre agent → 403 (IncidentReportTest)
             'app_sync_status' => ['GET', $a],
             'app_calendar_move' => ['POST', $a],
+            'app_calendrier_deplacer' => ['POST', $a], // + jeton et MissionWorkflow, voir CalendrierPageTest
+            'app_calendrier_fenetre' => ['GET', self::LOGGED], // + contrôle par mission (MissionVoter), voir CalendrierPageTest
             'app_requests' => ['GET', $a],
             'app_requests_pending' => ['GET', $a],
             'app_request_new' => ['GET', $a],
@@ -294,6 +296,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_photo_delete' => ['id' => $ids['validated'], 'photo' => $ids['photo']],
             'app_mission_photo' => ['id' => $ids['photo']],
             'app_request_control' => ['id' => $ids['mission']],
+            'app_calendrier_fenetre', 'app_calendrier_deplacer' => ['id' => $ids['validated']],
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],

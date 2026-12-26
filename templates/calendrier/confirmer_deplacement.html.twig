@@ -1,0 +1,27 @@
+{# LOT 4, choix 4.3 B : confirmation avant tout déplacement (rien n'est encore changé). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Confirmer le déplacement — DP Services{% endblock %}
+{% block page_title %}Confirmer le déplacement{% endblock %}
+
+{% block stylesheets %}{{ encore_entry_link_tags('calendar') }}{% endblock %}
+
+{% block body %}
+<section class="cal-confirmer" aria-labelledby="conf-t">
+    <h1 id="conf-t" class="cal-confirmer__titre">Déplacer {{ m.property.name }} ?</h1>
+    <p class="texte-2">Rien n’est encore changé. Jour et heure du logement{{ avant.zone ? ' (' ~ avant.zone ~ ')' }}.</p>
+    <ol class="cal-confirmer__etapes">
+        <li><span>Avant</span><b>{{ avant.quand|capitalize }} à {{ avant.heure }}</b></li>
+        <li class="apres"><span>Après</span><b>{{ apres.quand|capitalize }} à {{ apres.heure }}</b>{% if apres.autre %}<small>{{ icon('horloge') }}{{ apres.autre }}</small>{% endif %}</li>
+    </ol>
+    {% if alerte %}<p class="alerte alerte--attention">{{ icon('alerte') }}<span>{{ alerte }} Vous pouvez quand même confirmer.</span></p>{% endif %}
+    <p>{{ m.assignedCleaner ? 'L’agent (' ~ m.assignedCleaner.firstname ~ ') et le propriétaire seront prévenus.' : 'Le propriétaire sera prévenu.' }} Google Agenda sera mis à jour.</p>
+    <form method="post" action="{{ path('app_calendrier_deplacer', {id: m.id}) }}" class="cal-confirmer__boutons">
+        <input type="hidden" name="_token" value="{{ csrf_token('calendrier_deplacer' ~ m.id) }}">
+        <input type="hidden" name="date" value="{{ apres.date }}"><input type="hidden" name="heure" value="{{ apres.heure }}"><input type="hidden" name="confirme" value="1">
+        <button type="submit" class="btn btn--principal">{{ icon('coche') }}Confirmer le déplacement</button>
+        <a class="btn btn--secondaire" href="{{ path('app_calendar', {date: apres.date, deplacer: m.id}) }}">Choisir un autre créneau</a>
+        <a class="btn btn--discret" href="{{ path('app_calendar', {date: avant.date}) }}">Abandonner</a>
+    </form>
+</section>
+{% endblock %}

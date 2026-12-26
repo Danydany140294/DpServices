@@ -1,0 +1,28 @@
+{# LOT 4 : une mission dans la liste du jour ou dans la grille. Variables : i (élément de CalendarBuilder), role, grille (bool).
+   L'heure du logement d'abord, puis « soit … à votre heure » si elle diffère. Le lien marche sans JavaScript
+   (la page s'ouvre avec la fenêtre) ; avec JavaScript, la fenêtre s'ouvre sans recharger. #}
+{% set st = {
+    PENDING: ['attente', 'sablier'], PENDING_MODIFICATION: ['attente', 'sablier'], VALIDATED: ['confirmee', 'calendrier-coche'],
+    AWAITING_VALIDATION: ['fin', 'drapeau'], COMPLETED: ['terminee', 'terminee'], CANCELLED: ['annulee', 'annuler'],
+}[i.statut] ?? ['attente', 'sablier'] %}
+{% set libelle = role == 'agent' ? i.statut|mission_status_agent : i.statut|mission_status %}
+{% if i.etat == 'encours' %}{% set st = ['encours', 'balai'] %}{% set libelle = 'En cours' %}{% elseif i.etat == 'retard' and role != 'proprio' %}{% set st = ['retard', 'alerte'] %}{% set libelle = 'En retard' %}{% endif %}
+<a class="cal-ev cal-ev--{{ st[0] }}{{ grille|default(false) ? ' cal-ev--grille' }}{{ grille|default(false) and i.cols >= 3 ? ' cal-ev--cascade' }}{{ i.etat in ['passee', 'finie'] ? ' cal-ev--passee' }}"
+   href="{{ path('app_calendar', lien|merge({date: i.date, mission: i.id})) }}" data-mission="{{ i.id }}"
+   style="--c: {{ i.couleur }};{% if grille|default(false) %} --debut: {{ i.minutes - heureMin * 60 }}; --duree: {{ i.duree }}; --col: {{ i.col }}; --cols: {{ i.cols }};{% endif %}"
+   aria-label="{{ i.nom }}, {{ i.heure }}{{ i.autre ? ', ' ~ i.autre }}, {{ libelle }}{{ i.prestation ? ', ' ~ i.prestation }}{{ role != 'agent' and i.agent ? ', agent ' ~ i.agent }}">
+    {% if grille|default(false) %}
+    <span class="cal-ev__corps">
+        <b class="cal-ev__nom"><span class="cal-ev__h">{{ i.heure }}</span> {{ i.nom }}</b>
+    {% else %}
+    <span class="cal-ev__heure">{{ i.heure }}<small>{{ i.heureFin }}</small></span>
+    <span class="cal-ev__corps">
+        <b class="cal-ev__nom">{{ i.nom }}</b>
+    {% endif %}
+        {% if i.autre %}<small class="cal-ev__autre">{{ icon('horloge') }}{{ grille|default(false) ? i.autre|replace({' à votre heure': ''}) : i.autre }}</small>{% endif %}
+        {% if not grille|default(false) %}
+            <span class="cal-ev__detail">{{ i.prestation }}{% if role != 'agent' %} · {{ i.agent ?: 'Agent à choisir' }}{% endif %}</span>
+        {% endif %}
+        <span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ libelle }}</span>{% if i.urgent and i.statut == 'VALIDATED' %} <span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
+    </span>
+</a>
