@@ -3,9 +3,25 @@
 {% block title %}Connexion{% endblock %}
 
 {% block formulaire %}
+    {% if demo_site() %}
+        {# Partie 4 : démonstration seulement, entrer en un clic dans un rôle (aucun mot de passe à connaître). #}
+        <div class="cx-demo" data-demo-roles>
+            <p class="cx-demo__titre">Démonstration : données inventées</p>
+            <p class="cx-demo__aide">Entrez en un clic, sans mot de passe :</p>
+            {% for role, libelle in {admin: 'Administrateur', proprietaire: 'Propriétaire', agent: 'Agent de ménage'} %}
+                <form method="post" action="{{ path('app_demo_entrer', {role: role}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('demo_entrer') }}">
+                    <button type="submit" class="btn btn--secondaire btn--plein" aria-label="Entrer comme {{ libelle|lower }}">{{ icon(role == 'admin' ? 'reglages' : (role == 'agent' ? 'balai' : 'maison')) }}{{ libelle }}</button>
+                </form>
+            {% endfor %}
+        </div>
+    {% endif %}
     <form method="post" class="cx-form" novalidate>
         <div><p class="surtitre">Agents, propriétaires, administrateurs</p><h1>Connexion</h1></div>
-        {% if demo_mode %}<p class="alerte alerte--info" data-demo-accounts>{{ icon('info') }}<span>Démonstration : connectez-vous avec admin@{{ demo_email_domain }}, proprietaire1@{{ demo_email_domain }} ou menage1@{{ demo_email_domain }} (mot de passe communiqué sur la page de présentation). Données inventées.</span></p>{% endif %}
+        {% for message in app.flashes('error') %}
+            <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>{{ message }}</span></p>
+        {% endfor %}
+        {% if demo_mode and not demo_site() %}<p class="alerte alerte--info" data-demo-accounts>{{ icon('info') }}<span>Démonstration : connectez-vous avec admin@{{ demo_email_domain }}, proprietaire1@{{ demo_email_domain }} ou menage1@{{ demo_email_domain }} (mot de passe communiqué sur la page de présentation). Données inventées.</span></p>{% endif %}
         {% for message in app.flashes('success') %}
             <p class="alerte alerte--ok" role="status">{{ icon('terminee') }}<span>{{ message }}</span></p>
         {% endfor %}

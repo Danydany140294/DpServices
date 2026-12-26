@@ -10,6 +10,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    {% if demo_site() %}<meta name="robots" content="noindex, nofollow">{% endif %}
     {% include '_interface/_tete.html.twig' %}
     {% block tete %}{% endblock %}
     <title>{% block title %}Connexion{% endblock %} — DP Services</title>

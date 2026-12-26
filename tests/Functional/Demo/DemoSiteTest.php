@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Tests\Functional\Demo;
+
+use App\Command\DemoResetCommand;
+use App\Entity\CleaningRequest;
+use App\Entity\CompanySettings;
+use App\Entity\Devis;
+use App\Entity\Incident;
+use App\Entity\MissionChecklistItem;
+use App\Entity\MissionPhoto;
+use App\Entity\Sector;
+use App\Entity\User;
+use App\Entity\Vitrine;
+use App\EventSubscriber\DemoGuardSubscriber;
+use App\Service\AppMode;
+use App\Service\Demo\DemoDataSeeder;
+use App\Service\Demo\DemoSite;
+use App\Service\Owner\OwnerReady;
+use App\Tests\Support\AppWebTestCase;
+use Doctrine\DBAL\Connection;
+use Symfony\Component\Console\Tester\CommandTester;
+
+/**
+ * Partie 4 A (27/12/2026) : démo vivante, connexion en un clic, jamais indexée, impossible à bloquer
+ * par un visiteur, et rien de tout cela sur le vrai site.
+ */
+final class DemoSiteTest extends AppWebTestCase
+{
+    private function activerDemo(): void
+    {
+        // Le service est déjà créé par le noyau : on force son état (équivaut à DEMO_MODE=1 et une base « demo »).
+        $site = static::getContainer()->get(DemoSite::class);
+        (new \ReflectionProperty(DemoSite::class, 'actif'))->setValue($site, true);
+    }
+
+    private function seed(): void
+    {
+        $c = static::getContainer();
+        $t = new CommandTester(new DemoResetCommand(new AppMode(true, true), $c->get(Connection::class), $c->get(DemoDataSeeder::class), 'mot-de-passe-demo', 'test', ''));
+        self::assertSame(0, $t->execute([]), $t->getDisplay());
+        $this->em->clear();
+    }
+
+    public function testRienDeLaDemoSurLeVraiSite(): void
+    {
+        $this->client->request('GET', '/login');
+        self::assertSelectorNotExists('[data-demo-roles]');
+        self::assertNotSame('noindex, nofollow, noarchive', $this->client->getResponse()->headers->get('X-Robots-Tag'));
+        $this->client->request('POST', '/demo/entrer/admin', ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/robots.txt');
+        self::assertResponseStatusCodeSame(404);
+        // DEMO_MODE seul ne suffit pas : il faut aussi une base dont le nom contient « demo ».
+        $c = static::getContainer();
+        self::assertFalse((new DemoSite(new AppMode(true, true), $c->get(Connection::class), 'prod', ''))->actif());
+    }
+
+    public function testDemoVivantePourLesTroisRoles(): void
+    {
+        $this->seed();
+        $missions = $this->em->getRepository(CleaningRequest::class);
+        self::assertNotEmpty($missions->findBy(['status' => CleaningRequest::STATUS_COMPLETED]));
+        self::assertNotEmpty($missions->findBy(['status' => CleaningRequest::STATUS_AWAITING_VALIDATION]));
+        self::assertNotEmpty($missions->findBy(['status' => CleaningRequest::STATUS_PENDING]));
+        self::assertGreaterThan(20, $this->em->getRepository(MissionPhoto::class)->count([]));
+        self::assertGreaterThan(50, $this->em->getRepository(MissionChecklistItem::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Incident::class)->count(['status' => Incident::STATUS_OPEN]));
+        self::assertSame(3, $this->em->getRepository(Devis::class)->count([]));
+        self::assertTrue($this->em->find(Vitrine::class, Vitrine::SINGLE_ID)?->isPubliee());
+        self::assertSame(DemoDataSeeder::NOM_FICTIF, $this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID)?->getName());
+        self::assertSame('Indian/Reunion', $this->em->getRepository(Sector::class)->findOneBy(['name' => 'la reunion'])?->getTimezone());
+
+        // Missions du jour pour Léa : une terminée, une en cours, une à faire.
+        $lea = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::CLEANER_EMAIL]);
+        $jour = $missions->findBy(['assignedCleaner' => $lea, 'scheduledDate' => new \DateTime('today')]);
+        self::assertGreaterThanOrEqual(3, \count($jour));
+        self::assertNotEmpty(array_filter($jour, fn (CleaningRequest $m) => null !== $m->getStartedAt() && CleaningRequest::STATUS_VALIDATED === $m->getStatus()), 'une mission en cours');
+
+        // Camille voit « Votre logement est prêt » pour un seul ménage, avec ses photos.
+        $camille = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::OWNER_EMAIL]);
+        $prets = static::getContainer()->get(OwnerReady::class)->prets($camille);
+        self::assertCount(1, array_filter($prets, fn (array $p) => $p['ouvrir']));
+        self::assertNotNull($prets[0]['photo']);
+
+        // Toutes les adresses restent fictives.
+        foreach ($this->em->getRepository(User::class)->findAll() as $u) {
+            self::assertStringEndsWith('.test', (string) $u->getEmail());
+        }
+    }
+
+    public function testEntrerEnUnClicDansChaqueRole(): void
+    {
+        $this->seed();
+        $this->activerDemo();
+        $this->client->request('GET', '/login');
+        self::assertSelectorExists('[data-demo-roles]');
+        self::assertSame('noindex, nofollow, noarchive', $this->client->getResponse()->headers->get('X-Robots-Tag'));
+
+        $this->client->request('POST', '/demo/entrer/agent', ['_token' => 'faux']);
+        self::assertNotSame(302, $this->client->getResponse()->getStatusCode(), 'jeton obligatoire');
+
+        foreach (['admin' => 'ROLE_ADMIN', 'proprietaire' => 'ROLE_OWNER', 'agent' => 'ROLE_CLEANER'] as $role => $attendu) {
+            $this->client->request('POST', '/demo/entrer/'.$role, ['_token' => $this->csrf('demo_entrer')]);
+            self::assertResponseRedirects('/dashboard');
+            $token = static::getContainer()->get('security.token_storage')->getToken();
+            self::assertContains($attendu, $token?->getUser()?->getRoles() ?? []);
+            $this->logout();
+        }
+
+        $this->client->request('GET', '/robots.txt');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Disallow: /', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testUnVisiteurNePeutPasBloquerLaDemo(): void
+    {
+        $this->seed();
+        $this->activerDemo();
+        $admin = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::ADMIN_EMAIL]);
+        $camille = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::OWNER_EMAIL]);
+        $this->login($admin);
+
+        // Comptes de démo : ni désactivation, ni suppression, ni modification.
+        $this->client->request('POST', '/admin/users/'.$camille->getId().'/toggle', ['_token' => $this->csrf('toggle'.$camille->getId())]);
+        self::assertResponseRedirects('/admin/users');
+        self::assertTrue($this->reload($camille)->isActive());
+        $this->client->request('POST', '/admin/users/'.$camille->getId().'/delete', ['_token' => $this->csrf('delete'.$camille->getId())]);
+        self::assertNotNull($this->reload($camille));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'sert à tous les visiteurs');
+
+        // Un compte créé par le visiteur reste modifiable.
+        $autre = $this->createUser('ROLE_OWNER', ['email' => 'visiteur@exemple.test']);
+        $this->client->request('POST', '/admin/users/'.$autre->getId().'/toggle', ['_token' => $this->csrf('toggle'.$autre->getId())]);
+        self::assertFalse($this->reload($autre)->isActive());
+
+        // Photos de fin envoyées par un visiteur : refusées avec une explication, rien n'est enregistré.
+        $lea = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::CLEANER_EMAIL]);
+        $mission = $this->em->getRepository(CleaningRequest::class)->findOneBy(['assignedCleaner' => $lea, 'status' => CleaningRequest::STATUS_VALIDATED]);
+        $avant = $this->em->getRepository(MissionPhoto::class)->count([]);
+        $this->logout();
+        $this->login($lea);
+        $fichier = tempnam(sys_get_temp_dir(), 'demo').'.jpg';
+        imagejpeg(imagecreatetruecolor(20, 20), $fichier);
+        $this->client->request('POST', '/cleaner/mission/'.$mission->getId().'/photos', ['client_id' => 'abcdef0123456789', 'room' => 'Séjour'], [
+            'photo' => new \Symfony\Component\HttpFoundation\File\UploadedFile($fichier, 'photo.jpg', 'image/jpeg', null, true),
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(DemoGuardSubscriber::MESSAGE_FICHIER, json_decode((string) $this->client->getResponse()->getContent(), true)['message'] ?? null);
+        self::assertSame($avant, $this->em->getRepository(MissionPhoto::class)->count([]));
+        @unlink($fichier);
+        $this->logout();
+
+        // Mot de passe oublié : refusé, aucun e-mail.
+        $this->client->request('GET', '/mot-de-passe/oublie');
+        $this->client->request('POST', '/mot-de-passe/oublie', ['email' => DemoDataSeeder::ADMIN_EMAIL]);
+        self::assertResponseRedirects('/login');
+        self::assertEmailCount(0);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', DemoGuardSubscriber::MESSAGE_MDP);
+    }
+}

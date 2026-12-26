@@ -53,6 +53,9 @@ security:
         - { path: ^/webhook/brevo/sms$, roles: PUBLIC_ACCESS }
         # Session 4, point B7 : surveillance externe (200/503, aucune information).
         - { path: ^/health$, roles: PUBLIC_ACCESS }
+        # Partie 4 : démonstration seulement (404 ailleurs) : entrer en un clic, robots.txt.
+        - { path: ^/demo/entrer/, roles: PUBLIC_ACCESS }
+        - { path: ^/robots\.txt$, roles: PUBLIC_ACCESS }
         # Désinscription de la prospection (décision 5) : public, protégé par signature.
         - { path: ^/stop/, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_ADMIN }

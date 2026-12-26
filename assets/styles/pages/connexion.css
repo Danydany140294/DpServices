@@ -95,3 +95,10 @@
   .cx { padding-left: 12px; padding-right: 12px; }
   .cx-carte { padding: 18px 14px 16px; }
 }
+
+/* Partie 4 : démonstration, entrer en un clic dans un rôle (au-dessus du formulaire). */
+.cx-demo { display: grid; gap: 10px; width: 100%; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 25%, transparent); }
+.cx-demo__titre { margin: 0; font-weight: 700; font-size: 16px; }
+.cx-demo__aide { margin: 0 0 4px; font-size: 15px; opacity: .9; }
+.cx-demo form { margin: 0; }
+.cx-demo .btn { min-height: 48px; justify-content: flex-start; }

@@ -56,7 +56,7 @@ final class DemoModeTest extends AppWebTestCase
 
         self::assertNull($this->em->getRepository(User::class)->findOneBy(['email' => 'vrai-client@example.test']));
         $users = $this->em->getRepository(User::class)->findAll();
-        self::assertCount(6, $users);
+        self::assertCount(7, $users);
         foreach ($users as $u) {
             self::assertStringEndsWith('.test', $u->getEmail(), 'Domaine réservé, jamais une vraie adresse');
             self::assertStringStartsWith('063998', $u->getPhone(), 'Plage de numéros fictifs');
@@ -71,17 +71,17 @@ final class DemoModeTest extends AppWebTestCase
         // Secteurs au format des formulaires (montpellier, nimes) : sinon la première
         // modification d'un logement ou d'un agent effaçait le secteur sans le dire.
         foreach ($users as $u) {
-            self::assertContains($u->getSector(), [null, 'montpellier', 'nimes'], (string) $u->getEmail());
+            self::assertContains($u->getSector(), [null, 'montpellier', 'nimes', 'la reunion'], (string) $u->getEmail());
         }
         foreach ($this->em->getRepository(\App\Entity\Property::class)->findAll() as $p) {
-            self::assertContains($p->getSector(), ['montpellier', 'nimes'], (string) $p->getName());
+            self::assertContains($p->getSector(), ['montpellier', 'nimes', 'la reunion'], (string) $p->getName());
         }
 
         // Deuxième passage : même résultat, pas d'accumulation.
         $again = $this->command(true);
         self::assertSame(0, $again->execute([]), $again->getDisplay());
         $this->em->clear();
-        self::assertCount(6, $this->em->getRepository(User::class)->findAll());
+        self::assertCount(7, $this->em->getRepository(User::class)->findAll());
 
         unset($real);
     }

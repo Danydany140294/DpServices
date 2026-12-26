@@ -46,6 +46,9 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_brevo_sms_webhook' => ['POST', self::ALL], // session 4, point A4 : protégé par jeton (404 si non configuré), voir SmsStopTest
             'app_logout' => ['POST', self::ALL], // sans jeton : refusé, voir LogoutTest
             'app_activation' => ['GET', self::ALL], // jeton inconnu → 404, voir AccountActivationTest
+            // Partie 4 : n'existent que sur la démonstration (404 ailleurs), voir DemoSiteTest.
+            'app_demo_entrer' => ['POST', self::ALL],
+            'app_robots' => ['GET', self::ALL],
             // Partie 2 b : connecté → renvoyé vers son tableau de bord ; jeton inconnu → 404 (PasswordResetTest).
             'app_forgot_password' => ['GET', self::ALL],
             'app_reset_password' => ['GET', self::ALL],
@@ -285,7 +288,7 @@ final class AccessMatrixTest extends AppWebTestCase
                     self::assertNotSame(403, $status, $label.' : refus inattendu');
                     // La déconnexion renvoie logiquement vers /login.
                     self::assertFalse('app_logout' !== $route && self::ANON !== $role && str_ends_with($location, '/login'), $label.' : renvoyé vers la connexion');
-                    if (!in_array($route, ['app_activation', 'app_prospect_unsubscribe', 'app_reset_password'], true)) {
+                    if (!in_array($route, ['app_activation', 'app_prospect_unsubscribe', 'app_reset_password', 'app_robots'], true)) {
                         self::assertNotSame(404, $status, $label.' : page introuvable');
                     }
                 }
@@ -318,6 +321,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],
             'app_tarif_edit', 'app_tarif_toggle' => ['id' => $ids['tarif']],
+            'app_demo_entrer' => ['role' => 'admin'],
             'app_sector_edit', 'app_sector_delete' => ['id' => $ids['sector']],
             'app_company_settings_photo_remove' => ['nom' => str_repeat('0', 32)],
             'app_property_edit', 'app_property_delete' => ['id' => $ids['property']],

@@ -39,6 +39,8 @@ final class DemoAccountsTest extends AppWebTestCase
             'proprietaire3@exemple-demo.test' => 'ROLE_OWNER',
             'menage1@exemple-demo.test' => 'ROLE_CLEANER',
             'menage2@exemple-demo.test' => 'ROLE_CLEANER',
+            // Partie 4 : agente du secteur La Réunion (fuseau Indian/Reunion).
+            'menage3@exemple-demo.test' => 'ROLE_CLEANER',
         ];
         $hasher = static::getContainer()->get('security.user_password_hasher');
         foreach ($expected as $email => $role) {
@@ -50,7 +52,7 @@ final class DemoAccountsTest extends AppWebTestCase
                 self::assertNotEmpty($this->em->getRepository(Property::class)->findBy(['owner' => $u]), $email.' a au moins un logement');
             }
         }
-        self::assertCount(6, $this->em->getRepository(User::class)->findAll());
+        self::assertCount(7, $this->em->getRepository(User::class)->findAll());
     }
 
     public function testDefaultDomainIsReservedAndInvalidDomainRefused(): void

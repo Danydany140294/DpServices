@@ -4,19 +4,36 @@ namespace App\Service\Demo;
 
 use App\Entity\CleaningRequest;
 use App\Entity\CleaningService;
+use App\Entity\CompanySettings;
+use App\Entity\Devis;
+use App\Entity\DevisLigne;
+use App\Entity\Incident;
 use App\Entity\Lead;
 use App\Entity\LeadCategory;
+use App\Entity\MissionChecklistItem;
+use App\Entity\MissionPhoto;
 use App\Entity\Notification;
 use App\Entity\Property;
+use App\Entity\Sector;
 use App\Entity\User;
+use App\Entity\Vitrine;
 use App\Service\GoogleSyncService;
+use App\Service\Tarif\TarifCatalog;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * Données INVENTÉES de l'installation de démonstration (décision 1).
  * Noms, adresses, e-mails (domaine réservé .test) et téléphones (plage
  * fictive 06 39 98) ne correspondent à personne.
+ *
+ * Partie 4 (27/12/2026) : démo « vivante » pour un portfolio. Les trois rôles ont de quoi montrer :
+ * plusieurs propriétaires et logements (métropole et La Réunion), missions passées, du jour et à venir,
+ * checklists, photos de fin, « Votre logement est prêt », un problème signalé, des devis, des prospects,
+ * des rapports, une vitrine publiée aux informations clairement fictives. Toutes les dates sont relatives
+ * au jour de la remise à zéro. Photos : série d'ambiance libre de droits « Lumière du Sud »
+ * (public/images/ambiance, voir CREDITS.md), jamais un vrai logement.
  */
 final class DemoDataSeeder
 {
@@ -30,6 +47,11 @@ final class DemoDataSeeder
     public const OWNER_EMAIL = 'proprietaire1@'.self::DEFAULT_DOMAIN;
     public const CLEANER_EMAIL = 'menage1@'.self::DEFAULT_DOMAIN;
 
+    /** Nom affiché partout dans la démo : jamais celui de la vraie entreprise. */
+    public const NOM_FICTIF = 'Conciergerie Exemple (démonstration)';
+
+    private const CHECKLIST = "Entrée : Sol aspiré et lavé\nCuisine : Plan de travail et évier\nCuisine : Électroménager essuyé\nSalle de bain : Douche et robinetterie\nSalle de bain : Serviettes propres\nChambre : Lits faits avec draps propres\nSéjour : Poussière et coussins";
+
     public static function isValidDomain(string $domain): bool
     {
         return 1 === preg_match('/^(?=.{3,100}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/', $domain);
@@ -38,6 +60,12 @@ final class DemoDataSeeder
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $hasher,
+        #[Autowire('%kernel.project_dir%/public/images/ambiance/sud')]
+        private readonly string $ambiance,
+        #[Autowire('%app.property_photos_dir%')]
+        private readonly string $propertyDir,
+        #[Autowire('%app.mission_photos_dir%')]
+        private readonly string $missionDir,
     ) {
     }
 
@@ -49,6 +77,7 @@ final class DemoDataSeeder
         $at = '@'.$domain;
         // Les tables viennent d'être vidées (identifiants réutilisés) : on oublie les objets en mémoire.
         $this->em->clear();
+        $maintenant = new \DateTimeImmutable();
 
         $categories = [];
         foreach (['Conciergerie Airbnb' => 50, 'Gestion locative' => 30, 'Agence immobilière' => 20, 'Location saisonnière' => 25, 'Hôtellerie' => 35, 'Services immobiliers' => 15, 'Ménage professionnel' => 40, 'Ménage particulier' => 20] as $name => $bonus) {
@@ -57,16 +86,38 @@ final class DemoDataSeeder
             $categories[] = $c;
         }
 
-        foreach (\App\Service\Tarif\TarifCatalog::entities() as $t) {
+        $tarifs = [];
+        foreach (TarifCatalog::entities() as $t) {
             $this->em->persist($t);
+            $tarifs[(string) $t->getCode()] = $t;
         }
 
+        foreach ([['montpellier', 'Europe/Paris'], ['nimes', 'Europe/Paris'], ['la reunion', 'Indian/Reunion']] as [$nom, $fuseau]) {
+            $this->em->persist(new Sector($nom, $fuseau));
+        }
+
+        // Prestations à planifier de la grille (durées décidées par le gérant), plus deux prestations courantes.
         $services = [];
-        foreach ([[GoogleSyncService::DEFAULT_SERVICE_NAME, 120], ['Ménage approfondi', 240], ['Check-in / Check-out', 30]] as [$name, $duration]) {
+        foreach (TarifCatalog::PRESTATIONS as $p) {
+            $s = (new CleaningService())->setName($p['nom'])->setDuration($p['duree'] ?? 0)->setDureeAFixer(null === $p['duree'])->setChecklistTemplate(self::CHECKLIST);
+            $this->em->persist($s);
+            $services[$p['nom']] = $s;
+        }
+        foreach ([[GoogleSyncService::DEFAULT_SERVICE_NAME, 120], ['Check-in / Check-out', 30]] as [$name, $duration]) {
             $s = (new CleaningService())->setName($name)->setDuration($duration);
             $this->em->persist($s);
-            $services[] = $s;
+            $services[$name] = $s;
         }
+        $seul = $services['Ménage seul — 45 à 65 m²'];
+        $linge = $services['Ménage + linge — 45 à 65 m²'];
+        $petit = $services['Ménage + linge — jusqu’à 45 m²'];
+        $grand = $services['Ménage + linge — 65 à 90 m²'];
+        $approfondi = $services['Ménage approfondi'];
+
+        $settings = (new CompanySettings())->setName(self::NOM_FICTIF)->setPhone('06 39 98 01 00')->setEmail('contact'.$at)
+            ->setAddress('1 rue de l’Exemple, 34000 Montpellier (adresse fictive)')->setTagline('Démonstration — entreprise fictive')
+            ->setEmailSignature('L’équipe de démonstration')->setDefaultService($linge)->setTempsTrajetMinutes(15);
+        $this->em->persist($settings);
 
         $admin = $this->user('admin'.$at, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');
         $owners = [
@@ -75,71 +126,226 @@ final class DemoDataSeeder
             $this->user('proprietaire3'.$at, 'Nora', 'Inventée', 'ROLE_OWNER', null, $password, '0639980106'),
         ];
         $cleaners = [
-            $this->user('menage1'.$at, 'Léa', 'Test', 'ROLE_CLEANER', 'montpellier', $password, '0639980103'),
-            $this->user('menage2'.$at, 'Yanis', 'Essai', 'ROLE_CLEANER', 'nimes', $password, '0639980104'),
+            'montpellier' => $this->user('menage1'.$at, 'Léa', 'Test', 'ROLE_CLEANER', 'montpellier', $password, '0639980103'),
+            'nimes' => $this->user('menage2'.$at, 'Yanis', 'Essai', 'ROLE_CLEANER', 'nimes', $password, '0639980104'),
+            'la reunion' => $this->user('menage3'.$at, 'Maëlle', 'Démo', 'ROLE_CLEANER', 'la reunion', $password, '0639980105'),
         ];
 
+        $photosLogement = $this->copierPhotos($this->propertyDir, 'demo-logement');
         $properties = [];
         foreach ([
-            ['Studio Écusson', 'Montpellier', 'montpellier', '#039be5', 0],
-            ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0],
-            ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0],
-            ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1],
-            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 2],
-            ['Maison Garrigue', 'Nîmes', 'nimes', '#0b8043', 2],
-        ] as $i => [$name, $city, $sector, $color, $ownerIndex]) {
+            ['Studio Écusson', 'Montpellier', 'montpellier', '#039be5', 0, $petit],
+            ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0, $linge],
+            ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0, $grand],
+            ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1, $linge],
+            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 1, $seul],
+            ['Maison Garrigue', 'Nîmes', 'nimes', '#0b8043', 2, $grand],
+            ['Case créole des Filaos', 'Saint-Paul (La Réunion)', 'la reunion', '#e67c73', 2, $linge],
+        ] as $i => [$name, $city, $sector, $color, $ownerIndex, $service]) {
             $p = new Property();
             $p->setName($name)->setCity($city)->setSector($sector)->setColor($color)
-                ->setAddress(sprintf('%d rue de l\'Exemple', 10 + $i))->setOwner($owners[$ownerIndex]);
+                ->setAddress(sprintf('%d rue de l\'Exemple', 10 + $i))->setOwner($owners[$ownerIndex])
+                ->setInstructions('Logement fictif de démonstration. Clés dans la boîte à clés (code inventé).')
+                ->setPhoto($photosLogement[$i % max(1, \count($photosLogement))]['nom'] ?? null);
             $this->em->persist($p);
-            $properties[] = $p;
+            $properties[] = ['p' => $p, 'service' => $service];
         }
 
-        // Missions de J-20 à J+20 : passées terminées, une à valider, futures validées ou en attente.
+        // Missions de J-24 à J+20 : passées terminées (photos et checklist), deux à valider, celles du jour
+        // (une terminée, une en cours, une à faire), futures validées ou en attente.
+        $photosFin = $this->copierPhotos($this->missionDir, 'demo-fin');
         $missions = 0;
-        for ($day = -20; $day <= 20; $day += 2) {
+        $terminees = [];
+        for ($day = -24; $day <= 20; $day += 2) {
             foreach ([0, 1] as $slot) {
-                $property = $properties[($day + 20 + $slot) % count($properties)];
-                $cleaner = 'nimes' === $property->getSector() ? $cleaners[1] : $cleaners[0];
+                $l = $properties[(intdiv($day + 24, 2) + $slot * 3) % \count($properties)];
                 $status = match (true) {
                     $day < -2 => CleaningRequest::STATUS_COMPLETED,
                     $day < 0 => CleaningRequest::STATUS_AWAITING_VALIDATION,
                     $day > 10 && $slot => CleaningRequest::STATUS_PENDING,
                     default => CleaningRequest::STATUS_VALIDATED,
                 };
-                $m = new CleaningRequest();
-                $m->setProperty($property)->setService($services[$day % 6 ? 0 : 1])
-                    ->setScheduledDate(new \DateTime(sprintf('%+d days', $day)))
-                    ->setScheduledTime(new \DateTime($slot ? '14:00' : '10:30'))
-                    ->setStatus($status);
-                if (CleaningRequest::STATUS_PENDING !== $status) {
-                    $m->setAssignedCleaner($cleaner)->setAssignedAt(new \DateTime(sprintf('%+d days', $day - 5)));
+                $m = $this->mission($l['p'], 0 === $day % 8 && $day < 0 ? $approfondi : $l['service'], $day, $slot ? '14:00' : '10:30', $status, $cleaners);
+                if (CleaningRequest::STATUS_COMPLETED === $status) {
+                    $terminees[] = $m;
                 }
-                $this->em->persist($m);
+                if (\in_array($status, [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
+                    $this->checklist($m, true);
+                    $this->photosFin($m, $photosFin, $day);
+                }
                 ++$missions;
             }
         }
+        // Aujourd'hui pour Léa : une faite (photos), une en cours, une à faire.
+        [$studio, $t2, $loft] = [$properties[0]['p'], $properties[1]['p'], $properties[4]['p']];
+        // Heures du jour calées sur le moment de la remise à zéro (toutes les 6 heures, nuit comprise) :
+        // jamais une mission « faite » ou « en cours » dans le futur, jamais une heure d'hier.
+        $minuit = $maintenant->setTime(0, 0);
+        $borne = static fn (\DateTimeImmutable $d): \DateTimeImmutable => max($minuit, min($d, $minuit->setTime(23, 30)));
+        $debutFaite = $borne($maintenant->modify('-150 minutes'));
+        $finFaite = min($maintenant, $debutFaite->modify('+45 minutes'));
+        $debutEnCours = $borne($maintenant->modify('-30 minutes'));
+        $aFaireA = $borne($maintenant->modify('+3 hours'));
+        $faite = $this->mission($studio, $petit, 0, $debutFaite->format('H:i'), CleaningRequest::STATUS_COMPLETED, $cleaners);
+        $this->checklist($faite, true);
+        $this->photosFin($faite, $photosFin, 0);
+        $faite->setStartedAt($debutFaite)->setFinishedAt($finFaite)->setCompletedAt(min($maintenant, $finFaite->modify('+5 minutes')));
+        // Camille verra « Votre logement est prêt » pour ce ménage (et seulement celui-là).
+        $faite->setOwnerReadyShownAt(null)->setOwnerPhotosSeenAt(null);
+        $enCours = $this->mission($t2, $linge, 0, $debutEnCours->format('H:i'), CleaningRequest::STATUS_VALIDATED, $cleaners);
+        $this->checklist($enCours, false, 3);
+        $enCours->setStartedAt(max($debutEnCours, $borne($maintenant->modify('-25 minutes'))));
+        $aFaire = $this->mission($loft, $seul, 0, $aFaireA->format('H:i'), CleaningRequest::STATUS_VALIDATED, $cleaners);
+        $this->checklist($aFaire, false);
+        $aFaire->setUrgent(true);
+        // Ménage de plus de 90 m² à venir : durée fixée par l'admin pour cette mission.
+        $this->mission($properties[5]['p'], $services['Ménage + linge — plus de 90 m²'], 6, '09:00', CleaningRequest::STATUS_VALIDATED, $cleaners)->setDureeMinutes(210);
+        $missions += 4;
 
-        $leads = 0;
+        // Un problème signalé par l'agent, en cours de traitement, et un autre réglé.
+        $incident = (new Incident())->setMission($terminees[\count($terminees) - 1] ?? $faite)->setReporter($cleaners['nimes'])
+            ->setType('missing')->setDescription('Plus que deux serviettes de bain propres (démonstration).');
+        $this->em->persist($incident);
+        $regle = (new Incident())->setMission($terminees[2] ?? $faite)->setReporter($cleaners['montpellier'])
+            ->setType('breakage')->setDescription('Verre cassé sous l’évier (démonstration).')->setStatus(Incident::STATUS_RESOLVED)
+            ->setResolutionNote('Verre remplacé par le propriétaire.')->setResolvedAt($maintenant->modify('-5 days'));
+        $this->em->persist($regle);
+
+        $leads = [];
         foreach (['Conciergerie Azur Exemple', 'Clés du Sud (démo)', 'Gestion Garrigue Fictive', 'Séjours Camargue Démo', 'Hôtel du Test', 'Agence Exemple Immo', 'Locations Cévennes Démo', 'Welcome Fictif'] as $i => $company) {
             $lead = new Lead();
             $lead->setCompanyName($company)->setCity($i % 2 ? 'Nîmes' : 'Montpellier')
                 ->setEmail(sprintf('contact%d@prospect-demo.test', $i))->setPhone(sprintf('06399802%02d', $i))
-                ->setCategory($categories[$i % count($categories)])->setProspectType(Lead::TYPE_PROFESSIONAL)
-                ->setStatus(Lead::STATUSES[$i % count(Lead::STATUSES)])->setScore(30 + 8 * $i)->setSource('Démo');
+                ->setCategory($categories[$i % \count($categories)])->setProspectType(Lead::TYPE_PROFESSIONAL)
+                ->setStatus(Lead::STATUSES[$i % \count(Lead::STATUSES)])->setScore(30 + 8 * $i)->setSource('Démo');
             $this->em->persist($lead);
-            ++$leads;
+            $leads[] = $lead;
         }
 
-        foreach ([[$admin, 'Une mission attend votre validation (démo).'], [$cleaners[0], 'Nouvelle mission assignée : Studio Écusson (démo).']] as [$recipient, $message]) {
+        // Trois devis : brouillon, envoyé, accepté (prix recopiés de la grille, comme un vrai devis).
+        $devis = 0;
+        foreach ([[0, 'brouillon', ['menage_linge_65' => 4, 'checkin' => 4]], [1, 'envoye', ['menage_seul_45' => 8, 'consommables' => 1]], [2, 'accepte', ['menage_linge_90' => 6, 'achat_simple' => 2]]] as [$li, $statut, $lignes]) {
+            $d = (new Devis())->setLead($leads[$li])->setStatus($statut)->setCreatedAt($maintenant->modify(sprintf('-%d days', 3 + 4 * $li)));
+            if ('brouillon' !== $statut) {
+                $d->setSentAt($maintenant->modify(sprintf('-%d days', 2 + 4 * $li)));
+            }
+            $total = 0.0;
+            foreach ($lignes as $code => $qte) {
+                $t = $tarifs[$code];
+                $ligne = (new DevisLigne())->setTarifPrestation($t)->setQuantite($qte)->setPrixUnitaire((float) $t->getPrix())
+                    ->setLibelle($t->getNom())->setUnite($t->getUnite())->setDescription($t->getDescription());
+                $d->addDevisLigne($ligne);
+                $this->em->persist($ligne);
+                $total += $qte * (float) $t->getPrix();
+            }
+            $d->setTotal($total);
+            $this->em->persist($d);
+            ++$devis;
+        }
+
+        // Vitrine publiée, aux informations clairement fictives.
+        $vitrine = (new Vitrine())->setTitre(self::NOM_FICTIF)
+            ->setAccroche('Entreprise fictive de démonstration : ménage et conciergerie pour locations de courte durée.')
+            ->setPrestations([
+                ['nom' => 'Ménage entre deux séjours', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 35 €'],
+                ['nom' => 'Linge de maison', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 40 €'],
+                ['nom' => 'Petites interventions', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 25 €'],
+            ])
+            ->setZoneCodesPostaux('34000, 34070, 30000')->setZoneTexte('Zone fictive de démonstration')
+            ->setHoraires('Du lundi au samedi, 8 h – 19 h (exemple)')->setDelaiReponse('Réponse sous 24 h (exemple)')
+            ->setEditeur(self::NOM_FICTIF.', société fictive')->setFormeCapital('Société fictive, sans capital')
+            ->setRcs('Aucune immatriculation (démonstration)')->setDirecteurPublication('Alex Démo (personnage fictif)')
+            ->setHebergeurNom('Hébergeur fictif')->setHebergeurAdresse('1 rue de l’Exemple, 00000 Démoville')->setHebergeurTelephone('06 39 98 01 99')
+            ->setPubliee(true)->setUpdatedAt($maintenant);
+        $this->em->persist($vitrine);
+
+        foreach ([
+            [$admin, Notification::TYPE_MISSION_AWAITING_VALIDATION, 'Deux missions attendent votre validation (démo).'],
+            [$admin, Notification::TYPE_INCIDENT_REPORTED, 'Yanis a signalé un problème : linge manquant (démo).'],
+            [$cleaners['montpellier'], Notification::TYPE_MISSION_ASSIGNED, 'Nouvelle mission assignée : Loft Port Marianne (démo).'],
+            [$owners[0], Notification::TYPE_MISSION_COMPLETED, 'Studio Écusson : votre logement est prêt (démo).'],
+        ] as [$recipient, $type, $message]) {
             $n = new Notification();
-            $n->setRecipient($recipient)->setType(Notification::TYPE_MISSION_ASSIGNED)->setMessage($message);
+            $n->setRecipient($recipient)->setType($type)->setMessage($message);
             $this->em->persist($n);
         }
 
         $this->em->flush();
 
-        return ['utilisateurs' => 1 + count($owners) + count($cleaners), 'logements' => count($properties), 'missions' => $missions, 'prospects' => $leads];
+        return ['utilisateurs' => 1 + \count($owners) + \count($cleaners), 'logements' => \count($properties), 'missions' => $missions, 'prospects' => \count($leads), 'devis' => $devis];
+    }
+
+    /** @param array<string, User> $cleaners */
+    private function mission(Property $p, CleaningService $service, int $day, string $heure, string $status, array $cleaners): CleaningRequest
+    {
+        $m = new CleaningRequest();
+        $m->setProperty($p)->setService($service)
+            ->setScheduledDate(new \DateTime(sprintf('%+d days', $day)))
+            ->setScheduledTime(new \DateTime($heure))
+            ->setStatus($status);
+        if ($service->isDureeAFixer()) {
+            $m->setDureeMinutes(240);
+        }
+        if (CleaningRequest::STATUS_PENDING !== $status) {
+            $m->setAssignedCleaner($cleaners[(string) $p->getSector()] ?? null)->setAssignedAt(new \DateTime(sprintf('%+d days', $day - 5)));
+        }
+        if (CleaningRequest::STATUS_COMPLETED === $status) {
+            $fin = (new \DateTimeImmutable(sprintf('%+d days', $day)))->setTime((int) substr($heure, 0, 2) + 2, 0);
+            // Ménages passés : l'ouverture « prêt » et les photos sont déjà vues (sinon tout s'afficherait d'un coup).
+            $m->setStartedAt($fin->modify('-2 hours'))->setFinishedAt($fin)->setCompletedAt($fin->modify('+20 minutes'))
+                ->setOwnerReadyShownAt($fin->modify('+1 hour'))->setOwnerPhotosSeenAt($fin->modify('+1 hour'));
+        }
+        $this->em->persist($m);
+
+        return $m;
+    }
+
+    private function checklist(CleaningRequest $m, bool $tout, int $faits = 0): void
+    {
+        $m->setChecklistCopiedAt(new \DateTimeImmutable());
+        foreach (explode("\n", self::CHECKLIST) as $i => $ligne) {
+            [$piece, $tache] = array_map('trim', explode(':', $ligne, 2));
+            $item = new MissionChecklistItem($m, $piece, $tache, $i);
+            if ($tout || $i < $faits) {
+                $item->setDone(true, new \DateTimeImmutable());
+            }
+            $this->em->persist($item);
+        }
+    }
+
+    /** @param list<array{nom: string, w: int, h: int, taille: int}> $photos */
+    private function photosFin(CleaningRequest $m, array $photos, int $day): void
+    {
+        if ([] === $photos) {
+            return;
+        }
+        foreach (['Séjour', 'Chambre'] as $k => $piece) {
+            $ph = $photos[(abs($day) + $k) % \count($photos)];
+            $this->em->persist(new MissionPhoto($m, $m->getAssignedCleaner(), $piece, $ph['nom'], bin2hex(random_bytes(8)), $ph['w'], $ph['h'], $ph['taille'], new \DateTimeImmutable(sprintf('%+d days', $day))));
+        }
+    }
+
+    /**
+     * Copie les photos d'ambiance (déjà publiques, sans métadonnée) sous un nom fixe : relancer ne les duplique pas.
+     *
+     * @return list<array{nom: string, w: int, h: int, taille: int}>
+     */
+    private function copierPhotos(string $dossier, string $prefixe): array
+    {
+        $out = [];
+        if (!is_dir($dossier) && !@mkdir($dossier, 0o770, true) && !is_dir($dossier)) {
+            return [];
+        }
+        foreach (glob($this->ambiance.'/sud-*-960.jpg') ?: [] as $i => $source) {
+            $nom = sprintf('%s-%d.jpg', $prefixe, $i + 1);
+            if (!is_file($dossier.'/'.$nom) && !@copy($source, $dossier.'/'.$nom)) {
+                continue;
+            }
+            $info = @getimagesize($dossier.'/'.$nom);
+            $out[] = ['nom' => $nom, 'w' => (int) ($info[0] ?? 960), 'h' => (int) ($info[1] ?? 640), 'taille' => (int) filesize($dossier.'/'.$nom)];
+        }
+
+        return $out;
     }
 
     private function user(string $email, string $first, string $last, string $role, ?string $sector, string $password, string $phone): User

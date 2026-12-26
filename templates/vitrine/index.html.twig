@@ -14,7 +14,7 @@
     {% include '_interface/_tete.html.twig' with {couleur_theme: '#0A211B'} %}
     <title>{{ nom }}{{ v.titre and v.titre != entreprise.name ? ' · ' ~ entreprise.name }}</title>
     <meta name="description" content="{{ description|length > 160 ? description|slice(0, 159) ~ '…' : description }}">
-    {% if apercu %}<meta name="robots" content="noindex, nofollow">{% else %}<link rel="canonical" href="{{ url('app_home') }}">{% endif %}
+    {% if apercu or demo_site() %}<meta name="robots" content="noindex, nofollow">{% else %}<link rel="canonical" href="{{ url('app_home') }}">{% endif %}
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ nom }}">
     <meta property="og:description" content="{{ description|length > 200 ? description|slice(0, 199) ~ '…' : description }}">

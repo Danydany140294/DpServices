@@ -12,6 +12,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+    {% if demo_site() %}<meta name="robots" content="noindex, nofollow">{% endif %}
     {% include '_interface/_tete.html.twig' with {couleur_theme: nav and nav.espace == 'proprio' ? '#2C5A40' : (nav and nav.espace == 'admin' ? '#0D2B30' : '#067A50')} %}
     <title>{% block title %}DP Services{% endblock %}</title>
     {% block stylesheets %}{% endblock %}
