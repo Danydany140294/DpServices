@@ -43,6 +43,7 @@
                         {{ form_row(form.quoteValidityDays) }}
                     </div>
                     {{ form_row(form.emailSignature) }}
+                    {{ form_row(form.vitrineEmailAdmins) }}
                 </section>
                 <section id="p-missions" aria-labelledby="t-missions">
                     <h2 id="t-missions">Missions</h2>
@@ -58,6 +59,7 @@
                     {{ form_row(form.quoteReminderFirstDays) }}
                     {{ form_row(form.quoteReminderSecondDays) }}
                     {{ form_row(form.missionPhotoPurgeEnabled) }}
+                    {{ form_row(form.vitrinePurgeEnabled) }}
                     <p class="help-text">Les relances passent par les mêmes garde-fous que la prospection (plafond quotidien, simulation, liste d'opposition, journal). Elles s'arrêtent dès que le devis est accepté ou refusé, que le prospect se désinscrit, est « ne plus contacter » ou devient client. Particulier ou type inconnu : rien n'est envoyé, le prospect passe « À relancer ».</p>
                 </section>
                 <div class="barre-enregistrer">

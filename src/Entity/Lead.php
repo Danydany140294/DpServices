@@ -21,6 +21,10 @@ class Lead
     public const TYPE_UNKNOWN = 'unknown';
     public const TYPES = [self::TYPE_PROFESSIONAL, self::TYPE_INDIVIDUAL, self::TYPE_UNKNOWN];
 
+    /** Partie 5 : demande de la vitrine hors zone. Statut à part, jamais prospecté, hors du tableau de suivi. */
+    public const STATUS_HORS_ZONE = 'OUT_OF_AREA';
+    public const ALL_STATUSES = [...self::STATUSES, self::STATUS_HORS_ZONE];
+
     public static function isValidStatus(?string $status): bool
     {
         return in_array($status, self::STATUSES, true);
@@ -62,7 +66,7 @@ class Lead
     private ?int $score = null;
 
     #[ORM\Column(length: 20)]
-    #[Assert\Choice(choices: self::STATUSES)]
+    #[Assert\Choice(choices: self::ALL_STATUSES)]
     private ?string $status = null;
 
     #[ORM\Column(length: 20, options: ['default' => 'unknown'])]

@@ -89,6 +89,7 @@ class LeadType extends AbstractType
                     'Devis envoyé' => 'QUOTE_SENT',
                     'Client' => 'CLIENT',
                     'Perdu' => 'LOST',
+                    'Hors zone (jamais prospecté)' => 'OUT_OF_AREA',
                     'À relancer' => 'TO_FOLLOW_UP',
                 ],
             ])

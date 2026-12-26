@@ -248,6 +248,7 @@
     <section class="vt-mentions" id="confidentialite" aria-labelledby="vt-confidentialite-t">
         <h2 id="vt-confidentialite-t">Confidentialité</h2>
         <p>Les informations envoyées par le formulaire de devis (nom, téléphone, e-mail, code postal, message) servent uniquement à vous répondre et à préparer votre devis{{ v.editeur ? ', par ' ~ v.editeur }}. Elles ne sont ni vendues ni cédées. Sans votre accord coché, rien n’est gardé.</p>
+        {% if conservation_mois %}<p data-conservation>Une demande qui n’aboutit pas est effacée {{ conservation_mois }} mois après notre dernier échange.</p>{% endif %}
         <p>Vous pouvez demander à les consulter, les corriger ou les effacer{{ entreprise.email ? ' en écrivant à ' ~ entreprise.email }}. Vous pouvez aussi saisir la CNIL.</p>
         <p>Ce site n’utilise ni publicité ni outil de mesure d’audience. Un seul cookie technique sert à protéger le formulaire.</p>
     </section>

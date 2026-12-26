@@ -107,6 +107,14 @@ class CompanySettings
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?CleaningService $defaultService = null;
 
+    /** Partie 5 : e-mail aux administrateurs à chaque demande de la vitrine, en plus de la notification. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $vitrineEmailAdmins = true;
+
+    /** Partie 5 : effacer les demandes de la vitrine sans suite 12 mois après le dernier échange (désactivé par défaut). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $vitrinePurgeEnabled = false;
+
     /** Temps de trajet entre deux missions d'un même agent (minutes), pris en compte dans les conflits et l'agent proposé. */
     #[ORM\Column(options: ['default' => 0])]
     #[Assert\Range(min: 0, max: 240, notInRangeMessage: 'Le temps de trajet doit être compris entre 0 et 240 minutes.')]
@@ -338,6 +346,30 @@ class CompanySettings
     public function setTempsTrajetMinutes(?int $minutes): static
     {
         $this->tempsTrajetMinutes = max(0, (int) $minutes);
+
+        return $this;
+    }
+
+    public function isVitrineEmailAdmins(): bool
+    {
+        return $this->vitrineEmailAdmins;
+    }
+
+    public function setVitrineEmailAdmins(bool $v): static
+    {
+        $this->vitrineEmailAdmins = $v;
+
+        return $this;
+    }
+
+    public function isVitrinePurgeEnabled(): bool
+    {
+        return $this->vitrinePurgeEnabled;
+    }
+
+    public function setVitrinePurgeEnabled(bool $v): static
+    {
+        $this->vitrinePurgeEnabled = $v;
 
         return $this;
     }

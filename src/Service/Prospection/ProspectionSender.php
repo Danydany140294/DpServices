@@ -122,6 +122,10 @@ class ProspectionSender
      */
     public function blockReason(Lead $lead, string $channel, ?string $subject = null, ?string $body = null): ?string
     {
+        // Partie 5 : une demande hors zone n'entre jamais dans la prospection.
+        if (Lead::STATUS_HORS_ZONE === $lead->getStatus()) {
+            return 'Demande hors zone reçue par la vitrine : jamais prospectée';
+        }
         if (Lead::TYPE_PROFESSIONAL !== $lead->getProspectType()) {
             return Lead::TYPE_INDIVIDUAL === $lead->getProspectType()
                 ? 'Particulier : la prospection n\'est autorisée qu\'envers les professionnels'

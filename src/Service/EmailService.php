@@ -127,6 +127,24 @@ class EmailService
         $this->send($email);
     }
 
+    /** Partie 5 : alerte d'une demande reçue par la vitrine (code postal et lien seulement). */
+    public function sendVitrineAlerte(string $to, string $firstname, string $cp, bool $horsZone, string $url): void
+    {
+        $quoi = $horsZone ? 'Un visiteur hors zone (code postal '.$cp.') souhaite être prévenu.' : 'Nouvelle demande de devis reçue par la vitrine (code postal '.$cp.').';
+        $email = (new Email())
+            ->to($to)
+            ->subject($horsZone ? 'Vitrine : visiteur hors zone' : 'Vitrine : nouvelle demande de devis')
+            ->text("Bonjour $firstname,
+
+$quoi
+Ouvrir la demande (connexion requise) :
+$url
+")
+            ->html($this->gabarit('Bonjour '.self::e($firstname).',', [self::e($quoi)], [], ['url' => $url, 'texte' => 'Ouvrir la demande'], $horsZone ? 'Visiteur hors zone' : 'Nouvelle demande de devis', false));
+
+        $this->send($email);
+    }
+
     /** Partie 2 b : lien « mot de passe oublié ». */
     public function sendPasswordResetLink(string $to, string $firstname, string $url, int $minutes): void
     {

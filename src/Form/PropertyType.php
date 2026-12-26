@@ -18,6 +18,10 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class PropertyType extends AbstractType
 {
+    public function __construct(private readonly \App\Service\Sector\SecteurChoix $secteurs)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -67,10 +71,7 @@ class PropertyType extends AbstractType
                 'label' => 'Secteur',
                 'required' => false,
                 'placeholder' => 'Choisir un secteur',
-                'choices' => [
-                    'Montpellier' => 'montpellier',
-                    'Nîmes' => 'nimes',
-                ],
+                'choices' => $this->secteurs->choix($builder->getData()?->getSector()),
             ])
             ->add('owner', EntityType::class, [
                 'class' => User::class,

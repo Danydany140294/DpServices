@@ -29,6 +29,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 class HomeController extends AbstractController
 {
+    public function __construct(private readonly \App\Service\Vitrine\VitrineRetention $retention)
+    {
+    }
+
     private const DELAI_MIN_SECONDES = 3;
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
@@ -60,6 +64,7 @@ class HomeController extends AbstractController
         EntityManagerInterface $em,
         ScoringService $scoring,
         NotificationService $notifications,
+        \App\Service\Vitrine\VitrineAlerteAdmins $alerte,
         #[Autowire(service: 'limiter.vitrine_devis_ip')] RateLimiterFactory $limiteIp,
     ): Response {
         // Pas de formulaire public tant que la vitrine n'est pas publiée ; et une personne connectée n'en a pas besoin.
@@ -146,7 +151,7 @@ class HomeController extends AbstractController
             $lead->setPhone($horsZone || '' === $valeurs['telephone'] ? null : $valeurs['telephone']);
             $lead->setCity($cp);
             $lead->setSource($source);
-            $lead->setStatus('NEW');
+            $lead->setStatus($horsZone ? Lead::STATUS_HORS_ZONE : 'NEW');
             $quand = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('d/m/Y à H:i');
             $lead->setNotes($horsZone
                 ? 'Hors zone (code postal '.$cp.') : souhaite être prévenu si le secteur est couvert. Accord donné sur la vitrine le '.$quand.'.'
@@ -159,6 +164,8 @@ class HomeController extends AbstractController
                 $horsZone ? 'Vitrine : un visiteur hors zone ('.$cp.') souhaite être prévenu.' : 'Vitrine : nouvelle demande de devis de '.$valeurs['nom'].' ('.$cp.').',
                 $this->generateUrl('app_lead_show', ['id' => $lead->getId()]),
             );
+            // Partie 5 : e-mail aux administrateurs en plus de la notification (réglable dans Paramètres).
+            $alerte->envoyer($lead, $horsZone);
         }
         $this->addFlash('vitrine_ok', $horsZone ? 'Merci, nous vous écrirons si nous intervenons un jour dans votre secteur.' : $this->merci($vitrine));
 
@@ -182,6 +189,7 @@ class HomeController extends AbstractController
         $reponse = $this->render('vitrine/index.html.twig', [
             'v' => $v,
             'entreprise' => $vitrine->entreprise(),
+            'conservation_mois' => $this->retention->active() ? \App\Service\Vitrine\VitrineRetention::MOIS : null,
             'apercu' => $apercu,
             'manquantes' => $apercu ? $vitrine->mentionsManquantes($v) : [],
             'photos' => $ambiance->serie(),

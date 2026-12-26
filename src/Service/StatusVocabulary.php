@@ -21,6 +21,7 @@ final class StatusVocabulary
         'TO_FOLLOW_UP' => 'À relancer',
         'CLIENT' => 'Client',
         'LOST' => 'Perdu',
+        'OUT_OF_AREA' => 'Hors zone',
     ];
 
     /** Session 3, point 31 : statuts des devis. */

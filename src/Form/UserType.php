@@ -16,6 +16,10 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class UserType extends AbstractType
 {
+    public function __construct(private readonly \App\Service\Sector\SecteurChoix $secteurs)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -39,10 +43,7 @@ class UserType extends AbstractType
                 'label' => 'Secteur',
                 'required' => false,
                 'placeholder' => 'Choisir un secteur',
-                'choices' => [
-                    'Montpellier' => 'montpellier',
-                    'Nîmes' => 'nimes',
-                ],
+                'choices' => $this->secteurs->choix($builder->getData()?->getSector()),
             ])
         ;
         // Décision 7 / B17 : l'admin ne choisit ni ne change jamais un mot de passe ;
