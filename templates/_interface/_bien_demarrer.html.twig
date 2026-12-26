@@ -1,0 +1,40 @@
+{# LOT 9.4 b : carte « Bien démarrer », une par rôle. Masquable ; on la retrouve depuis le profil (menu).
+   Variable attendue : role = 'agent' | 'proprietaire' | 'admin'. Aucun bouton doré ici : le bouton principal de l'écran reste unique. #}
+{% if app.user and not app.user.guideMasque %}
+    {% set etapes = {
+        agent: [
+            {texte: 'Installez l’application sur votre téléphone', lien: path('app_install_guide')},
+            {texte: 'Ouvrez la mission du jour et touchez « Commencer »'},
+            {texte: 'Cochez chaque tâche, puis prenez les photos demandées'},
+            {texte: 'Glissez « Terminer » : le responsable reçoit la fin de mission'},
+        ],
+        proprietaire: [
+            {texte: 'Vérifiez vos logements et leurs consignes', lien: path('app_owner_properties')},
+            {texte: 'Demandez un ménage en quelques touches', lien: path('app_owner_request_new')},
+            {texte: 'Suivez le ménage en direct, puis voyez les photos'},
+            {texte: 'Installez l’application sur votre téléphone', lien: path('app_install_guide')},
+        ],
+        admin: [
+            {texte: 'Complétez les informations de l’entreprise', lien: path('app_company_settings')},
+            {texte: 'Ajoutez vos prestations', lien: path('app_services')},
+            {texte: 'Créez les comptes des agents et des propriétaires', lien: path('app_users')},
+            {texte: 'Préparez la vitrine, puis publiez-la quand tout est prêt', lien: path('app_vitrine_edit')},
+        ],
+    } %}
+    <section class="bien-demarrer" aria-labelledby="bien-demarrer-titre" data-bien-demarrer>
+        <div class="bien-demarrer__tete">
+            {{ icon('eclat') }}
+            <h2 id="bien-demarrer-titre">Bien démarrer</h2>
+        </div>
+        <ol>
+            {% for etape in etapes[role] %}
+                <li>{% if etape.lien is defined %}<a href="{{ etape.lien }}">{{ etape.texte }}</a>{% else %}<span>{{ etape.texte }}</span>{% endif %}</li>
+            {% endfor %}
+        </ol>
+        <form method="post" action="{{ path('app_guide_hide') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('bien_demarrer') }}">
+            <button type="submit" class="btn btn--discret btn--petit bien-demarrer__masquer">{{ icon('oeil-barre') }}Masquer cette carte</button>
+        </form>
+        <p class="bien-demarrer__note">Vous la retrouverez dans le menu, sous votre nom.</p>
+    </section>
+{% endif %}

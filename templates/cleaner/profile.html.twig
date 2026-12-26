@@ -15,6 +15,20 @@
         </div>
     </div>
 
+    {# LOT 9.4 b : retrouver la carte « Bien démarrer » et le guide d'installation. #}
+    <div class="card">
+        <div class="card__title">Bien démarrer</div>
+        {% if user.guideMasque %}
+            <form method="post" action="{{ path('app_guide_show') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('bien_demarrer') }}">
+                <button type="submit" class="btn btn--secondaire">{{ icon('eclat') }}Afficher la carte sur l'accueil</button>
+            </form>
+        {% else %}
+            <p>La carte est affichée sur votre accueil.</p>
+        {% endif %}
+        <p><a href="{{ path('app_install_guide') }}">Installer l'application sur le téléphone</a></p>
+    </div>
+
     {% include '_logout_form.html.twig' with {css: 'btn btn--secondary btn--block u-mt-1', label: 'Se déconnecter'} %}
 
 

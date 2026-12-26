@@ -126,6 +126,13 @@
             <div class="volet__bas">
                 {% if app.user %}
                     <div class="m-compte"><span class="avatar" aria-hidden="true">{{ app.user.firstname|first|upper }}{{ app.user.lastname|first|upper }}</span><span class="m-compte__nom"><b>{{ (app.user.firstname ~ ' ' ~ app.user.lastname)|trim ?: app.user.email }}</b>{% if avec_bandeau %}<small>{{ role_court }}</small>{% endif %}</span></div>
+                    {% if app.user.guideMasque %}
+                        {# LOT 9.4 b : la carte « Bien démarrer » masquée se retrouve ici. #}
+                        <form method="post" action="{{ path('app_guide_show') }}" class="m-guide">
+                            <input type="hidden" name="_token" value="{{ csrf_token('bien_demarrer') }}">
+                            <button type="submit" class="m-lien">{{ icon('eclat') }}Afficher « Bien démarrer »</button>
+                        </form>
+                    {% endif %}
                 {% endif %}
                 <form method="post" action="{{ path('app_logout') }}" class="logout-form">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">

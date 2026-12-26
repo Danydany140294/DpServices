@@ -90,6 +90,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $passwordResetExpiresAt = null;
 
+    /** LOT 9.4 b : carte « Bien démarrer » masquée par l'utilisateur (réaffichable depuis son profil). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $guideMasque = false;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -355,6 +359,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPasswordResetExpiresAt(?\DateTimeImmutable $at): static
     {
         $this->passwordResetExpiresAt = $at;
+
+        return $this;
+    }
+
+    public function isGuideMasque(): bool
+    {
+        return $this->guideMasque;
+    }
+
+    public function setGuideMasque(bool $masque): static
+    {
+        $this->guideMasque = $masque;
 
         return $this;
     }

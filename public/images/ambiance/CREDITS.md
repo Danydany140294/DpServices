@@ -20,3 +20,7 @@ d’erreur (et plus tard la vitrine). **Ce ne sont pas des logements de DP Servi
 | sud/sud-3 | Lisa Anna | https://unsplash.com/photos/SZTcTepBEJ4 | Licence Unsplash | 23/07/2024 | 24/12/2026 |
 | sud/sud-4 | mk. s | https://unsplash.com/photos/FjAKpiVm5Zg | Licence Unsplash | 08/03/2022 | 24/12/2026 |
 | sud/sud-5 | Franco Debartolo | https://unsplash.com/photos/Nt_bhlWvK0A | Licence Unsplash | 27/03/2026 | 24/12/2026 |
+
+## Bandeau des e-mails (LOT 9.1 b)
+
+`courriel-bandeau.jpg` : recadrage 1200 × 400 de `sud/sud-2` (Annie Spratt, Licence Unsplash, voir le tableau ci-dessus), recompressé en JPEG sans métadonnée. Photo d’ambiance, jamais un logement de client.

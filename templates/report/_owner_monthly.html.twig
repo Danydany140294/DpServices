@@ -69,4 +69,23 @@
     </table>
     {% if report.hasPlannedDurations %}<p class="report__note">* Heures non relevées : durée prévue de la prestation.</p>{% endif %}
     <p class="report__note">Ce document récapitule les interventions du mois. Ce n'est pas une facture.</p>
+    {% if report.avecPhotos and report.done is not empty %}
+        {# LOT 9.2 b : photos de fin, un bloc par ménage, jamais coupé entre deux pages. #}
+        <h3 class="report__photos-titre">Photos des ménages</h3>
+        {% for r in report.done %}
+            <div class="report__menage">
+                <div class="report__menage-tete"><b>{{ r.date }}</b> · {{ r.property }}{% if r.service %} · {{ r.service }}{% endif %}</div>
+                {% if r.photos.images is empty %}
+                    <p class="report__note">Aucune photo pour ce ménage.</p>
+                {% else %}
+                    <table class="report__galerie"><tr>
+                        {% for img in r.photos.images %}
+                            {% if img.src %}<td><img src="{{ img.src }}" alt="">{% else %}<td><div class="report__manquante">Photo non disponible</div>{% endif %}{% if img.piece %}<div class="report__piece">{{ img.piece }}</div>{% endif %}</td>
+                        {% endfor %}
+                    </tr></table>
+                    {% if r.photos.total > r.photos.images|length %}<p class="report__note">{{ r.photos.total - r.photos.images|length }} autre(s) photo(s) visible(s) dans l’application.</p>{% endif %}
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% endif %}
 </div>

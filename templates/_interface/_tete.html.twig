@@ -2,7 +2,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="{{ asset('icons/icone-dp-180.png') }}">
+{# LOT 9.3 c : icône iPhone carrée sans transparence (iOS arrondit lui-même) et écrans de démarrage de l'application installée. #}
+<link rel="apple-touch-icon" href="{{ asset('icons/icone-dp-180-ios.png') }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DP Services">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-1290x2796.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-1179x2556.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-1284x2778.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-1170x2532.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-1125x2436.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-828x1792.png') }}">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="{{ asset('icons/demarrage/demarrage-750x1334.png') }}">
 <link rel="manifest" href="{{ asset('manifest.json') }}">
 <meta name="theme-color" content="{{ couleur_theme|default('#0A211B') }}">
 {{ encore_entry_link_tags('app') }}

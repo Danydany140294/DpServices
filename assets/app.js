@@ -7,3 +7,4 @@ import './js/proprietaire.js';
 import './js/fiches.js';
 import './js/lot-a.js';
 import './js/vitrine.js';
+import './js/guide.js';

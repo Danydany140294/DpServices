@@ -9,7 +9,8 @@
             "activation-lien-invalide": "/activation/lien-invalide-de-test",
             "nouveau-mot-de-passe-lien-invalide": "/mot-de-passe/nouveau/lien-invalide-de-test",
             "erreur-404": "/page-qui-n-existe-pas",
-            "vitrine-ou-connexion": "/"
+            "vitrine-ou-connexion": "/",
+            "guide-installation": "/installer"
         }
     },
     "agent": {
@@ -22,6 +23,7 @@
             "terminer": "/cleaner/mission/{mission}/terminer",
             "historique": "/cleaner/history",
             "messages": "/cleaner/messages",
+            "profil": "/cleaner/profile",
             "probleme": "/cleaner/probleme",
             "signaler": "/cleaner/missions/{mission}/incident",
             "calendrier": "/calendar",

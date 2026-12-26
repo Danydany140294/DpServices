@@ -1,0 +1,31 @@
+/* LOT 9 (27/12/2026) : guide d'installation (9.3 c) et carte « Bien démarrer » (9.4 b). */
+.guide { display: grid; gap: var(--e-5); max-width: 760px; }
+.guide__tete { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--e-4); align-items: center; }
+.guide__tete h1 { margin: 0 0 4px; font: var(--titre-poids, 600) clamp(26px, 6vw, 34px)/1.15 var(--police-titre); }
+.guide__tete p { margin: 0; color: var(--texte-2); }
+.guide__icone { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
+.guide__choix { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.guide__bloc { display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: 20px; background: var(--surface); border: 1px solid var(--ligne); scroll-margin-top: 80px; min-width: 0; }
+.guide__bloc h2 { margin: 0; font: var(--titre-poids, 600) 22px/1.2 var(--police-titre); }
+.guide__etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); }
+.guide__etapes li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--e-3); align-items: start; }
+.guide__etapes p { margin: 2px 0 0; color: var(--texte-2); }
+.guide__num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--or); color: var(--or-encre); font: 700 20px var(--police-titre); }
+.guide__dessin { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--ligne); color: #1F7AE0; }
+.espace-vitrine .guide__dessin, .espace-proprio .guide__dessin { color: #8EC2FF; }
+.guide__dessin .i { width: 26px; height: 26px; }
+.guide__liste { margin: 0; padding-left: 1.2em; display: grid; gap: var(--e-2); }
+
+.bien-demarrer { position: relative; display: grid; gap: var(--e-3); padding: var(--e-4); border-radius: 20px; background: var(--surface); border: 1.5px dashed var(--or); min-width: 0; }
+.bien-demarrer__tete { display: flex; align-items: flex-start; gap: var(--e-3); }
+.bien-demarrer__tete h2 { margin: 0; flex: 1; font: var(--titre-poids, 600) 20px/1.2 var(--police-titre); }
+.bien-demarrer__tete .i { width: 24px; height: 24px; color: var(--or-texte); flex: none; margin-top: 2px; }
+.bien-demarrer ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--e-2); counter-reset: bd; }
+.bien-demarrer li { counter-increment: bd; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--e-2); align-items: center; }
+.bien-demarrer li::before { content: counter(bd); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--vert-doux); color: var(--vert-texte); font-weight: 800; }
+.bien-demarrer li a { font-weight: 700; color: inherit; text-underline-offset: 3px; }
+.bien-demarrer__masquer { margin-left: auto; }
+.bien-demarrer form { margin: 0; }
+.bien-demarrer__note { margin: 0; font-size: 14px; color: var(--texte-2); }
+.m-guide { margin: 0; }
+.m-guide .m-lien { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }

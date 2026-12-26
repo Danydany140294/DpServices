@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Installer l’application — DP Services{% endblock %}
+{% block page_title %}Installer l’application{% endblock %}
+
+{% block body %}
+    {# LOT 9.3 c : guide pas à pas, iPhone et Android. Les libellés peuvent changer un peu selon la version du téléphone. #}
+    <div class="guide" data-guide-installer>
+        <header class="guide__tete">
+            <img class="guide__icone" src="{{ asset('icons/icone-dp-180-ios.png') }}" alt="" width="88" height="88">
+            <div>
+                <h1>Installer l’application</h1>
+                <p>Une icône DP Services sur l’écran d’accueil : l’application s’ouvre en plein écran, comme les autres. Rien à télécharger dans une boutique.</p>
+            </div>
+        </header>
+
+        <p class="alerte alerte--ok" data-guide-deja hidden role="status">{{ icon('terminee') }}<span>L’application est déjà installée sur cet appareil.</span></p>
+        <div data-guide-bouton hidden>
+            <button type="button" class="btn btn--principal" data-installer>{{ icon('telecharger') }}Installer maintenant</button>
+        </div>
+
+        <div class="guide__choix" role="group" aria-label="Choisir son téléphone">
+            <a class="btn btn--secondaire" href="#iphone">iPhone</a>
+            <a class="btn btn--secondaire" href="#android">Android</a>
+        </div>
+
+        <section class="guide__bloc" id="iphone" aria-labelledby="t-iphone">
+            <h2 id="t-iphone">Sur iPhone (Safari)</h2>
+            <ol class="guide__etapes">
+                <li><span class="guide__num" aria-hidden="true">1</span><div><b>Ouvrez ce site dans Safari.</b><p>L’installation ne se fait que depuis Safari, pas depuis une autre application.</p></div></li>
+                <li><span class="guide__num" aria-hidden="true">2</span><div><b>Touchez le bouton Partager.</b><p>Le carré avec une flèche vers le haut, en bas de l’écran (ou en haut sur iPad).</p><span class="guide__dessin" aria-hidden="true"><svg viewBox="0 0 24 24" class="i"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></li>
+                <li><span class="guide__num" aria-hidden="true">3</span><div><b>Choisissez « Sur l’écran d’accueil ».</b><p>Faites défiler la liste vers le bas si vous ne le voyez pas.</p></div></li>
+                <li><span class="guide__num" aria-hidden="true">4</span><div><b>Touchez « Ajouter ».</b><p>L’icône DP Services apparaît sur l’écran d’accueil.</p></div></li>
+            </ol>
+        </section>
+
+        <section class="guide__bloc" id="android" aria-labelledby="t-android">
+            <h2 id="t-android">Sur Android (Chrome)</h2>
+            <ol class="guide__etapes">
+                <li><span class="guide__num" aria-hidden="true">1</span><div><b>Ouvrez ce site dans Chrome.</b></div></li>
+                <li><span class="guide__num" aria-hidden="true">2</span><div><b>Touchez le menu ⋮</b><p>Les trois points en haut à droite.</p></div></li>
+                <li><span class="guide__num" aria-hidden="true">3</span><div><b>Choisissez « Installer l’application »</b><p>ou « Ajouter à l’écran d’accueil », selon le téléphone.</p></div></li>
+                <li><span class="guide__num" aria-hidden="true">4</span><div><b>Confirmez.</b><p>L’icône DP Services apparaît avec vos autres applications.</p></div></li>
+            </ol>
+        </section>
+
+        <section class="guide__bloc" aria-labelledby="t-bon">
+            <h2 id="t-bon">Bon à savoir</h2>
+            <ul class="guide__liste">
+                <li>Vous restez connecté comme sur le site : même identifiant, même mot de passe.</li>
+                <li>Sans connexion Internet, l’application l’indique ; aucune page privée ni photo n’est gardée sur le téléphone.</li>
+                <li>Pour l’enlever : appui long sur l’icône, puis « Supprimer » (iPhone) ou « Désinstaller » (Android).</li>
+            </ul>
+            {% if not app.user %}<p><a class="btn btn--secondaire" href="{{ path('app_login') }}">{{ icon('gauche') }}Retour à la connexion</a></p>{% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -5,19 +5,51 @@ namespace App\Service;
 use App\Service\Company\CompanySettingsProvider;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Routing\RequestContext;
+use Twig\Environment;
 
 /**
  * E-mails transactionnels. Toute donnée saisie par un utilisateur (prénom, nom
  * de logement…) est échappée avant d'être insérée dans le HTML : un nom piégé
  * ne doit jamais devenir du code dans la boîte mail du destinataire.
  * L'expéditeur vient de la configuration du mailer (config/packages/mailer.yaml).
+ * LOT 9.1 b : un seul gabarit HTML (templates/emails/_gabarit.html.twig), photo d'ambiance en haut,
+ * lisible images bloquées ; la version texte de chaque e-mail est gardée. Règles d'envoi inchangées.
  */
 class EmailService
 {
     public function __construct(
         private MailerInterface $mailer,
         private CompanySettingsProvider $company,
+        private Environment $twig,
+        private RequestContext $contexte,
     ) {
+    }
+
+    /**
+     * @param list<string>                                 $blocs  paragraphes en HTML déjà échappé
+     * @param list<array{libelle: string, valeur: string}> $liste  lignes « libellé : valeur » (texte brut, échappé par Twig)
+     * @param array{url: string, texte: string}|null       $bouton
+     */
+    public function gabarit(string $titre, array $blocs, array $liste = [], ?array $bouton = null, ?string $preheader = null, bool $signature = true): string
+    {
+        $company = $this->company->get();
+
+        return $this->twig->render('emails/_gabarit.html.twig', [
+            'titre' => $titre, 'blocs' => $blocs, 'liste' => $liste, 'bouton' => $bouton, 'preheader' => $preheader,
+            'signature' => $signature ? 'Cordialement,'."\n".$company->getEmailSignature() : null,
+            'entreprise' => $company->getName(),
+            'photo' => $this->base().'/images/ambiance/courriel-bandeau.jpg',
+        ]);
+    }
+
+    /** Adresse du site (requête en cours, sinon DEFAULT_URI pour les commandes planifiées). */
+    private function base(): string
+    {
+        $c = $this->contexte;
+        $port = ('http' === $c->getScheme() && 80 !== $c->getHttpPort()) ? ':'.$c->getHttpPort() : (('https' === $c->getScheme() && 443 !== $c->getHttpsPort()) ? ':'.$c->getHttpsPort() : '');
+
+        return $c->getScheme().'://'.$c->getHost().$port.rtrim($c->getBaseUrl(), '/');
     }
 
     /** Partie 2 a : réponse vers l'e-mail de contact de l'entreprise, s'il est renseigné. */
@@ -51,16 +83,9 @@ class EmailService
                 "- Logement : $property\n- Date : $date\n- Heure : $time\n\n".
                 'Connectez-vous sur DP Services pour voir les détails.'
             )
-            ->html(
-                '<h1>Nouvelle mission, '.self::e($firstname).' !</h1>'.
-                '<p>Une nouvelle mission vous a été assignée :</p>'.
-                '<ul>'.
-                '<li><strong>Logement :</strong> '.self::e($property).'</li>'.
-                '<li><strong>Date :</strong> '.self::e($date).'</li>'.
-                '<li><strong>Heure :</strong> '.self::e($time).'</li>'.
-                '</ul>'.
-                '<p>Connectez-vous sur DP Services pour voir les détails.</p>'
-            );
+            ->html($this->gabarit('Nouvelle mission, '.$firstname.' !', ['Une nouvelle mission vous a été assignée :'], [
+                ['libelle' => 'Logement', 'valeur' => $property], ['libelle' => 'Date', 'valeur' => $date], ['libelle' => 'Heure', 'valeur' => $time],
+            ], null, 'Mission du '.$date.' à '.$time, false));
 
         $this->send($email);
     }
@@ -71,14 +96,9 @@ class EmailService
             ->to($to)
             ->subject('Mission terminée — '.self::oneLine($property))
             ->text("Mission terminée !\n\n- Logement : $property\n- Date : $date")
-            ->html(
-                '<h1>Mission terminée !</h1>'.
-                '<p>La mission suivante a été marquée comme terminée :</p>'.
-                '<ul>'.
-                '<li><strong>Logement :</strong> '.self::e($property).'</li>'.
-                '<li><strong>Date :</strong> '.self::e($date).'</li>'.
-                '</ul>'
-            );
+            ->html($this->gabarit('Mission terminée !', ['La mission suivante a été marquée comme terminée :'], [
+                ['libelle' => 'Logement', 'valeur' => $property], ['libelle' => 'Date', 'valeur' => $date],
+            ], null, null, false));
 
         $this->send($email);
     }
@@ -98,13 +118,11 @@ class EmailService
                 "Ce lien ne fonctionne qu'une fois et expire le $limit.\n".
                 "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."
             )
-            ->html(
-                '<h1>Bonjour '.self::e($firstname).',</h1>'.
-                '<p>Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, cliquez sur le lien ci-dessous :</p>'.
-                '<p><a href="'.self::e($url).'">Activer mon compte</a></p>'.
-                '<p>Ce lien ne fonctionne qu\'une fois et expire le '.self::e($limit).'.</p>'.
-                '<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message.</p>'
-            );
+            ->html($this->gabarit('Bonjour '.$firstname.',', [
+                'Un compte DP Services a été créé pour vous. Pour choisir votre mot de passe, cliquez sur le bouton ci-dessous.',
+                'Ce lien ne fonctionne qu’une fois et expire le '.self::e($limit).'.',
+                'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.',
+            ], [], ['url' => $url, 'texte' => 'Activer mon compte'], 'Choisissez votre mot de passe', false));
 
         $this->send($email);
     }
@@ -121,13 +139,11 @@ class EmailService
                 "Ce lien ne fonctionne qu'une fois et pendant $minutes minutes.\n".
                 "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable."
             )
-            ->html(
-                '<h1>Bonjour '.self::e($firstname).',</h1>'.
-                '<p>Pour choisir un nouveau mot de passe, cliquez sur le lien ci-dessous :</p>'.
-                '<p><a href="'.self::e($url).'">Choisir un nouveau mot de passe</a></p>'.
-                '<p>Ce lien ne fonctionne qu\'une fois et pendant '.$minutes.' minutes.</p>'.
-                '<p>Si vous n\'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.</p>'
-            );
+            ->html($this->gabarit('Bonjour '.$firstname.',', [
+                'Pour choisir un nouveau mot de passe, cliquez sur le bouton ci-dessous.',
+                'Ce lien ne fonctionne qu’une fois et pendant '.$minutes.' minutes.',
+                'Si vous n’avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.',
+            ], [], ['url' => $url, 'texte' => 'Choisir un nouveau mot de passe'], 'Lien valable '.$minutes.' minutes', false));
 
         $this->send($email);
     }
@@ -138,12 +154,10 @@ class EmailService
             ->to($to)
             ->subject('Votre devis DP Services N°'.$devisId)
             ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par ".$this->company->get()->getName().".\n\nCordialement,\n".$this->company->get()->getEmailSignature())
-            ->html(
-                '<h1>Bonjour,</h1>'.
-                '<p>Veuillez trouver ci-joint votre devis N°'.$devisId.' établi par '.self::e($this->company->get()->getName()).'.</p>'.
-                '<p>N\'hésitez pas à nous contacter pour toute question.</p>'.
-                '<p>Cordialement,<br>'.self::e($this->company->get()->getEmailSignature()).'</p>'
-            )
+            ->html($this->gabarit('Bonjour,', [
+                'Veuillez trouver ci-joint votre devis N°'.$devisId.' établi par '.self::e($this->company->get()->getName()).'.',
+                'N’hésitez pas à nous contacter pour toute question.',
+            ], [], null, 'Votre devis N°'.$devisId))
             ->attach($pdfContent, 'devis-'.$devisId.'.pdf', 'application/pdf');
 
         $this->send($email);
@@ -157,11 +171,10 @@ class EmailService
             ->to($to)
             ->subject(sprintf('Votre rapport de %s — %s', $monthLabel, self::oneLine($company->getName())))
             ->text("Bonjour $firstname,\n\nVous trouverez ci-joint le récapitulatif des ménages de $monthLabel.\nCe document n'est pas une facture.\n\nCordialement,\n".$company->getEmailSignature())
-            ->html(
-                '<p>Bonjour '.self::e($firstname).',</p>'.
-                '<p>Vous trouverez ci-joint le récapitulatif des ménages de '.self::e($monthLabel).'.<br>Ce document n’est pas une facture.</p>'.
-                '<p>Cordialement,<br>'.self::e($company->getEmailSignature()).'</p>'
-            )
+            ->html($this->gabarit('Bonjour '.$firstname.',', [
+                'Vous trouverez ci-joint le récapitulatif des ménages de '.self::e($monthLabel).'.',
+                'Ce document n’est pas une facture.',
+            ], [], null, 'Votre rapport de '.$monthLabel))
             ->attach($pdfContent, $filename, 'application/pdf');
 
         $this->send($email);

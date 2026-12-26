@@ -30,6 +30,7 @@ final class OwnerMonthlyReport
         private readonly DevisPdfService $pdf,
         private readonly Environment $twig,
         private readonly LocalTime $localTime,
+        private readonly ReportPhotos $photos,
     ) {
     }
 
@@ -69,9 +70,9 @@ final class OwnerMonthlyReport
     }
 
     /**
-     * @return array{owner: User, period: string, label: string, properties: list<Property>, done: list<array<string, mixed>>, cancelled: list<array<string, mixed>>, totalDone: int, totalCancelled: int, totalMinutes: int, totalLabel: string, hasPlannedDurations: bool, empty: bool}
+     * @return array{owner: User, period: string, label: string, properties: list<Property>, done: list<array<string, mixed>>, cancelled: list<array<string, mixed>>, totalDone: int, totalCancelled: int, totalMinutes: int, totalLabel: string, hasPlannedDurations: bool, empty: bool, avecPhotos: bool}
      */
-    public function build(User $owner, string $period): array
+    public function build(User $owner, string $period, bool $avecPhotos = false): array
     {
         $first = self::parsePeriod($period) ?? throw new \InvalidArgumentException('Mois invalide.');
         $next = $first->modify('first day of next month');
@@ -127,6 +128,8 @@ final class OwnerMonthlyReport
                 'hours' => $real ? sprintf('%s – %s', \DateTimeImmutable::createFromInterface($start)->setTimezone($this->localTime->zoneForMission($m))->format('H:i'), \DateTimeImmutable::createFromInterface($end)->setTimezone($this->localTime->zoneForMission($m))->format('H:i')) : null,
                 'duration' => self::minutes($minutes),
                 'real' => $real,
+                // LOT 9.2 b : photos seulement dans le PDF (l'aperçu à l'écran a déjà le lien vers chaque ménage).
+                'photos' => $avecPhotos ? $this->photos->pour($owner, $m) : null,
             ];
         }
 
@@ -143,6 +146,7 @@ final class OwnerMonthlyReport
             'totalLabel' => self::minutes($total),
             'hasPlannedDurations' => $planned,
             'empty' => [] === $done && [] === $cancelled,
+            'avecPhotos' => $avecPhotos,
         ];
     }
 
@@ -150,7 +154,7 @@ final class OwnerMonthlyReport
     {
         $dompdf = new Dompdf($this->pdf->createOptions());
         $dompdf->loadHtml($this->twig->render('report/owner_monthly_pdf.html.twig', [
-            'report' => $this->build($owner, $period),
+            'report' => $this->build($owner, $period, true),
             'company' => $this->company->get(),
         ]));
         $dompdf->setPaper('A4', 'portrait');
