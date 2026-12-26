@@ -133,3 +133,11 @@
 .espace-admin .dash-cal-liste__pastille { width: 14px; height: 14px; }
 .espace-admin .dash-cal-liste__jour.is-aujourdhui { background: var(--vert-doux); border-radius: 14px; padding: var(--e-3); border: 1px solid var(--ligne-carte); }
 .espace-admin .dash-cal-liste__jour.is-aujourdhui + .dash-cal-liste__jour { border-top: 0; }
+
+/* LOT 3 : jours à 4 missions ou plus — repère dans la grille et liste lisible (16 px, comme sur téléphone). */
+.espace-admin .dash-event--resume { top: 2%; display: grid; gap: 2px; padding: 8px; border-radius: 10px; background: var(--vert-doux); border: 2px solid var(--vert-texte); color: var(--vert-texte); font: 800 15px/1.2 var(--police-texte); text-decoration: none; text-align: center; }
+.espace-admin .dash-event--resume span { font-weight: 700; font-size: 14px; text-decoration: underline; }
+.espace-admin .dash-cal-debord { margin-top: var(--e-4); padding-top: var(--e-4); border-top: 1px solid var(--ligne); }
+.espace-admin .dash-cal-debord__titre { margin: 0 0 var(--e-3); font: 700 18px/1.3 var(--police-titre); color: var(--texte); }
+.espace-admin .dash-cal-debord .dash-cal-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--e-3) var(--e-5); align-items: start; }
+.espace-admin .dash-cal-debord .dash-cal-liste__jour { border-top: 0; padding-top: 0; }

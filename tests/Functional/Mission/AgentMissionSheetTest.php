@@ -15,7 +15,7 @@ final class AgentMissionSheetTest extends AppWebTestCase
         $m = $this->createMission($p, $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('+2 days'));
         $this->login($agent);
         $crawler = $this->client->request('GET', '/cleaner');
-        $link = $crawler->filter('.next-mission-card a:contains("Voir la fiche")');
+        $link = $crawler->filter('a[data-a-venir]:contains("Voir la fiche")');
         self::assertCount(1, $link);
         self::assertSame('/cleaner/mission/'.$m->getId(), $link->attr('href'));
 

@@ -6,9 +6,11 @@ use App\Entity\CleaningRequest;
 use App\Entity\Incident;
 use App\Entity\User;
 use App\Form\IncidentType;
+use App\Repository\CleaningRequestRepository;
 use App\Repository\IncidentRepository;
 use App\Service\Incident\IncidentPhotoStorage;
 use App\Service\Incident\IncidentService;
+use App\Service\Time\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +23,55 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class IncidentController extends AbstractController
 {
     use CsrfGuardTrait;
+
+    /**
+     * LOT 3 : onglet « Problème » de la barre du bas, assistant en 3 étapes (mission, type, détails).
+     * Réutilise le signalement existant : le formulaire est envoyé à app_cleaner_incident, mêmes règles.
+     * La mission du moment est présélectionnée.
+     */
+    #[Route('/cleaner/probleme', name: 'app_cleaner_problem', methods: ['GET'])]
+    #[IsGranted('ROLE_CLEANER')]
+    public function assistant(Request $request, IncidentService $incidents, CleaningRequestRepository $missions, LocalTime $time): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+        $today = $time->todayForQuery($time->zoneForUser($user));
+        $list = array_merge($missions->findOverdueForCleaner($user, $today), $missions->findUpcomingForCleaner($user, $today));
+        // Missions en retard, du jour et des 2 prochains jours seulement : une liste courte.
+        $limite = (clone $today)->modify('+2 days')->format('Y-m-d');
+        $list = \array_slice(array_values(array_filter($list, fn (CleaningRequest $m) => $incidents->canReport($m, $user) && $m->getScheduledDate()?->format('Y-m-d') <= $limite)), 0, 8);
+
+        $todayKey = $today->format('Y-m-d');
+        $selected = null;
+        $wanted = $request->query->getInt('mission');
+        foreach ($list as $m) {
+            if ($m->getId() === $wanted) {
+                $selected = $m;
+            }
+        }
+        foreach ($selected ? [] : $list as $m) {
+            if ($m->getScheduledDate()?->format('Y-m-d') === $todayKey && CleaningRequest::STATUS_VALIDATED === $m->getStatus() && null !== $m->getStartedAt()) {
+                $selected = $m;
+                break;
+            }
+        }
+        foreach ($selected ? [] : $list as $m) {
+            if ($m->getScheduledDate()?->format('Y-m-d') === $todayKey) {
+                $selected = $m;
+                break;
+            }
+        }
+        $selected ??= $list[0] ?? null;
+
+        return $this->render('incident/report.html.twig', [
+            'form' => $selected ? $this->createForm(IncidentType::class, new Incident(), ['action' => $this->generateUrl('app_cleaner_incident', ['id' => $selected->getId()])]) : null,
+            'mission' => $selected,
+            'missions' => $list,
+            'previous' => [],
+        ]);
+    }
 
     #[Route('/cleaner/missions/{id}/incident', name: 'app_cleaner_incident', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_CLEANER')]
@@ -45,6 +96,7 @@ class IncidentController extends AbstractController
             'form' => $form,
             'mission' => $mission,
             'previous' => $repo->findForMissionAndReporter((int) $mission->getId(), $user),
+            'missions' => [$mission],
         ], new Response(null, $form->isSubmitted() ? 422 : 200));
     }
 

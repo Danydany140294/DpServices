@@ -13,7 +13,7 @@
     <title>{% block title %}DP Services{% endblock %}</title>
     {% block stylesheets %}{% endblock %}
 </head>
-<body class="{{ nav ? nav.classe : 'espace-vitrine sombre' }}">
+<body class="{{ nav ? nav.classe : 'espace-vitrine sombre' }}"{% if nav and 'espace-agent' in nav.classe and app.user %} data-agent="{{ app.user.id }}" data-jeton-url="{{ path('app_cleaner_mission_token', {id: 0}) }}" data-photos-url="{{ path('app_cleaner_photos', {id: 0}) }}" data-connexion-url="{{ path('app_login') }}"{% endif %}>
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
 {% if nav %}
@@ -55,7 +55,7 @@
                 <a class="logo" href="{{ path(nav.accueil) }}"><span class="logo__ovale" role="img" aria-label="DP Services Sud, accueil"></span></a>
                 <span class="entete__espace">{{ nav.libelle }}</span>
                 <span class="entete__vide"></span>
-                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille" aria-hidden="true">{{ nb_non_lues }}</span>{% endif %}</button>
+                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille pastille--cloche" aria-hidden="true">{{ nb_non_lues > 9 ? '9+' : nb_non_lues }}</span>{% endif %}</button>
             </header>
 
             {# ── Barre du haut (ordinateur) ── #}
@@ -73,7 +73,7 @@
                 {% elseif nav.espace == 'admin' %}
                     <a href="{{ path('app_request_new') }}" class="btn btn--petit">{{ icon('plus') }}Nouvelle demande</a>
                 {% endif %}
-                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille" aria-hidden="true">{{ nb_non_lues }}</span>{% endif %}</button>
+                <button class="icone-btn" type="button" aria-controls="cloche" aria-expanded="false" aria-label="Notifications{{ nb_non_lues > 0 ? ', ' ~ nb_non_lues ~ ' non lue' ~ (nb_non_lues > 1 ? 's') }}">{{ icon('cloche') }}{% if nb_non_lues > 0 %}<span class="pastille pastille--cloche" aria-hidden="true">{{ nb_non_lues > 9 ? '9+' : nb_non_lues }}</span>{% endif %}</button>
             </div>
 
             <main class="contenu" id="contenu" tabindex="-1">

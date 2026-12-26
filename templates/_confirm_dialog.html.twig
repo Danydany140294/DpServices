@@ -8,6 +8,7 @@
       data-confirm-title="Titre"                    (facultatif)
       data-confirm-ok="Libellé du bouton"           (facultatif, « Confirmer » par défaut)
       data-confirm-danger                            (facultatif : bouton rouge)
+      data-confirm-back="Libellé"                    (facultatif, « Retour » par défaut)
       data-confirm-reason="Libellé du motif"        (facultatif : zone de texte copiée
                                                      dans le champ caché name="reason")
       data-confirm-reason-required                   (facultatif : motif obligatoire)
@@ -50,6 +51,7 @@
             title.textContent = form.dataset.confirmTitle || 'Confirmer';
             text.textContent = form.dataset.confirm;
             ok.textContent = form.dataset.confirmOk || 'Confirmer';
+            document.getElementById('site-confirm-back').textContent = form.dataset.confirmBack || 'Retour';
             var danger = form.hasAttribute('data-confirm-danger');
             ok.className = 'btn ' + (danger ? 'btn--danger-plein' : 'btn--principal');
             dialog.classList.toggle('is-danger', danger);

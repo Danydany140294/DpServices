@@ -45,8 +45,11 @@ final class IncidentReportTest extends AppWebTestCase
         $m = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER'), ['name' => 'Studio Casse']), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
+        // LOT 3 : onglet « Problème » de la barre du bas ; la mission du jour est présélectionnée.
         $this->client->request('GET', '/cleaner');
-        self::assertSelectorExists('a[href="/cleaner/missions/'.$m->getId().'/incident"]');
+        self::assertSelectorExists('.nav-bas a[href="/cleaner/probleme"]');
+        $this->client->request('GET', '/cleaner/probleme');
+        self::assertSelectorExists('form[name="incident"][action="/cleaner/missions/'.$m->getId().'/incident"]');
         $crawler = $this->client->request('GET', '/cleaner/missions/'.$m->getId().'/incident');
         self::assertResponseIsSuccessful();
         $form = $crawler->filter('form[name="incident"]')->form();

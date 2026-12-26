@@ -56,7 +56,7 @@ final class VocabularyTest extends AppWebTestCase
         $agent = $this->createUser('ROLE_CLEANER');
         $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_AWAITING_VALIDATION, new \DateTime('today'));
         $this->login($agent);
-        $text = $this->client->request('GET', '/cleaner')->filter('.mission-status')->text();
+        $text = $this->client->request('GET', '/cleaner')->filter('.agent-finie .statut')->text();
         self::assertStringContainsString('Fin à valider', $text);
         self::assertStringNotContainsString('En attente de validation', $text);
     }

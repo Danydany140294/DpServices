@@ -1,0 +1,44 @@
+{# LOT 3 — Checklist (choix 1) : tâches copiées dans la mission à sa validation, groupées par pièce.
+   Une coche s'enregistre tout de suite ; sans réseau, elle reste sur le téléphone et part dès le retour
+   du réseau (assets/js/agent.js). L'état envoyé est « cochée » ou « non cochée » : un renvoi ne double rien. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Checklist — {{ mission.property.name }} — DP Services{% endblock %}
+{% block page_title %}Checklist{% endblock %}
+
+{% block body %}
+{% set pct = state.total > 0 ? (state.done / state.total * 100)|round : 0 %}
+<div class="agent pile" data-checklist data-mission="{{ mission.id }}" data-utilisateur="{{ app.user.id }}" data-token="{{ csrf_token('agent_mission' ~ mission.id) }}" {{ canAct ? '' : 'data-lecture-seule' }}>
+    <a href="{{ path('app_cleaner_mission', {id: mission.id}) }}" class="btn btn--discret btn--petit agent-retour">{{ icon('fleche-gauche') }}Fiche</a>
+
+    <section class="k k--pad agent-progres">
+        <div class="anneau" style="--p: {{ pct }}" data-anneau role="img" aria-label="{{ state.done }} tâches faites sur {{ state.total }}"><span><b data-compte>{{ state.done }}/{{ state.total }}</b><small>tâches</small></span></div>
+        <div>
+            <h1>{{ mission.property.name }}</h1>
+            <p class="texte-2">{{ mission.service.name }}</p>
+            <p class="texte-2 agent-petit" data-attente hidden>{{ icon('hors-ligne') }} <span data-attente-texte></span></p>
+        </div>
+    </section>
+
+    {% if not canAct %}
+        <p class="agent-info">{{ icon('info') }}<span>{{ mission.status == 'VALIDATED' ? 'Vous pourrez cocher les tâches le jour de la mission.' : 'Fin de mission envoyée : la checklist ne se modifie plus.' }}</span></p>
+    {% endif %}
+
+    {% for room, items in rooms %}
+        <section class="pile pile--serre" aria-labelledby="piece-{{ loop.index }}">
+            <div class="titre-section"><h2 id="piece-{{ loop.index }}">{{ room }}</h2><span data-piece-compte>{{ items|filter(i => i.done)|length }}/{{ items|length }}</span></div>
+            <ul class="pile pile--serre liste-nue">
+                {% for item in items %}
+                    <li>
+                        <button type="button" class="tache{{ item.done ? ' ok' : '' }}" aria-pressed="{{ item.done ? 'true' : 'false' }}" data-tache="{{ item.id }}" data-url="{{ path('app_cleaner_checklist_tick', {id: mission.id, item: item.id}) }}" {{ canAct ? '' : 'disabled' }}>
+                            <span class="case-v">{{ icon('coche') }}</span><span class="tache__txt">{{ item.label }}</span>
+                        </button>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+
+    <a class="btn btn--principal btn--block" href="{{ path('app_cleaner_photos', {id: mission.id}) }}">{{ icon('photo') }}Photos de fin</a>
+</div>
+{% endblock %}

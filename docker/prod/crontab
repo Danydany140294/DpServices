@@ -11,6 +11,9 @@
 0    7    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:owner-reports:send-monthly --no-interaction
 # Session 4, point A2 : relances des devis, chaque jour à 9 h 30 ; sans effet tant que l'option des Paramètres est décochée.
 30   9    *    *    *     . /run/cron.env && php /var/www/html/bin/console app:quote-reminders:send --no-interaction
+# LOT 3 : photos de fin effacées 90 jours après la validation ; sans effet tant que l'option des Paramètres est décochée.
+# Pour voir ce qui serait effacé, sans rien effacer : php bin/console app:mission-photos:purge (sans --force).
+45   4    *    *    *     . /run/cron.env && php /var/www/html/bin/console app:mission-photos:purge --force --no-interaction
 # Prospection : désactivée par défaut. À décommenter seulement si voulu ;
 # les plafonds et règles de la décision 5 s'appliquent aussi ici.
 # 0  9    1    *    *     . /run/cron.env && php /var/www/html/bin/console app:monthly-follow-up --no-interaction

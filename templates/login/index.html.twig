@@ -9,6 +9,9 @@
         {% for message in app.flashes('success') %}
             <p class="alerte alerte--ok" role="status">{{ icon('terminee') }}<span>{{ message }}</span></p>
         {% endfor %}
+        {% if app.request.query.get('expiree') and not error %}
+            <p class="alerte alerte--info" role="status" data-session-expiree>{{ icon('info') }}<span>Votre session a expiré après un long moment sans activité. Reconnectez-vous pour continuer. Ce qui attendait un envoi sur votre téléphone n’est pas perdu.</span></p>
+        {% endif %}
         {% if error %}
             <p class="alerte alerte--erreur" role="alert">{{ icon('alerte') }}<span>{{ error.messageKey|trans(error.messageData, 'security') }}</span></p>
         {% endif %}

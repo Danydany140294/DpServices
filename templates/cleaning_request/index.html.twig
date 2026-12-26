@@ -64,6 +64,7 @@
                         <div class="user-cell">
                             <span class="property-dot property-dot--square" style="background:{{ req.property.color }};"></span>
                             {{ req.property.name }}
+                            {% if req.urgent %}<span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
                         </div>
                     </td>
                     <td data-label="Prestation">{{ req.service.name }}</td>
@@ -80,6 +81,9 @@
                                 <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--enable"><i class="fa-solid fa-check"></i> Valider</a>
                             {% elseif mission_can('reschedule', req) %}
                                 <a href="{{ path('app_request_validate', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit"><i class="fa-solid fa-pen"></i> Modifier</a>
+                            {% endif %}
+                            {% if req.status == 'AWAITING_VALIDATION' %}
+                                <a href="{{ path('app_request_control', {id: req.id}) }}" class="action-btn action-btn--text action-btn--edit">{{ icon('oeil') }} Contrôler{% if req.finishReason %} <span class="statut statut--retard">{{ icon('alerte') }}Raison</span>{% endif %}</a>
                             {% endif %}
                             {% if mission_can('validate_completion', req) %}
                                 <form method="post" action="{{ path('app_request_complete', {id: req.id}) }}" class="inline-form">

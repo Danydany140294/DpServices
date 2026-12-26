@@ -65,7 +65,9 @@ final class NavigationExtension extends AbstractExtension
 
     private function agent(): array
     {
-        $missions = self::lien('app_cleaner', 'Mes missions', 'maison', ['app_cleaner_mission', 'app_cleaner_incident'], 'Missions');
+        $missions = self::lien('app_cleaner', 'Mes missions', 'maison', ['app_cleaner_mission', 'app_cleaner_checklist', 'app_cleaner_photos', 'app_cleaner_finish'], 'Missions');
+        // LOT 3 : « Problème », onglet normal de la barre du bas (assistant en 3 étapes).
+        $probleme = self::lien('app_cleaner_problem', 'Signaler un problème', 'alerte', ['app_cleaner_incident'], 'Problème');
         $calendrier = self::lien('app_calendar', 'Calendrier', 'calendrier');
         $historique = self::lien('app_cleaner_history', 'Historique', 'historique');
         $messages = self::lien('app_cleaner_messages', 'Messages', 'message');
@@ -73,9 +75,9 @@ final class NavigationExtension extends AbstractExtension
 
         return [
             'espace' => 'agent', 'classe' => 'espace-agent clair', 'libelle' => 'Espace agent', 'accueil' => 'app_cleaner', 'barre' => 'pilule',
-            'groupes' => [['titre' => null, 'liens' => [$missions, $calendrier, $historique, $messages, $profil]]],
-            'bas' => [$missions, $calendrier, $historique, $messages],
-            'rail' => [$missions, $calendrier, $historique, $messages, $profil],
+            'groupes' => [['titre' => null, 'liens' => [$missions, $calendrier, $probleme, $historique, $messages, $profil]]],
+            'bas' => [$missions, $calendrier, $probleme, $messages],
+            'rail' => [$missions, $calendrier, $probleme, $historique, $messages, $profil],
         ];
     }
 

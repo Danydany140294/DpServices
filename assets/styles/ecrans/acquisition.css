@@ -547,8 +547,7 @@
    .kanban-column, .kanban-column--drag-over — ne pas renommer.
    ========================================================================== */
 
-.back-link { display: inline-block; margin-bottom: 1rem; color: var(--text-muted); text-decoration: none; font-size: 0.875rem; }
-.back-link:hover { color: var(--gold); }
+/* .back-link : style commun dans composants/boutons.css (LOT 3). */
 
 .back-link--pill {
     display: inline-block;

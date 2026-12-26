@@ -4,7 +4,7 @@
 {% block page_title %}Données personnelles{% endblock %}
 
 {% block body %}
-    <a href="{{ path('app_user_edit', {id: user.id}) }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour à la fiche</a>
+    <a href="{{ path('app_user_edit', {id: user.id}) }}" class="back-link">{{ icon('fleche-gauche') }} Retour à la fiche</a>
 
     <div class="form-card">
         <div class="form-card__head">

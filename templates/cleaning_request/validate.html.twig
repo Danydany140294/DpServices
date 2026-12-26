@@ -8,7 +8,7 @@
 
 {% block body %}
 
-    <a href="{{ path('app_requests', back_params) }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour aux demandes</a>
+    <a href="{{ path('app_requests', back_params) }}" class="back-link">{{ icon('fleche-gauche') }} Retour aux demandes</a>
 
     <div class="form-card">
         <div class="form-card__head">
@@ -47,6 +47,7 @@
             {{ form_row(form.scheduledDate) }}
             {{ form_row(form.scheduledTime) }}
             {{ form_row(form.comment) }}
+            {{ form_row(form.urgent) }}
             {{ form_rest(form) }}
 
             <div class="form-card__actions">

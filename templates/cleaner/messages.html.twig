@@ -1,28 +1,44 @@
-{# templates/cleaner/messages.html.twig — notifications de l'agent (décision 8, pas de messagerie) #}
+{# templates/cleaner/messages.html.twig — notifications de l'agent (décision 8, pas de messagerie).
+   LOT 3 : nouveau style et « Tout marquer comme lu » (seulement ses propres notifications). #}
 {% extends 'base.html.twig' %}
-
 
 {% block title %}Messages — DP Services{% endblock %}
 {% block page_title %}Messages{% endblock %}
 
 {% block body %}
+<div class="agent pile">
+    {% set nonLues = notifications|filter(n => not n.isRead)|length %}
+    <div class="titre-section">
+        <h1 class="agent-h1">Messages</h1>
+        {% if nonLues > 0 %}
+            <form method="post" action="{{ path('app_notifications_read_all') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notifications_read_all') }}">
+                <input type="hidden" name="retour" value="{{ path('app_cleaner_messages') }}">
+                <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('coche') }}Tout marquer comme lu</button>
+            </form>
+        {% endif %}
+    </div>
 
     {% if notifications is empty %}
         {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun message pour le moment', texte: 'Les consignes et les nouvelles missions arriveront ici.', icone: 'message'} %}
     {% else %}
-        {% for notif in notifications %}
-            <div class="mission-card{{ notif.isRead ? ' mission-card--done' : '' }}">
-                <div class="mission-date">{{ notif.createdAt|date('d/m/Y H:i') }}</div>
-                <div class="mission-property">{{ notif.message }}</div>
-                {% if not notif.isRead %}
-                    <form method="post" action="{{ path('app_notification_read', {id: notif.id}) }}" class="notif-read-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
-                        <button type="submit" class="notif-read-btn">Marquer comme lu</button>
-                    </form>
-                {% endif %}
-            </div>
-        {% endfor %}
+        <ul class="pile pile--serre liste-nue">
+            {% for notif in notifications %}
+                <li class="k k--pad agent-message{{ notif.isRead ? ' agent-message--lu' : '' }}">
+                    <span class="agent-message__icone">{{ icon(notif.isRead ? 'message' : 'cloche') }}</span>
+                    <span class="agent-message__texte">
+                        <b>{{ notif.message }}</b>
+                        <small class="texte-2">{{ notif.createdAt|date('d/m/Y H:i') }} · {{ notif.isRead ? 'Lu' : 'Non lu' }}</small>
+                    </span>
+                    {% if not notif.isRead %}
+                        <form method="post" action="{{ path('app_notification_read', {id: notif.id}) }}" class="notif-read-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('notification_read' ~ notif.id) }}">
+                            <button type="submit" class="btn btn--discret btn--petit notif-read-btn">Marquer comme lu</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
     {% endif %}
-
-
+</div>
 {% endblock %}

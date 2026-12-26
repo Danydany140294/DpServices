@@ -1,27 +1,118 @@
+{# LOT 3 — Fiche mission (choix 3) : pas à pas en 4 étapes. L'étape utile s'ouvre seule selon l'avancée
+   (contrôleur : « step ») ; les autres s'ouvrent librement. Codes d'accès : seulement si AccessCodePolicy
+   les autorise (property_access_codes), masqués par défaut, affichés à la demande, jamais gardés. #}
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ mission.property.name }} — Fiche mission — DP Services{% endblock %}
 {% block page_title %}Fiche mission{% endblock %}
 
 {% block body %}
-    <a href="{{ path('app_cleaner') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Mes missions</a>
+{% set p = mission.property %}
+{% set access = property_access_codes(p) %}
+{% set phone = company_settings().phone %}
+<div class="agent pile mission-sheet" data-mission="{{ mission.id }}">
+    <a href="{{ path('app_cleaner') }}" class="btn btn--discret btn--petit agent-retour">{{ icon('fleche-gauche') }}Ma journée</a>
 
-    <div class="card mission-sheet" style="--mission-color: {{ mission.property.color }};">
-        <h2 class="mission-sheet__title">{{ mission.property.name }}</h2>
-        <p class="mission-sheet__when">
-            <i class="fa-solid fa-calendar-day"></i>
-            {{ mission.scheduledDate|date_fr }} à {{ mission.scheduledTime|date('H:i') }}{{ mission_zone_suffix(mission) }}
-            {% include '_interface/_statut_mission.html.twig' with {statut: mission.status} only %}
-        </p>
-        {% if mission.service %}<p class="mission-sheet__service">{{ mission.service.name }}</p>{% endif %}
+    <article class="k agent-fiche-tete">
+        <div class="photo-tete" style="view-transition-name: photo-mission-{{ mission.id }}">
+            {% if p.photo %}<img src="{{ asset('uploads/properties/' ~ p.photo) }}" alt="">{% else %}<span class="photo-tete__vide">{{ icon('maison') }}</span>{% endif %}
+            <div class="photo-tete__texte">
+                <div class="quand">{{ mission.scheduledDate|date_fr }} · {{ mission.scheduledTime|date('H:i') }}{{ mission_zone_suffix(mission) }}</div>
+                <h1 class="heure mission-sheet__title">{{ p.name }}</h1>
+            </div>
+        </div>
+        <div class="k--pad agent-fiche-tete__bas">
+            <span class="texte-2">{{ mission.service.name }}{% if mission.service.duration %} · {{ mission.service.duration }} min prévues{% endif %}</span>
+            <span class="ligne wrap" style="gap: 6px">
+                {% if mission.urgent and mission.status == 'VALIDATED' %}<span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
+                {% if mission.status == 'VALIDATED' and mission.startedAt %}<span class="statut statut--encours">{{ icon('balai') }}En cours depuis {{ mission.startedAt|date('H:i') }}</span>
+                {% else %}{% include '_interface/_statut_mission.html.twig' with {statut: mission.status, pour: 'agent'} only %}{% endif %}
+            </span>
+        </div>
+    </article>
 
-        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
+    {% if mission.comment %}
+        <p class="k k--pad agent-remarque">{{ icon('note') }}<span><b>Remarque sur la demande</b><br>{{ mission.comment|nl2br }}</span></p>
+    {% endif %}
 
-        {% if mission.comment %}
-            <h2 class="property-access__title">Remarque sur la demande</h2>
-            <p class="mission-sheet__comment">{{ mission.comment|nl2br }}</p>
-        {% endif %}
+    <div class="pile pile--serre" data-etapes>
+        <details class="repli k" data-etape {{ step == 1 ? 'open' }}>
+            <summary><span class="ligne">{{ icon('itineraire') }}1. Y aller</span>{{ icon('bas') }}</summary>
+            <div class="pile">
+                {% if p.address %}
+                    <p class="ligne ligne--haut agent-adresse">{{ icon('lieu') }}<span>{{ p.address }}</span></p>
+                {% else %}
+                    <p class="ligne ligne--haut agent-adresse">{{ icon('lieu') }}<span>Adresse non renseignée : demandez-la à l'équipe.</span></p>
+                {% endif %}
+                <div class="btn-ligne">
+                    {% if p.address %}<a class="btn btn--secondaire" href="https://www.google.com/maps/search/?api=1&query={{ p.address|url_encode }}" target="_blank" rel="noopener">{{ icon('itineraire') }}Itinéraire</a>{% endif %}
+                    {# « Appeler » : DP Services (numéro de Paramètres), jamais le propriétaire. Pas de numéro, pas de bouton. #}
+                    {% if phone %}<a class="btn btn--secondaire" href="tel:{{ phone|replace({' ': '', '.': ''}) }}">{{ icon('telephone') }}Appeler DP Services</a>{% endif %}
+                </div>
+            </div>
+        </details>
 
-        {% include 'property/_access.html.twig' with {property: mission.property} only %}
+        <details class="repli k" data-etape {{ step == 2 ? 'open' }}>
+            <summary><span class="ligne">{{ icon('cle') }}2. Entrer</span>{{ icon('bas') }}</summary>
+            <div class="pile">
+                {% if access %}<p class="property-access__title">Codes d'accès</p>{% endif %}
+                {% if access and not access.error %}
+                    <div class="code" data-code>
+                        <span class="code__libelle texte-2">Codes d'accès · aujourd'hui seulement</span>
+                        <span class="code__valeur" data-valeur hidden>{{ access.codes|nl2br }}</span>
+                        <span class="code__masque" data-masque aria-hidden="true">• • • • •</span>
+                        <button class="btn btn--secondaire" type="button" data-afficher aria-expanded="false">{{ icon('oeil') }}<span>Afficher</span></button>
+                    </div>
+                    <p class="texte-2 agent-petit">{{ icon('cadenas') }} Masqués de nouveau après 60 secondes. Jamais enregistrés sur le téléphone.</p>
+                {% elseif access and access.error %}
+                    <p class="agent-info">{{ icon('cadenas') }}<span>{{ access.error }}</span></p>
+                {% else %}
+                    <p class="agent-info">{{ icon('cadenas') }}<span>Les codes d'accès s'affichent ici le jour de la mission seulement.</span></p>
+                {% endif %}
+            </div>
+        </details>
+
+        <details class="repli k" data-etape {{ step == 3 ? 'open' }}>
+            <summary><span class="ligne">{{ icon('note') }}3. Consignes et matériel</span>{{ icon('bas') }}</summary>
+            <div class="pile">
+                {% if p.instructions %}
+                    <p class="property-access__title">Consignes</p>
+                    <p class="agent-consignes">{{ p.instructions|nl2br }}</p>
+                {% endif %}
+                {% if p.equipmentList is not empty %}
+                    <p class="property-access__title">Équipements sur place</p>
+                    <ul class="ligne wrap liste-nue agent-equipements">
+                        {% for e in p.equipmentList %}<li class="puce">{{ icon('outil') }}{{ e }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                {% if not p.instructions and p.equipmentList is empty %}
+                    <p class="texte-2">Aucune consigne ni équipement noté pour ce logement.</p>
+                {% endif %}
+            </div>
+        </details>
+
+        <details class="repli k" data-etape {{ step == 4 ? 'open' }}>
+            <summary><span class="ligne">{{ icon('liste-coche') }}4. Ménage</span>{{ icon('bas') }}</summary>
+            <div class="pile">
+                {% if mission.status == 'VALIDATED' %}
+                    <p>{% if state.total > 0 %}{{ state.total }} tâche{{ state.total > 1 ? 's' : '' }}, {{ state.done }} cochée{{ state.done > 1 ? 's' : '' }}.{% else %}Pas de checklist pour cette prestation.{% endif %} Photos de fin : {{ state.photos }} sur {{ state.photosRequired }} demandées.</p>
+                    {% if mission.startedAt %}
+                        <a class="btn btn--principal btn--block" href="{{ path(state.total > 0 ? 'app_cleaner_checklist' : 'app_cleaner_photos', {id: mission.id}) }}">{{ icon('liste-coche') }}{{ state.total > 0 ? 'Continuer la checklist' : 'Photos de fin' }}</a>
+                    {% elseif mission_can('agent_start', mission) %}
+                        <form method="post" action="{{ path('app_cleaner_start', {id: mission.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cleaner_start' ~ mission.id) }}">
+                            <button type="submit" class="btn btn--principal btn--block">{{ icon('lecture') }}Commencer le ménage</button>
+                        </form>
+                    {% else %}
+                        <p class="agent-info">{{ icon('calendrier') }}<span>Vous pourrez commencer le jour de la mission.</span></p>
+                    {% endif %}
+                {% elseif mission.status == 'AWAITING_VALIDATION' %}
+                    <p class="agent-info">{{ icon('drapeau') }}<span>Ménage envoyé. L'équipe vérifie la fin de mission.</span></p>
+                {% elseif mission.status == 'COMPLETED' %}
+                    <p class="agent-info">{{ icon('terminee') }}<span>Mission terminée. Merci.</span></p>
+                {% endif %}
+            </div>
+        </details>
     </div>
+</div>
 {% endblock %}

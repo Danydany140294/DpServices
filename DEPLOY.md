@@ -25,7 +25,7 @@ Ce document ne suppose rien qui n'ait été fourni. À compléter avant la mise 
 - fournisseur d'e-mails retenu (`MAILER_DSN`) et domaine expéditeur vérifié (SPF, DKIM) ;
 - emplacement actuel de la base réelle si elle existe déjà ailleurs (migration des données) ;
 - versions de Docker et de Docker Compose installées sur le serveur ;
-- place disque disponible pour les photos de problèmes (`var/uploads/incidents`, à inclure dans les sauvegardes) ;
+- place disque disponible pour les photos de problèmes (`var/uploads/incidents`) et photos de fin de ménage (`var/uploads/missions`, lot 3), à inclure dans les sauvegardes ;
 - plafond quotidien d'appels Mistral voulu pour le site réel (`MISTRAL_MAX_CALLS_PER_DAY`, 50 par défaut) ;
 - clé `ACCESS_CODES_KEY` du site réel : à générer sur le serveur et à sauvegarder hors serveur (section 6 ter).
 
@@ -152,7 +152,7 @@ ENV_FILE=.env.prod.local sh bin/ops/backup.sh dpservices /srv/backups/dpservices
 
 - base : `pg_dump` au format personnalisé, vérifié par `pg_restore --list` avant d'être gardé ;
 - photos des logements : archive `uploads.tar.gz` ;
-- photos des problèmes signalés (partie 2 f, rangées hors de la partie publique, volume `private_uploads`) : archive `private-uploads.tar.gz` ;
+- photos des problèmes signalés (partie 2 f) et photos de fin de ménage (lot 3, `var/uploads/missions`), rangées hors de la partie publique, volume `private_uploads` : archive `private-uploads.tar.gz` ;
 - chaque archive est contrôlée (`gzip -t`, `tar -t`) avant d'être gardée, et un fichier `<date>.sha256` garde les empreintes ;
 - conservation : `KEEP_DAYS` jours (**30** par défaut, session 4) ; dossier `700`, fichiers `600` (lisibles par leur propriétaire seul) ;
 - refus avant de commencer si le disque n'a pas assez de place : `MIN_FREE_MB` (2048 Mo par défaut) **et** deux fois la taille de la sauvegarde précédente. Le résumé indique la place restante ; il ajoute « ATTENTION » sous `MIN_FREE_MB` ;
@@ -204,7 +204,7 @@ docker compose -f compose.prod.yaml --env-file .env.prod.local -p dpservices up 
 ```
 
 Photos : `docker compose … exec -T php tar -xzf - -C /var/www/html/public < AAAAMMJJ-HHMMSS-uploads.tar.gz`.
-Photos des problèmes signalés : `docker compose … exec -T php tar -xzf - -C /var/www/html/var < AAAAMMJJ-HHMMSS-private-uploads.tar.gz`.
+Photos des problèmes signalés et photos de fin de ménage : `docker compose … exec -T php tar -xzf - -C /var/www/html/var < AAAAMMJJ-HHMMSS-private-uploads.tar.gz`.
 
 Procédure testée le 22/12/2026 sur des bases jetables : sauvegarde, refus sans confirmation, refus sur la base principale, restauration, puis contenu identique (utilisateurs, missions, prospects, migrations) et schéma conforme.
 
@@ -269,6 +269,12 @@ Branche `nouveau-front` (lot 2 de l'interface) : **1 nouvelle migration**, `Vers
 - les 3 tailles nettes du logo (`public/assets/images/logo-ovale-80.png`, `-160` et `-240`) sont **dans Git** ; le grand fichier d'origine `logologo.png` reste hors de Git. La commande `app:logo:tailles` ne sert plus que si le logo change : on la relance en local, puis on enregistre les 3 fichiers produits ;
 - les photos d'ambiance libres de droits (série « sud ») sont dans Git, avec leurs crédits dans `public/images/ambiance/CREDITS.md` ; les photos choisies dans Paramètres vont dans `public/uploads/site/`, hors de Git, comme les photos des logements ;
 - les styles sont construits par `npm run build` pendant la construction de l'image (`public/build/` reste hors de Git).
+
+LOT 3 (espace agent), **2 nouvelles migrations** : `Version20261225120000` (checklist et photos de fin) et `Version20261226090000` (date de validation de la fin, réglage d'effacement des photos). À vérifier à la mise en ligne :
+
+- l'effacement des photos de fin après 90 jours reste **désactivé** tant que la case n'est pas cochée dans Paramètres (la tâche de nuit ne fait alors rien) ;
+- `docker/prod/php.ini` et `nginx.conf` acceptent désormais des envois de 14 Mo (photos de 12 Mo au plus) ;
+- **à décider plus tard, rien changé** : `config/packages/mailer.yaml` contient encore l'adresse d'expéditeur technique écrite en dur. La passer en variable d'environnement voudra dire la renseigner dans `.env.local` et dans le `.env` du serveur avant de déployer.
 
 Le compte-rendu de la session 1 en annonçait 5 alors qu'il y en avait 4 à ce moment-là. La session 2 en ajoute une, d'où 5. Liste à jour : `git diff main --name-only -- migrations`.
 

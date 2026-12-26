@@ -163,21 +163,7 @@
 }
 
 
-/* ── Bouton retour ── */
-
-.back-link {
-    display: inline-block;
-    margin-top: 1.5rem;
-    padding: 0.75rem 1.5rem;
-    background: #2563eb;
-    color: white;
-    border-radius: 4px;
-    text-decoration: none;
-}
-
-.back-link:hover {
-    background: #1d4ed8;
-}
+/* Bouton retour : style commun dans composants/boutons.css (LOT 3, plus de bleu). */
 
 
 /* ==========================================================================
@@ -295,13 +281,6 @@
     }
 
 
-    /* ── Bouton retour ── */
-
-    .back-link {
-        margin-top: 1rem;
-        padding: 0.65rem 1.1rem;
-        font-size: 0.875rem;
-    }
 }
 
 

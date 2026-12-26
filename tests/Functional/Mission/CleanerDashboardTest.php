@@ -21,9 +21,12 @@ final class CleanerDashboardTest extends AppWebTestCase
         self::assertSelectorTextContains('body', 'À terminer');
         self::assertSelectorTextContains('body', 'Gîte Oublié');
         self::assertStringNotContainsString('Gîte Fini', $crawler->filter('.mission-list')->text(''));
-        self::assertCount(1, $crawler->filter('form[action="/cleaner/'.$late->getId().'/complete"]'));
+        // LOT 3 : la ligne mène à la fiche ; le bouton « Terminer » est sur l'écran Terminer de la mission.
+        self::assertCount(1, $crawler->filter('#a-terminer ~ ul a[href="/cleaner/mission/'.$late->getId().'"]'));
+        $fin = $this->client->request('GET', '/cleaner/mission/'.$late->getId().'/terminer');
+        self::assertCount(1, $fin->filter('form[action="/cleaner/'.$late->getId().'/complete"]'));
 
-        $this->client->request('POST', '/cleaner/'.$late->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$late->getId())]);
+        $this->client->request('POST', '/cleaner/'.$late->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$late->getId()), 'finish_reason' => 'no_network']);
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->reload($late)->getStatus());
         $this->client->request('GET', '/cleaner');
         self::assertSelectorTextNotContains('body', 'Gîte Oublié');
@@ -39,7 +42,7 @@ final class CleanerDashboardTest extends AppWebTestCase
 
         $this->login($agent);
         $crawler = $this->client->request('GET', '/cleaner');
-        $card = $crawler->filter('.next-mission-card')->text('');
+        $card = $crawler->filter('[data-a-venir]')->text('');
         self::assertStringContainsString('Logement Suivant', $card);
         self::assertStringNotContainsString('Logement Attente', $card);
         $fmt = new \IntlDateFormatter('fr_FR', \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, 'd MMMM');

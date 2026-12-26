@@ -14,7 +14,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
         $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agentB, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agentA);
-        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
+        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId()), 'finish_reason' => 'no_network']);
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->reload($mission)->getStatus());
@@ -37,7 +37,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
         $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_CANCELLED);
 
         $this->login($agent);
-        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
+        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId()), 'finish_reason' => 'no_network']);
 
         self::assertSame(CleaningRequest::STATUS_CANCELLED, $this->reload($mission)->getStatus());
     }
@@ -48,7 +48,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
         $mission = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
-        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
+        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId()), 'finish_reason' => 'no_network']);
 
         self::assertResponseRedirects('/cleaner');
         self::assertNotSame(CleaningRequest::STATUS_VALIDATED, $this->reload($mission)->getStatus());
@@ -61,7 +61,7 @@ final class CleanerMissionAccessTest extends AppWebTestCase
         $tomorrow = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('tomorrow'));
 
         $this->login($agent);
-        $this->client->request('POST', '/cleaner/'.$tomorrow->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$tomorrow->getId())]);
+        $this->client->request('POST', '/cleaner/'.$tomorrow->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$tomorrow->getId()), 'finish_reason' => 'no_network']);
         self::assertResponseRedirects('/cleaner');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.msg--erreur', 'pas avant le jour prévu');
@@ -74,10 +74,11 @@ final class CleanerMissionAccessTest extends AppWebTestCase
     {
         $agent = $this->createUser('ROLE_CLEANER', ['sector' => 'montpellier']);
         // Le bouton « Terminer » n'est affiché que pour les missions du jour.
-        $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
+        $m = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER')), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
-        $crawler = $this->client->request('GET', '/cleaner');
+        // LOT 3 : le formulaire « Terminer » est sur l'écran Terminer de la mission.
+        $crawler = $this->client->request('GET', '/cleaner/mission/'.$m->getId().'/terminer');
         self::assertResponseIsSuccessful();
         self::assertGreaterThan(0, $crawler->filter('form[action$="/complete"] input[name="_token"]')->count());
     }

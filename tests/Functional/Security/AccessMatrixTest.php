@@ -55,6 +55,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_calendar_details' => ['GET', self::LOGGED], // + contrôle par mission, voir MissionVisibilityAndReminderTest
             'app_calendar_open' => ['POST', self::LOGGED],
             'app_notification_read' => ['POST', self::LOGGED],
+            'app_notifications_read_all' => ['POST', self::LOGGED], // LOT 3 : seulement ses notifications (Lot3RulesTest)
             // Propriétaire
             'app_owner' => ['GET', [self::OWNER]],
             'app_owner_calendar' => ['GET', [self::OWNER]],
@@ -72,6 +73,18 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_start' => ['POST', [self::CLEANER]],
             'app_cleaner_incident' => ['GET', [self::CLEANER]],
             'app_cleaner_mission' => ['GET', [self::CLEANER]], // session 3, point 27 ; autre agent → 403 (AgentMissionSheetTest)
+            // LOT 3 : checklist, photos, terminer, problème ; autre agent → 403 (Lot3RulesTest).
+            'app_cleaner_checklist' => ['GET', [self::CLEANER]],
+            'app_cleaner_photos' => ['GET', [self::CLEANER]],
+            'app_cleaner_finish' => ['GET', [self::CLEANER]],
+            'app_cleaner_mission_token' => ['GET', [self::CLEANER]],
+            'app_cleaner_checklist_tick' => ['POST', [self::CLEANER]],
+            'app_cleaner_photo_upload' => ['POST', [self::CLEANER]],
+            'app_cleaner_photo_delete' => ['POST', [self::CLEANER]],
+            'app_cleaner_problem' => ['GET', [self::CLEANER]],
+            // Photo de fin : admin et agent de la mission ; le propriétaire seulement après validation de la fin (Lot3RulesTest).
+            'app_mission_photo' => ['GET', [self::ADMIN, self::CLEANER]],
+            'app_request_control' => ['GET', [self::ADMIN]],
             'app_admin_search' => ['GET', [self::ADMIN]], // session 3, point 20
             // Session 4, point A1 : rapports mensuels (le propriétaire n'a que les siens : pas d'identifiant dans l'adresse).
             'app_admin_reports' => ['GET', [self::ADMIN]],
@@ -215,6 +228,14 @@ final class AccessMatrixTest extends AppWebTestCase
         imagepng($img, $photoDir.'/matrice.png');
         $incident = (new \App\Entity\Incident())->setMission($validated)->setReporter($cleaner)->setDescription('test')->setPhoto('matrice.png');
         $this->em->persist($incident);
+        // LOT 3 : une photo de fin sur la mission validée de l'agent.
+        $missionDir = (string) static::getContainer()->getParameter('app.mission_photos_dir');
+        if (!is_dir($missionDir)) {
+            mkdir($missionDir, 0777, true);
+        }
+        imagejpeg($img, $missionDir.'/matrice.jpg');
+        $finPhoto = new \App\Entity\MissionPhoto($validated, $cleaner, null, 'matrice.jpg', 'matrice-1', 2, 2, 100, new \DateTimeImmutable());
+        $this->em->persist($finPhoto);
         $notifications = [];
         foreach ($users as $role => $user) {
             $notifications[$role] = $this->createNotification($user);
@@ -224,7 +245,7 @@ final class AccessMatrixTest extends AppWebTestCase
         $ids = [
             'mission' => $mission->getId(), 'lead' => $lead->getId(), 'devis' => $devis->getId(),
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
-            'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(),
+            'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(), 'photo' => $finPhoto->getId(),
             'sector' => $this->em->getRepository(\App\Entity\Sector::class)->findOneBy(['name' => 'Nimes'])?->getId(),
         ];
 
@@ -268,7 +289,11 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_calendar_details', 'app_calendar_open',
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
-            'app_cleaner_incident', 'app_cleaner_mission' => ['id' => $ids['validated']],
+            'app_cleaner_incident', 'app_cleaner_mission', 'app_cleaner_checklist', 'app_cleaner_photos', 'app_cleaner_finish', 'app_cleaner_photo_upload', 'app_cleaner_mission_token' => ['id' => $ids['validated']],
+            'app_cleaner_checklist_tick' => ['id' => $ids['validated'], 'item' => 1],
+            'app_cleaner_photo_delete' => ['id' => $ids['validated'], 'photo' => $ids['photo']],
+            'app_mission_photo' => ['id' => $ids['photo']],
+            'app_request_control' => ['id' => $ids['mission']],
             'app_personal_data', 'app_personal_data_export', 'app_personal_data_anonymize' => ['id' => $ids['user']],
             'app_incident_status', 'app_incident_photo' => ['id' => $ids['incident']],
             'app_service_edit', 'app_service_delete' => ['id' => $ids['service']],

@@ -81,10 +81,11 @@ final class InstructionsVsCodesTest extends AppWebTestCase
         $p->setInstructions('Se garer devant le portail.');
         $p->setAccessCodesEncrypted(static::getContainer()->get(\App\Service\Property\AccessCodeCipher::class)->encrypt('Digicode 4821B'));
         $this->em->flush();
-        $this->createMission($p, $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
+        $m = $this->createMission($p, $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
         $this->login($agent);
-        $crawler = $this->client->request('GET', '/cleaner');
+        // LOT 3 : fiche en 4 étapes ; « Entrer » (codes) puis « Consignes et matériel ».
+        $crawler = $this->client->request('GET', '/cleaner/mission/'.$m->getId());
         $titles = $crawler->filter('.property-access__title')->each(fn ($n) => trim($n->text()));
-        self::assertSame(['Consignes', 'Codes d\'accès'], $titles);
+        self::assertSame(['Codes d\'accès', 'Consignes'], $titles);
     }
 }

@@ -1,0 +1,72 @@
+{# LOT 3 — Photos de fin (choix 2) : une case par pièce de la checklist (plusieurs photos par pièce
+   possibles), une grille simple sans checklist. Au moins 3 photos demandées, jamais bloquant.
+   Envoi automatique au retour du réseau, bouton « Réessayer », un renvoi ne crée jamais de doublon
+   (identifiant choisi par le téléphone). L'agent peut supprimer une photo tant que la fin n'est pas envoyée. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Photos de fin — {{ mission.property.name }} — DP Services{% endblock %}
+{% block page_title %}Photos de fin{% endblock %}
+
+{% macro case_piece(room, photos, mission, canAct, num) %}
+    <section class="k k--pad pile pile--serre agent-piece" data-piece="{{ room }}" aria-labelledby="piece-ph-{{ num }}">
+        <div class="titre-section"><h2 id="piece-ph-{{ num }}">{{ room ?: 'Photos' }}</h2><span data-piece-nb>{{ photos|length }} photo{{ photos|length > 1 ? 's' : '' }}</span></div>
+        <div class="grille-photos" data-grille>
+            {% for ph in photos %}
+                <figure class="ph ph--ok" data-photo="{{ ph.clientId }}">
+                    <a class="ph__voir" href="{{ path('app_mission_photo', {id: ph.id}) }}" target="_blank" rel="noopener"><img src="{{ path('app_mission_photo', {id: ph.id}) }}" alt="Photo {{ loop.index }}{{ room ? ' · ' ~ room : '' }}" loading="lazy"></a>
+                    <figcaption class="ph__bas"><span class="ph__etat">Envoyée</span>
+                        {% if canAct %}<button type="button" class="ph__suppr" data-supprimer="{{ path('app_cleaner_photo_delete', {id: mission.id, photo: ph.id}) }}" aria-label="Supprimer cette photo">{{ icon('poubelle') }}</button>{% endif %}
+                    </figcaption>
+                </figure>
+            {% endfor %}
+            {% if canAct %}
+                <label class="ph ph--ajout">
+                    {{ icon('photo') }}<span>Ajouter{{ room ? ' · ' ~ room : '' }}</span>
+                    <input type="file" accept="image/*" capture="environment" multiple class="visuellement-cache" data-ajout>
+                </label>
+            {% endif %}
+        </div>
+    </section>
+{% endmacro %}
+
+{% block body %}
+{% set byRoom = {} %}
+{% for ph in photos %}{% set k = ph.room ?? '' %}{% set byRoom = byRoom|merge({(k): (byRoom[k] ?? [])|merge([ph])}) %}{% endfor %}
+<div class="agent pile" data-photos data-mission="{{ mission.id }}" data-utilisateur="{{ app.user.id }}" data-token="{{ csrf_token('agent_mission' ~ mission.id) }}" data-url="{{ path('app_cleaner_photo_upload', {id: mission.id}) }}" data-requises="{{ state.photosRequired }}" data-max="{{ maxPhotos }}">
+    <a href="{{ path(state.total > 0 ? 'app_cleaner_checklist' : 'app_cleaner_mission', {id: mission.id}) }}" class="btn btn--discret btn--petit agent-retour">{{ icon('fleche-gauche') }}{{ state.total > 0 ? 'Checklist' : 'Fiche' }}</a>
+
+    <section class="k k--pad pile pile--serre">
+        <div class="ligne ecarte wrap">
+            <h1 class="agent-h1">{{ mission.property.name }}</h1>
+            <span class="puce" data-total-photos><b data-nb-photos>{{ state.photos }}</b>&nbsp;/ {{ state.photosRequired }} photos</span>
+        </div>
+        <div class="barre-prog" aria-hidden="true"><i data-barre style="width: {{ min(100, (state.photos / state.photosRequired * 100)|round) }}%"></i></div>
+        <p class="agent-rappel">{{ icon('bouclier') }}<span><b>Rappel :</b> aucune personne et aucun document personnel (papiers, courrier, écran) sur les photos. Seulement les pièces.</span></p>
+        <p class="texte-2 agent-petit">Au moins {{ state.photosRequired }} photos sont demandées{{ rooms|length > 0 and rooms|length < state.photosRequired ? ' : plusieurs photos d’une même pièce comptent' : '' }}. S'il en manque, vous direz pourquoi au moment de terminer.</p>
+        <p class="agent-info" data-attente hidden>{{ icon('hors-ligne') }}<span data-attente-texte></span><button type="button" class="btn btn--secondaire btn--petit" data-reessayer>{{ icon('rafraichir') }}Réessayer</button></p>
+        <p class="msg msg--erreur" data-erreur role="alert" hidden></p>
+    </section>
+
+    {% if not canAct %}
+        <p class="agent-info">{{ icon('info') }}<span>{{ mission.status == 'VALIDATED' ? 'Vous pourrez ajouter des photos le jour de la mission.' : 'Fin de mission envoyée : les photos ne se modifient plus.' }}</span></p>
+    {% endif %}
+
+    {% if rooms is empty %}
+        {{ _self.case_piece('', photos, mission, canAct, 0) }}
+    {% else %}
+        {% for room in rooms %}{{ _self.case_piece(room, byRoom[room] ?? [], mission, canAct, loop.index) }}{% endfor %}
+        {% set autres = photos|filter(ph => (ph.room ?? '') not in rooms) %}
+        {% if autres is not empty %}{{ _self.case_piece('', autres, mission, false, 99) }}{% endif %}
+    {% endif %}
+
+    {# Photos gardées sur le téléphone qui n'ont plus de case (fin déjà envoyée, photo refusée) :
+       visibles ici avec leur raison, jusqu'à ce que l'agent les supprime. #}
+    <section class="k k--pad pile pile--serre agent-piece" data-locales hidden aria-labelledby="ph-locales">
+        <div class="titre-section"><h2 id="ph-locales">Restées sur ce téléphone</h2></div>
+        <div class="grille-photos" data-grille-locales></div>
+    </section>
+    <template data-icone-suppr>{{ icon('poubelle') }}</template>
+
+    <a class="btn btn--principal btn--block" href="{{ path('app_cleaner_finish', {id: mission.id}) }}">{{ icon('drapeau') }}Terminer</a>
+</div>
+{% endblock %}

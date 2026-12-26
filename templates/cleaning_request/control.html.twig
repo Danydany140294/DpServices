@@ -1,0 +1,70 @@
+{# LOT 3 — Contrôle avant de valider la fin : raison de l'agent, checklist et photos.
+   Mise en page simple avec les composants existants (la version finale viendra aux lots 6 et 7). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrôle de fin — {{ mission.property.name }} — DP Services{% endblock %}
+{% block page_title %}Contrôle de fin de mission{% endblock %}
+
+{% block body %}
+<a href="{{ path('app_requests', back_params) }}" class="back-link">{{ icon('fleche-gauche') }} Retour aux demandes</a>
+
+<div class="form-card controle-fin">
+    <div class="form-card__head">
+        <div class="form-card__icon">{{ icon('drapeau') }}</div>
+        <div>
+            <h2>{{ mission.property.name }}</h2>
+            <p>{{ mission.service.name }} · {{ mission.scheduledDate|date('d/m/Y') }} à {{ mission.scheduledTime|date('H:i') }}{% if mission.assignedCleaner %} · {{ mission.assignedCleaner.firstname }} {{ mission.assignedCleaner.lastname }}{% endif %}</p>
+            <p>{% include '_interface/_statut_mission.html.twig' with {statut: mission.status} only %}{% if mission.urgent %} <span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}</p>
+        </div>
+    </div>
+
+    <div class="form-card__body">
+        <h3>Raison donnée par l'agent</h3>
+        {% if reason %}
+            <p class="msg msg--attention controle-fin__raison">{{ icon('alerte') }}<span><b>{{ reason }}</b>{% if mission.finishNote %} — {{ mission.finishNote }}{% endif %}</span></p>
+        {% elseif mission.finishNote %}
+            <p>{{ mission.finishNote }}</p>
+        {% else %}
+            <p class="text-secondary">Aucune raison : toutes les tâches et photos demandées sont là.</p>
+        {% endif %}
+
+        <h3>Checklist ({{ state.done }} / {{ state.total }})</h3>
+        {% if state.total == 0 %}
+            <p class="text-secondary">Pas de checklist pour cette mission.</p>
+        {% else %}
+            <ul class="controle-fin__taches">
+                {% for i in state.items %}
+                    <li class="{{ i.done ? 'ok' : 'manque' }}">{{ icon(i.done ? 'coche' : 'croix') }}<span>{{ i.room }} : {{ i.label }}</span><span class="text-secondary">{{ i.done ? 'faite' : 'non cochée' }}</span></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <h3>Photos de fin ({{ photos|length }} / {{ state.photosRequired }})</h3>
+        {% if photos is empty %}
+            <p class="text-secondary">Aucune photo envoyée.</p>
+        {% else %}
+            <div class="controle-fin__photos">
+                {% for ph in photos %}
+                    <a href="{{ path('app_mission_photo', {id: ph.id}) }}" target="_blank" rel="noopener"><img src="{{ path('app_mission_photo', {id: ph.id}) }}" alt="Photo {{ loop.index }}{{ ph.room ? ' · ' ~ ph.room : '' }}" loading="lazy"><span>{{ ph.room ?: 'Photo' }}</span></a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-card__actions">
+            {% if mission_can('validate_completion', mission) %}
+                <form method="post" action="{{ path('app_request_complete', {id: mission.id}) }}" class="inline-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token('complete' ~ mission.id) }}">
+                    <button type="submit" class="btn btn--primary btn--lg">{{ icon('drapeau') }} Valider la fin</button>
+                </form>
+            {% endif %}
+            {% if mission_can('reject_completion', mission) %}
+                <form method="post" action="{{ path('app_request_reject_completion', {id: mission.id}) }}" class="inline-form" data-confirm="Renvoyer la mission {{ mission.property.name }} à l'agent ? Elle repasse en « Validée » et l'agent est prévenu." data-confirm-title="Renvoyer à l'agent" data-confirm-ok="Renvoyer" data-confirm-reason="Motif (transmis à l'agent, facultatif)">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reject_completion' ~ mission.id) }}">
+                    <input type="hidden" name="reason" value="">
+                    <button type="submit" class="btn btn--secondaire">{{ icon('rafraichir') }} Renvoyer à l'agent</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -38,7 +38,8 @@ final class RequestListActionsTest extends AppWebTestCase
         self::assertSame(['validate'], $hrefs($missions['PENDING']));
         self::assertEqualsCanonicalizing(['complete', 'cancel'], array_values(array_filter($links($missions['VALIDATED']))));
         self::assertEqualsCanonicalizing(['complete', 'reject-completion'], array_values(array_filter($links($missions['AWAITING_VALIDATION']))));
-        self::assertSame(['times'], $hrefs($missions['AWAITING_VALIDATION']));
+        // LOT 3 : « Contrôler » (raison, checklist, photos) avant de valider la fin.
+        self::assertSame(['controle', 'times'], $hrefs($missions['AWAITING_VALIDATION']));
         // Mission terminée : seule la correction des heures réelles reste possible (partie 2 e).
         self::assertSame([], array_values(array_filter($links($missions['COMPLETED']))));
         self::assertSame(['times'], $hrefs($missions['COMPLETED']));

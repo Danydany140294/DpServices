@@ -25,8 +25,9 @@ final class MissionButtonsStyleTest extends TestCase
 
     public function testActionsAreGroupedInAWrappingContainer(): void
     {
-        self::assertMatchesRegularExpression('/\.mission-row__actions\s*\{[^}]*flex-wrap:\s*wrap/', $this->css());
+        // LOT 3 : les boutons de la mission du moment sont rangés dans une grille (.btn-ligne) : rien ne se chevauche.
+        self::assertMatchesRegularExpression('/\.btn-ligne\s*\{[^}]*display:\s*grid/', $this->css());
         $twig = (string) file_get_contents(__DIR__.'/../../templates/cleaner/index.html.twig');
-        self::assertStringContainsString('mission-row__actions', $twig);
+        self::assertStringContainsString('btn-ligne', $twig);
     }
 }

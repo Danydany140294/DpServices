@@ -1,4 +1,5 @@
-{# Lot 2 : statut d'une mission = couleur + icône + mot (composant .statut). Variable attendue : statut (code). #}
+{# Lot 2 : statut d'une mission = couleur + icône + mot (composant .statut). Variable attendue : statut (code).
+   Facultatif : pour = 'agent' (libellés vus par l'agent, ex. « En attente de confirmation »). #}
 {% set st = {
     PENDING: ['attente', 'sablier'],
     PENDING_MODIFICATION: ['attente', 'sablier'],
@@ -7,4 +8,4 @@
     COMPLETED: ['terminee', 'terminee'],
     CANCELLED: ['annulee', 'annuler'],
 }[statut] ?? ['attente', 'sablier'] %}
-<span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ statut|mission_status }}</span>
+<span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ (pour|default('') == 'agent') ? statut|mission_status_agent : statut|mission_status }}</span>

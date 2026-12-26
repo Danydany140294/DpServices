@@ -7,6 +7,8 @@ parameters:
     app.property_photos_dir: '%kernel.project_dir%/public/uploads/properties'
     # Partie 2 f : photos des signalements, hors de public/ (servies après contrôle d'accès).
     app.incident_photos_dir: '%kernel.project_dir%/var/uploads/incidents'
+    # LOT 3 : photos de fin de ménage, hors de public/ (même volume privé et même sauvegarde que les signalements).
+    app.mission_photos_dir: '%kernel.project_dir%/var/uploads/missions'
     # Lot 2 : photos du site (connexion, états vides, erreurs), choisies dans Paramètres. Ignoré par Git.
     app.site_photos_dir: '%kernel.project_dir%/public/uploads/site'
 
@@ -38,6 +40,7 @@ when@test:
         # Les tests n'écrivent jamais dans public/.
         app.property_photos_dir: '%kernel.project_dir%/var/test-uploads/properties'
         app.incident_photos_dir: '%kernel.project_dir%/var/test-uploads/incidents'
+        app.mission_photos_dir: '%kernel.project_dir%/var/test-uploads/missions'
         app.site_photos_dir: '%kernel.project_dir%/var/test-uploads/site'
     services:
         _defaults:

@@ -45,7 +45,8 @@ final class PropertyAddressTest extends AppWebTestCase
         $this->login($agent);
         $crawler = $this->client->request('GET', '/cleaner');
         self::assertResponseIsSuccessful();
-        $rows = $crawler->filter('.mission-list .mission-row');
+        // LOT 3 : la mission du jour (carte « maintenant ») porte l'adresse et le lien Itinéraire.
+        $rows = $crawler->filter('[data-mission-id]');
         self::assertCount(1, $rows);
         self::assertStringContainsString('3 rue Imaginaire, 34000 Montpellier', $rows->text());
         self::assertCount(1, $rows->filter('a[href^="https://www.google.com/maps/search/?api=1&query="]'), 'lien Itinéraire sur la ligne');

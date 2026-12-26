@@ -99,7 +99,8 @@ final class MissionJourneyTest extends AppWebTestCase
 
     private function agentHasCompleteButton(CleaningRequest $m): bool
     {
-        return $this->page('/cleaner')->filter('form[action="/cleaner/'.$m->getId().'/complete"]')->count() > 0;
+        // LOT 3 : le bouton « Terminer » est sur l'écran Terminer de la mission (plus sur l'accueil).
+        return $this->page('/cleaner/mission/'.$m->getId().'/terminer')->filter('form[action="/cleaner/'.$m->getId().'/complete"]')->count() > 0;
     }
 
     private function post(string $url, string $tokenId, array $extra = []): int
@@ -205,7 +206,7 @@ final class MissionJourneyTest extends AppWebTestCase
         $this->as($this->otherAgent);
         $this->client->request('GET', '/api/calendar/events/'.$m->getId().'/details');
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
+        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']));
         // Agent : ne peut ni annuler, ni déplacer, ni valider (adresses admin).
         $this->as($this->agent);
         self::assertSame(403, $this->post('/admin/requests/'.$m->getId().'/cancel', 'cancel'.$m->getId()));
@@ -214,16 +215,16 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->statusOf($m));
 
         // Session 3, point 7 : pas de fin avant le jour prévu.
-        self::assertSame(302, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
+        self::assertSame(302, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']));
         self::assertSame(CleaningRequest::STATUS_VALIDATED, $this->statusOf($m), 'Refusé avant le jour prévu');
         // Le jour prévu arrive (on avance la date de la mission plutôt que l'horloge).
         $this->em->getConnection()->executeStatement('UPDATE cleaning_request SET scheduled_date = ? WHERE id = ?', [(new \DateTime('today'))->format('Y-m-d'), $m->getId()]);
         $this->em->clear();
 
         // Agent termine.
-        self::assertSame(302, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
+        self::assertSame(302, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']));
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->statusOf($m));
-        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION], $this->inbox($this->admin), 'Terminée par l\'agent → admin');
+        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION, Notification::TYPE_FINISH_WITH_REASON], $this->inbox($this->admin), 'Terminée par l\'agent → admin');
         self::assertSame([], $this->inbox($this->agent));
         self::assertFalse($this->agentHasCompleteButton($m), 'Plus de bouton Terminer');
         // Propriétaire : plus aucune action (le ménage est fait).
@@ -232,9 +233,9 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertSame(302, $this->post('/owner/requests/'.$m->getId().'/cancel', 'owner_cancel'.$m->getId()));
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->statusOf($m));
 
-        // Admin : valider la fin, renvoyer, ou corriger les heures réelles (partie 2 e), rien d'autre.
+        // Admin : contrôler (LOT 3), valider la fin, renvoyer, ou corriger les heures réelles (partie 2 e), rien d'autre.
         $this->as($this->admin);
-        self::assertSame(['complete', 'reject-completion', 'times'], $this->adminActions($m));
+        self::assertSame(['complete', 'controle', 'reject-completion', 'times'], $this->adminActions($m));
         self::assertSame(302, $this->post('/admin/requests/'.$m->getId().'/complete', 'complete'.$m->getId()));
         self::assertSame(CleaningRequest::STATUS_COMPLETED, $this->statusOf($m));
         self::assertSame([Notification::TYPE_MISSION_COMPLETED], $this->inbox($this->owner), 'Fin validée → propriétaire');
@@ -256,9 +257,9 @@ final class MissionJourneyTest extends AppWebTestCase
 
         $this->as($this->agent);
         self::assertTrue($this->agentHasCompleteButton($m), 'Le bouton Terminer revient');
-        $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId());
+        $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']);
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->statusOf($m));
-        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION], $this->inbox($this->admin));
+        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION, Notification::TYPE_FINISH_WITH_REASON], $this->inbox($this->admin));
 
         $this->as($this->admin);
         $this->post('/admin/requests/'.$m->getId().'/complete', 'complete'.$m->getId());
@@ -288,7 +289,7 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertCount(1, $this->sms()->getSent(), 'SMS à l\'agent : mission validée et à venir');
         $this->as($this->agent);
         self::assertFalse($this->agentHasCompleteButton($after));
-        self::assertSame(302, $this->post('/cleaner/'.$after->getId().'/complete', 'cleaner_complete'.$after->getId()));
+        self::assertSame(302, $this->post('/cleaner/'.$after->getId().'/complete', 'cleaner_complete'.$after->getId(), ['finish_reason' => 'no_network']));
         self::assertSame(CleaningRequest::STATUS_CANCELLED, $this->statusOf($after), 'Une mission annulée ne se termine pas');
     }
 
@@ -328,7 +329,7 @@ final class MissionJourneyTest extends AppWebTestCase
         $this->as($this->agent);
         $this->client->request('GET', '/api/calendar/events/'.$m->getId().'/details');
         self::assertResponseStatusCodeSame(403);
-        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
+        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']));
     }
 
     /** 6. Agent désactivé avec une mission à venir. */
@@ -373,7 +374,7 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertStringContainsString('sans agent', $this->page('/admin')->filter('.dash-todo')->text());
         // Aucun agent ne peut la terminer ni la voir.
         $this->as($this->agent);
-        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId()));
+        self::assertSame(403, $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']));
         $this->client->request('GET', '/api/calendar/events/'.$m->getId().'/details');
         self::assertResponseStatusCodeSame(403);
         // Assignation ensuite : l'agent est prévenu.
@@ -394,9 +395,9 @@ final class MissionJourneyTest extends AppWebTestCase
         self::assertCount(1, $this->page('/admin/requests?overdue=1')->filter('a[href="/admin/requests/'.$m->getId().'/validate"]'));
         // L'agent la termine en retard.
         $this->as($this->agent);
-        $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId());
+        $this->post('/cleaner/'.$m->getId().'/complete', 'cleaner_complete'.$m->getId(), ['finish_reason' => 'no_network']);
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->statusOf($m));
-        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION], $this->inbox($this->admin));
+        self::assertSame([Notification::TYPE_MISSION_AWAITING_VALIDATION, Notification::TYPE_FINISH_WITH_REASON], $this->inbox($this->admin));
         self::assertStringNotContainsString('Gîte Oublié', $this->page('/cleaner')->filter('.mission-list')->text(''));
     }
 }

@@ -31,6 +31,20 @@ class CleaningRequest
         self::STATUS_PENDING_MODIFICATION => 'Modification à examiner',
     ];
 
+    /**
+     * Libellés vus par l'agent : une demande pas encore validée n'est pas « à valider » par lui
+     * (test iPhone du LOT 3). Les autres statuts gardent le libellé commun.
+     */
+    public const AGENT_STATUS_LABELS = [
+        self::STATUS_PENDING => 'En attente de confirmation',
+        self::STATUS_PENDING_MODIFICATION => 'En attente de confirmation',
+    ];
+
+    public static function agentStatusLabel(?string $status): string
+    {
+        return self::AGENT_STATUS_LABELS[$status] ?? self::statusLabel($status);
+    }
+
     public static function statusLabel(?string $status): string
     {
         return self::STATUS_LABELS[$status] ?? 'Statut inconnu';
@@ -143,6 +157,41 @@ class CleaningRequest
     /** Partie 2 e : heure réelle de fin, enregistrée par le serveur (bouton « Terminer »). */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
+
+    /** LOT 3 : mission urgente (case réservée à l'admin) : badge et place en tête de la journée de l'agent. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $urgent = false;
+
+    /** LOT 3 : raison donnée par l'agent quand des tâches ne sont pas cochées ou qu'il manque des photos. */
+    #[ORM\Column(length: 40, nullable: true)]
+    private ?string $finishReason = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 1000)]
+    private ?string $finishNote = null;
+
+    /** LOT 3 : moment où la checklist a été copiée dans la mission (à sa validation), même vide. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $checklistCopiedAt = null;
+
+    /**
+     * LOT 3 : moment où la mission est devenue « terminée » (fin validée par l'admin), posé par
+     * MissionCompletedAtListener. Sert à effacer les photos de fin 90 jours après la validation.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $completedAt = null;
+
+    public function getCompletedAt(): ?\DateTimeImmutable
+    {
+        return $this->completedAt;
+    }
+
+    public function setCompletedAt(?\DateTimeImmutable $completedAt): static
+    {
+        $this->completedAt = $completedAt;
+
+        return $this;
+    }
 
     public function getId(): ?int
     {
@@ -425,6 +474,55 @@ class CleaningRequest
     public function setReminderSentAt(?\DateTime $reminderSentAt): static
     {
         $this->reminderSentAt = $reminderSentAt;
+
+        return $this;
+    }
+
+    public function isUrgent(): bool
+    {
+        return $this->urgent;
+    }
+
+    public function setUrgent(bool $urgent): static
+    {
+        $this->urgent = $urgent;
+
+        return $this;
+    }
+
+    public function getFinishReason(): ?string
+    {
+        return $this->finishReason;
+    }
+
+    public function setFinishReason(?string $v): static
+    {
+        $this->finishReason = $v;
+
+        return $this;
+    }
+
+    public function getFinishNote(): ?string
+    {
+        return $this->finishNote;
+    }
+
+    public function setFinishNote(?string $v): static
+    {
+        $v = null === $v ? null : trim($v);
+        $this->finishNote = null === $v || '' === $v ? null : mb_substr($v, 0, 1000);
+
+        return $this;
+    }
+
+    public function getChecklistCopiedAt(): ?\DateTimeImmutable
+    {
+        return $this->checklistCopiedAt;
+    }
+
+    public function setChecklistCopiedAt(?\DateTimeImmutable $v): static
+    {
+        $this->checklistCopiedAt = $v;
 
         return $this;
     }

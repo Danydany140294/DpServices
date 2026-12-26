@@ -26,7 +26,7 @@ final class MissionCompletionWorkflowTest extends AppWebTestCase
         $mission = $this->createMission($this->createProperty($owner), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
 
         $this->login($agent);
-        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId())]);
+        $this->client->request('POST', '/cleaner/'.$mission->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$mission->getId()), 'finish_reason' => 'no_network']);
         self::assertResponseRedirects('/cleaner');
 
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $this->reload($mission)->getStatus());

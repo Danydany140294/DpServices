@@ -3,9 +3,12 @@
 namespace App\EventSubscriber;
 
 use App\Entity\User;
+use App\Http\JsonRequest;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -41,6 +44,9 @@ final class DisabledUserSessionSubscriber implements EventSubscriberInterface
         }
 
         $this->security->logout(false);
-        $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login')));
+        // File d'envoi de l'agent (LOT 3) : 401 en JSON, pour que le téléphone garde ses envois.
+        $event->setResponse(JsonRequest::wants($event->getRequest())
+            ? new JsonResponse(['ok' => false, 'login' => true, 'message' => 'Ce compte est désactivé.'], Response::HTTP_UNAUTHORIZED)
+            : new RedirectResponse($this->urlGenerator->generate('app_login')));
     }
 }

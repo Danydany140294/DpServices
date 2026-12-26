@@ -7,6 +7,14 @@
         <div class="poignee" aria-hidden="true"></div>
         <div class="cloche__tete">
             <h2 id="cloche-titre">Notifications{% if nb_non_lues > 0 %}<small>{{ nb_non_lues }} non lue{{ nb_non_lues > 1 ? 's' }}</small>{% endif %}</h2>
+            {% if nb_non_lues > 0 %}
+                {# LOT 3 : tout marquer comme lu, seulement ses propres notifications (filtré par le serveur). #}
+                <form method="post" action="{{ path('app_notifications_read_all') }}" class="cloche__tout-lu">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notifications_read_all') }}">
+                    <input type="hidden" name="retour" value="{{ app.request.requestUri }}">
+                    <button type="submit" class="btn btn--discret btn--petit">{{ icon('coche') }}Tout marquer comme lu</button>
+                </form>
+            {% endif %}
             <button type="button" class="icone-btn" data-fermer aria-label="Fermer les notifications">{{ icon('croix') }}</button>
         </div>
         <div class="cloche__liste">

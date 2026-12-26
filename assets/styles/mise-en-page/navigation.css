@@ -33,7 +33,7 @@
 /* ---------- Barre du bas (téléphone) : 4 actions + Menu ---------- */
 .nav-bas { position: fixed; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, .7fr); }
 .nav-bas a, .nav-bas button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border: 0; background: none; color: var(--nav-t); font: 700 14px/1.1 var(--police-texte); letter-spacing: -.01em; text-decoration: none; cursor: pointer; border-radius: 16px; min-width: 0; position: relative; }
-.nav-bas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-bas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; padding-bottom: 1px; }
 .nav-bas [aria-current="page"] { color: var(--menu-actif-t); background: var(--menu-actif-f); }
 .nav-bas .pastille { top: 2px; right: calc(50% - 26px); }
 .nav-bas--pilule { left: 8px; right: 8px; bottom: calc(8px + var(--bas-sur)); padding: 4px; background: var(--nav-f); border-radius: 24px; box-shadow: 0 10px 30px -6px rgba(6, 50, 32, .28), 0 0 0 1px var(--ligne); }
@@ -106,3 +106,8 @@
 .recherche .i { position: absolute; left: 14px; color: var(--texte-2); pointer-events: none; }
 .recherche input { width: 100%; min-height: var(--h-btn); padding: 0 var(--e-4) 0 46px; border: 1.5px solid var(--ligne-champ); border-radius: var(--r-champ); background: var(--surface); color: var(--texte); font: 400 16px var(--police-texte); }
 .recherche input::placeholder { color: var(--texte-2); }
+
+/* Test iPhone du LOT 3 : tout ce qui est amené à l'écran (ancre, focus, retour) s'arrête sous le
+   bandeau collé du haut, jamais dessous. */
+html { scroll-padding-top: calc(var(--entete-h) + var(--haut-sur) + 8px); }
+@media (min-width: 1024px) { html { scroll-padding-top: 88px; } }

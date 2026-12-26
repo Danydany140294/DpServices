@@ -5,18 +5,26 @@
     {{ form_row(form.instructions, {attr: {'data-code-pattern': code_pattern}}) }}
     <p class="form-section__alert" data-code-warning hidden><i class="fa-solid fa-lock-open"></i> Ce texte ressemble à un code d'accès. Déplacez-le dans « Codes d'accès », où il sera chiffré.</p>
 </fieldset>
+<fieldset class="form-section form-section--checklist">
+    <legend>{{ icon('liste-coche') }} Checklist et équipements</legend>
+    {{ form_row(form.checklistExtra) }}
+    <p class="form-section__warning">{{ icon('alerte') }} Aucun mot de passe ni code dans les équipements : l'agent les voit à tout moment.</p>
+    {{ form_row(form.equipment, {attr: {'data-code-pattern': code_pattern, 'data-warning': '#avert-equipement'}}) }}
+    <p class="form-section__alert" id="avert-equipement" hidden>{{ icon('cadenas-ouvert') }} Ce texte ressemble à un code ou un mot de passe. Mettez-le dans « Codes d'accès », où il sera chiffré.</p>
+</fieldset>
 <fieldset class="form-section form-section--codes">
     <legend><i class="fa-solid fa-lock"></i> Codes d'accès (chiffrés)</legend>
     {{ form_row(form.accessCodes) }}
 </fieldset>
 <script>
     (function () {
-        var field = document.querySelector('[data-code-pattern]');
-        var warning = document.querySelector('[data-code-warning]');
-        if (!field || !warning) { return; }
-        var pattern = new RegExp(field.dataset.codePattern, 'iu');
-        var check = function () { warning.hidden = !pattern.test(field.value); };
-        field.addEventListener('input', check);
-        check();
+        document.querySelectorAll('[data-code-pattern]').forEach(function (field) {
+            var warning = document.querySelector(field.dataset.warning || '[data-code-warning]');
+            if (!warning) { return; }
+            var pattern = new RegExp(field.dataset.codePattern, 'iu');
+            var check = function () { warning.hidden = !pattern.test(field.value); };
+            field.addEventListener('input', check);
+            check();
+        });
     })();
 </script>

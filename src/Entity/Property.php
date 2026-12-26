@@ -53,6 +53,16 @@ class Property
     #[Assert\Length(max: 2000)]
     private ?string $instructions = null;
 
+    /** LOT 3 : tâches propres à ce logement, ajoutées au modèle de la prestation (« Pièce : tâche » par ligne). */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 4000)]
+    private ?string $checklistExtra = null;
+
+    /** LOT 3 : équipements sur place, un par ligne (jamais de mot de passe ici : il irait dans les codes d'accès). */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 2000)]
+    private ?string $equipment = null;
+
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $address = null;
@@ -227,5 +237,37 @@ class Property
         $this->instructions = '' === $instructions ? null : $instructions;
 
         return $this;
+    }
+
+    public function getChecklistExtra(): ?string
+    {
+        return $this->checklistExtra;
+    }
+
+    public function setChecklistExtra(?string $v): static
+    {
+        $v = null === $v ? null : trim($v);
+        $this->checklistExtra = '' === $v ? null : $v;
+
+        return $this;
+    }
+
+    public function getEquipment(): ?string
+    {
+        return $this->equipment;
+    }
+
+    public function setEquipment(?string $v): static
+    {
+        $v = null === $v ? null : trim($v);
+        $this->equipment = '' === $v ? null : $v;
+
+        return $this;
+    }
+
+    /** @return list<string> équipements, un par ligne, sans lignes vides */
+    public function getEquipmentList(): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $this->equipment) ?: []), fn (string $l) => '' !== $l));
     }
 }

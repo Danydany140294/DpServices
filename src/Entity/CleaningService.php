@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\CleaningServiceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -25,6 +26,15 @@ class CleaningService
     #[Assert\Positive]
     #[Assert\LessThanOrEqual(1440)]
     private ?int $duration = null;
+
+    /**
+     * LOT 3 : modèle de checklist de la prestation, une tâche par ligne « Pièce : tâche ».
+     * Copié dans chaque mission à sa validation (MissionChecklistItem) : le changer ne modifie
+     * pas les missions déjà validées ou commencées.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 8000)]
+    private ?string $checklistTemplate = null;
 
     /**
      * @var Collection<int, CleaningRequest>
@@ -92,6 +102,19 @@ class CleaningService
                 $cleaningRequest->setService(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getChecklistTemplate(): ?string
+    {
+        return $this->checklistTemplate;
+    }
+
+    public function setChecklistTemplate(?string $v): static
+    {
+        $v = null === $v ? null : trim($v);
+        $this->checklistTemplate = '' === $v ? null : $v;
 
         return $this;
     }

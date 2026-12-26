@@ -39,6 +39,8 @@ final class ScheduledTaskMonitor
         // Session 4, point A2 : chaque matin ; ne fait rien tant que l'option est décochée.
         'app:quote-reminders:send' => ['Relances des devis', 1440, 2],
         'app:demo:reset' => ['Remise à zéro de la démo', 360, 1],
+        // LOT 3 : chaque nuit ; ne fait rien tant que l'option est décochée dans Paramètres.
+        'app:mission-photos:purge' => ['Effacement des photos de fin (90 jours)', 1440, 1],
         // Session 4, point B10 : la sauvegarde tourne sur l'hôte (bin/ops/backup.sh), qui
         // signale ici son résultat ; le contrôle horaire alerte au-delà de 26 h.
         'app:backup:record' => ['Sauvegarde quotidienne (hôte)', 1440, 1],

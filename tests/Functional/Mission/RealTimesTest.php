@@ -26,7 +26,8 @@ final class RealTimesTest extends AppWebTestCase
         $before = new \DateTimeImmutable('-1 minute');
         // Une heure envoyée par le téléphone serait ignorée : seul le jeton est lu.
         $this->client->request('POST', '/cleaner/'.$m->getId().'/start', ['_token' => $this->csrf('cleaner_start'.$m->getId()), 'started_at' => '2000-01-01T00:00']);
-        self::assertResponseRedirects('/cleaner');
+        // LOT 3 : après « Commencer », l'agent arrive sur la checklist de la mission.
+        self::assertResponseRedirects('/cleaner/mission/'.$m->getId().'/checklist');
         $m = $this->reload($m);
         self::assertNotNull($m->getStartedAt());
         self::assertGreaterThanOrEqual($before, $m->getStartedAt());
@@ -37,7 +38,7 @@ final class RealTimesTest extends AppWebTestCase
         $this->client->request('POST', '/cleaner/'.$m->getId().'/start', ['_token' => $this->csrf('cleaner_start'.$m->getId())]);
         self::assertEquals($first, $this->reload($m)->getStartedAt());
 
-        $this->client->request('POST', '/cleaner/'.$m->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$m->getId())]);
+        $this->client->request('POST', '/cleaner/'.$m->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$m->getId()), 'finish_reason' => 'no_network']);
         $m = $this->reload($m);
         self::assertSame(CleaningRequest::STATUS_AWAITING_VALIDATION, $m->getStatus());
         self::assertNotNull($m->getFinishedAt());
@@ -52,7 +53,7 @@ final class RealTimesTest extends AppWebTestCase
 
         // L'agent termine de nouveau, l'admin valide : heures conservées.
         $this->login($agent);
-        $this->client->request('POST', '/cleaner/'.$m->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$m->getId())]);
+        $this->client->request('POST', '/cleaner/'.$m->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$m->getId()), 'finish_reason' => 'no_network']);
         $this->login($admin);
         $this->client->request('POST', '/admin/requests/'.$m->getId().'/complete', ['_token' => $this->csrf('complete'.$m->getId())]);
         $m = $this->reload($m);

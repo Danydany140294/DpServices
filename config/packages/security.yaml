@@ -16,6 +16,8 @@ security:
             lazy: true
             provider: app_user_provider
             user_checker: App\Security\UserChecker
+            # LOT 3 : page de connexion, ou 401 en JSON pour la file d'envoi du téléphone de l'agent.
+            entry_point: App\Security\LoginEntryPoint
             form_login:
                 login_path: app_login
                 check_path: app_login

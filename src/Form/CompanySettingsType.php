@@ -45,7 +45,13 @@ class CompanySettingsType extends AbstractType
                 'required' => false,
             ])
             ->add('quoteReminderFirstDays', IntegerType::class, ['label' => 'Première relance, jours après l\'envoi du devis'])
-            ->add('quoteReminderSecondDays', IntegerType::class, ['label' => 'Seconde et dernière relance, jours après l\'envoi du devis']);
+            ->add('quoteReminderSecondDays', IntegerType::class, ['label' => 'Seconde et dernière relance, jours après l\'envoi du devis'])
+            // LOT 3 : désactivé par défaut.
+            ->add('missionPhotoPurgeEnabled', \Symfony\Component\Form\Extension\Core\Type\CheckboxType::class, [
+                'label' => 'Effacer les photos de fin de ménage 90 jours après la validation de la fin',
+                'help' => 'Fichier et ligne en base. Les photos d\'une mission avec un problème encore ouvert sont gardées.',
+                'required' => false,
+            ]);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

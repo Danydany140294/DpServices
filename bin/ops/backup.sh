@@ -7,7 +7,7 @@
 # Produit, pour une même date <date> :
 #   <date>.dump                      base (format PostgreSQL personnalisé, restaurable par restore.sh)
 #   <date>-uploads.tar.gz            photos des logements
-#   <date>-private-uploads.tar.gz    photos des signalements
+#   <date>-private-uploads.tar.gz    photos des signalements et photos de fin de ménage (var/uploads)
 #   <date>.sha256                    empreintes des trois fichiers
 # Ne modifie jamais la base. À lancer AVANT chaque mise en production et chaque nuit.
 #

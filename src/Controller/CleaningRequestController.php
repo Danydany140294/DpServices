@@ -5,8 +5,10 @@ namespace App\Controller;
 use App\Entity\CleaningRequest;
 use App\Form\CleaningRequestType;
 use App\Repository\CleaningRequestRepository;
+use App\Repository\MissionPhotoRepository;
 use App\Repository\UserRepository;
 use App\Service\ActivityLogService;
+use App\Service\Mission\FinishCheck;
 use App\Service\Mission\MissionWorkflow;
 use App\Service\Mission\OverlapDetector;
 use App\Service\Time\LocalTime;
@@ -283,6 +285,25 @@ class CleaningRequestController extends AbstractController
         }
 
         return $d;
+    }
+
+    /**
+     * LOT 3 : contrôle avant de valider la fin : raison donnée par l'agent, checklist cochée ou non,
+     * photos de fin. Les boutons « Valider la fin » et « Renvoyer à l'agent » restent ceux du workflow.
+     */
+    #[Route('/{id}/controle', name: 'app_request_control', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function control(CleaningRequest $cleaningRequest, Request $request, FinishCheck $finish, MissionPhotoRepository $photos): Response
+    {
+        $response = $this->render('cleaning_request/control.html.twig', [
+            'mission' => $cleaningRequest,
+            'state' => $finish->evaluate($cleaningRequest),
+            'photos' => $photos->forMission($cleaningRequest),
+            'reason' => FinishCheck::reasonLabel($cleaningRequest->getFinishReason()),
+            'back_params' => self::listBackParams($request),
+        ]);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     /** « Valider la fin » (mission à valider) ou « Marquer terminée » (mission validée). */

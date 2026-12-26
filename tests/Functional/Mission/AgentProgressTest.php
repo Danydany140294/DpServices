@@ -16,15 +16,17 @@ final class AgentProgressTest extends AppWebTestCase
         $this->createMission($this->createProperty($owner), $agent, CleaningRequest::STATUS_VALIDATED, new \DateTime('today'));
         $this->login($agent);
         $this->client->request('POST', '/cleaner/'.$done->getId().'/start', ['_token' => $this->csrf('cleaner_start'.$done->getId())]);
-        $this->client->request('POST', '/cleaner/'.$done->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$done->getId())]);
+        $this->client->request('POST', '/cleaner/'.$done->getId().'/complete', ['_token' => $this->csrf('cleaner_complete'.$done->getId()), 'finish_reason' => 'no_network']);
         $finished = $this->reload($done)->getFinishedAt();
         self::assertNotNull($finished);
 
         $crawler = $this->client->request('GET', '/cleaner');
-        $label = $crawler->filter('.missions-count-card__progress-label')->text();
-        self::assertStringContainsString('1 / 2', $label);
-        self::assertStringContainsString('fin à valider', $label);
-        self::assertStringContainsString('width: 50%', (string) $crawler->filter('.missions-count-card__progress-fill')->attr('style'));
+        // LOT 3 (accueil 3) : anneau « 1/2 » et compteurs ; la mission envoyée compte comme faite (fin à valider).
+        $anneau = $crawler->filter('.agent-jour .anneau');
+        self::assertSame('1/2', trim($anneau->text()));
+        self::assertStringContainsString('--p: 50', (string) $anneau->attr('style'));
+        self::assertStringContainsString('1 finie', str_replace("\u{a0}", ' ', $crawler->filter('.agent-compteurs')->text()));
+        self::assertStringContainsString('Fin à valider', $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
         self::assertStringContainsString('Terminée à '.$finished->setTimezone(new \DateTimeZone('Europe/Paris'))->format('H:i'), $crawler->filter('[data-mission-id="'.$done->getId().'"]')->last()->text());
     }
 }

@@ -83,6 +83,19 @@ class PropertyType extends AbstractType
                 'required' => false,
                 'attr' => ['rows' => 3, 'maxlength' => 2000],
             ])
+            // LOT 3 : tâches propres à ce logement (ajoutées au modèle de la prestation) et équipements.
+            ->add('checklistExtra', TextareaType::class, [
+                'label' => 'Tâches en plus pour ce logement',
+                'help' => 'Une tâche par ligne, sous la forme « Pièce : tâche ». Exemple : « Terrasse : Balayer ». Ajoutées à la checklist de la prestation.',
+                'required' => false,
+                'attr' => ['rows' => 3, 'maxlength' => 4000],
+            ])
+            ->add('equipment', TextareaType::class, [
+                'label' => 'Équipements sur place',
+                'help' => 'Un par ligne (aspirateur, lave-linge, produits fournis…). Jamais de mot de passe ni de code ici : ils vont dans « Codes d\'accès ».',
+                'required' => false,
+                'attr' => ['rows' => 3, 'maxlength' => 2000],
+            ])
             // Partie 2 c : NON mappé ; chiffré par le contrôleur, jamais stocké en clair.
             ->add('accessCodes', TextareaType::class, [
                 'label' => 'Codes d\'accès (digicode, boîte à clés, alarme, Wi-Fi)',

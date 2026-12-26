@@ -13,6 +13,12 @@ framework:
         cookie_secure: auto
         cookie_httponly: true
         cookie_samesite: lax
+        # LOT 3 : durée sans activité selon le rôle (SessionIdleTimeoutSubscriber : agent 12 h,
+        # propriétaire et admin 2 h). Les fichiers de session sont nettoyés après 12 h sans activité
+        # (au lieu de 24 min par défaut). Cookie de session : effacé à la fermeture du navigateur.
+        gc_maxlifetime: 43200
+        gc_probability: 1
+        gc_divisor: 100
 
     # Proxy de confiance (reverse proxy, répartiteur de charge) : sans cela,
     # derrière un proxy, l'application croirait être en HTTP et ignorerait

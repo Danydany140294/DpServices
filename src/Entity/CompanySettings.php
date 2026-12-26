@@ -21,7 +21,8 @@ class CompanySettings
         'name' => 'DP Services Sud',
         // Aucun numéro dans le code : il se règle seulement dans Paramètres (vide = rien ne s'affiche).
         'phone' => null,
-        'email' => 'Dpservicesud@gmail.com',
+        // Aucune adresse dans le code : elle se règle seulement dans Paramètres (vide = rien ne s'affiche).
+        'email' => null,
         'address' => null,
         'siret' => null,
         'tagline' => 'Disponible 7j/7 — Intervention rapide',
@@ -94,6 +95,13 @@ class CompanySettings
     #[Assert\Expression('value > this.getQuoteReminderFirstDays()', message: 'La seconde relance doit venir après la première.')]
     private int $quoteReminderSecondDays = 14;
 
+    /**
+     * LOT 3 : effacement automatique des photos de fin 90 jours après la validation de la fin
+     * (fichier et ligne en base ; gardées si un problème est ouvert sur la mission). Désactivé par défaut.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $missionPhotoPurgeEnabled = false;
+
     /** Session 4, point B5 : prestation des missions créées depuis Google Agenda. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -102,6 +110,18 @@ class CompanySettings
     public function getId(): int
     {
         return $this->id;
+    }
+
+    public function isMissionPhotoPurgeEnabled(): bool
+    {
+        return $this->missionPhotoPurgeEnabled;
+    }
+
+    public function setMissionPhotoPurgeEnabled(bool $enabled): static
+    {
+        $this->missionPhotoPurgeEnabled = $enabled;
+
+        return $this;
     }
 
     public function getName(): string

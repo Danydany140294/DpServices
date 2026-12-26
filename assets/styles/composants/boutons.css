@@ -35,5 +35,15 @@
 .lien { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 700; color: var(--vert-texte); text-decoration: underline; text-underline-offset: 3px; }
 .lien:hover { text-decoration-thickness: 2px; }
 
+/* Lien « Retour » des écrans admin et propriétaire (LOT 3) : bouton discret du LOT 2, jamais bleu. */
+.back-link { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--h-btn-petit); margin: 0 0 var(--e-3); padding: 0 var(--e-4) 0 var(--e-2); border-radius: var(--r-btn); background: transparent; color: var(--texte); font: 700 15px/1.2 var(--police-texte); text-decoration: none; }
+.back-link:hover { background: color-mix(in srgb, var(--texte) 7%, transparent); }
+.back-link .i { width: 20px; height: 20px; flex: none; }
+
 /* Formulaire de déconnexion (POST protégé) : le bouton garde l'apparence voulue */
 .logout-form { display: contents; }
+
+/* Badge de la cloche (test iPhone du LOT 3) : plus petit, posé sur le coin haut droit de la cloche
+   sans la cacher, « 9+ » au-delà de 9 (le nombre exact reste dans aria-label du bouton). */
+.icone-btn > .pastille--cloche { top: 5px; right: auto; left: 27px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 800 14px/18px var(--police-texte); letter-spacing: -.02em; box-shadow: 0 0 0 2px var(--entete-f); }
+.barre-haut .icone-btn > .pastille--cloche { box-shadow: 0 0 0 2px var(--fond, #fff); }

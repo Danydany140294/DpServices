@@ -30,6 +30,7 @@ final class MissionExtension extends AbstractExtension
     {
         return [
             new TwigFilter('mission_status', CleaningRequest::statusLabel(...)),
+            new TwigFilter('mission_status_agent', CleaningRequest::agentStatusLabel(...)),
             new TwigFilter('text_on', ReadableTextColor::on(...)),
             new TwigFilter('date_fr', $this->dateFr(...)),
         ];

@@ -3,11 +3,17 @@
 namespace App\Controller;
 
 use App\Entity\CleaningRequest;
+use App\Entity\Notification;
 use App\Repository\CleaningRequestRepository;
+use App\Repository\MissionChecklistItemRepository;
+use App\Repository\MissionPhotoRepository;
 use App\Repository\NotificationRepository;
 use App\Security\MissionVoter;
+use App\Service\Mission\FinishCheck;
 use App\Service\Mission\MissionWorkflow;
+use App\Service\NotificationService;
 use App\Service\Time\LocalTime;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,53 +26,72 @@ class CleanerController extends AbstractController
 {
     use AppUserTrait;
 
+    /**
+     * LOT 3 : accueil « journée en un coup d'œil ». Mission du moment juste après le bonjour,
+     * puis le reste de la journée (urgentes en tête), « À venir », terminées repliées.
+     */
     #[Route('', name: 'app_cleaner')]
-    public function index(CleaningRequestRepository $repo, LocalTime $time): Response
+    public function index(CleaningRequestRepository $repo, LocalTime $time, MissionChecklistItemRepository $items, MissionPhotoRepository $photos): Response
     {
-        $user = $this->getUser();
-        // Lot 2 : « aujourd'hui » à l'heure du secteur de l'agent.
-        $today = $time->todayForQuery($time->zoneForUser($this->appUser()));
+        $user = $this->appUser();
+        // « Aujourd'hui » à l'heure du secteur de l'agent.
+        $zone = $time->zoneForUser($user);
+        $today = $time->todayForQuery($zone);
         $missions = $repo->findUpcomingForCleaner($user, $today);
+        $todayKey = $today->format('Y-m-d');
 
-        // Nombre de missions prévues aujourd'hui (toutes statuts confondus,
-        // hors annulées si tu as ce statut — à ajuster si besoin)
-        $todayMissionsCount = 0;
-        foreach ($missions as $mission) {
-            if ($mission->getScheduledDate()->format('Y-m-d') === $today->format('Y-m-d')) {
-                ++$todayMissionsCount;
-            }
-        }
-
-        // Prochaine mission : la première mission VALIDÉE à venir (ni terminée,
-        // ni en attente de validation, ni simple proposition non validée).
-        $nextMission = null;
-        foreach ($missions as $mission) {
-            if (CleaningRequest::STATUS_VALIDATED === $mission->getStatus()) {
-                $nextMission = $mission;
+        $todayMissions = array_values(array_filter($missions, fn (CleaningRequest $m) => $m->getScheduledDate()?->format('Y-m-d') === $todayKey));
+        $done = array_values(array_filter($todayMissions, fn (CleaningRequest $m) => \in_array($m->getStatus(), [CleaningRequest::STATUS_AWAITING_VALIDATION, CleaningRequest::STATUS_COMPLETED], true)));
+        $open = array_values(array_filter($todayMissions, fn (CleaningRequest $m) => !\in_array($m, $done, true)));
+        // Urgentes d'abord, puis commencées, puis par heure.
+        usort($open, fn (CleaningRequest $a, CleaningRequest $b) => [$b->isUrgent(), null !== $b->getStartedAt(), $a->getScheduledTime()?->format('H:i')] <=> [$a->isUrgent(), null !== $a->getStartedAt(), $b->getScheduledTime()?->format('H:i')]);
+        // Mission du moment : celle commencée, sinon la première validée à faire.
+        $current = null;
+        foreach ($open as $m) {
+            if (null !== $m->getStartedAt() && CleaningRequest::STATUS_VALIDATED === $m->getStatus()) {
+                $current = $m;
                 break;
             }
+        }
+        if (null === $current) {
+            foreach ($open as $m) {
+                if (CleaningRequest::STATUS_VALIDATED === $m->getStatus()) {
+                    $current = $m;
+                    break;
+                }
+            }
+        }
+        $rest = array_values(array_filter($open, fn (CleaningRequest $m) => $m !== $current));
+        $upcoming = array_values(array_filter($missions, fn (CleaningRequest $m) => $m->getScheduledDate()?->format('Y-m-d') > $todayKey && CleaningRequest::STATUS_VALIDATED === $m->getStatus()));
+
+        // À venir : groupé par jour (les 5 prochains jours qui ont des missions).
+        $days = [];
+        foreach ($upcoming as $m) {
+            $days[$m->getScheduledDate()->format('Y-m-d')][] = $m;
+        }
+        $days = \array_slice($days, 0, 5, true);
+
+        $ids = array_map(fn (CleaningRequest $m) => (int) $m->getId(), $todayMissions);
+        $minutes = 0;
+        foreach ($done as $m) {
+            $minutes += (int) $m->getRealMinutes();
         }
 
         return $this->render('cleaner/index.html.twig', [
             'missions' => $missions,
             'today' => $today,
-            'todayMissionsCount' => $todayMissionsCount,
-            'nextMission' => $nextMission,
+            'todayMissions' => $todayMissions,
+            'todayMissionsCount' => \count($todayMissions),
+            'current' => $current,
+            'rest' => $rest,
+            'done' => $done,
+            'days' => $days,
+            'nextMission' => $upcoming[0] ?? null,
+            'counts' => $items->countsFor($ids),
+            'minutesDone' => $minutes,
             'overdueMissions' => $repo->findOverdueForCleaner($user, $today),
+            'dayFinished' => [] !== $todayMissions && [] === $open,
         ]);
-    }
-
-    /** Session 3, point 27 : fiche d'une mission, en lecture seule, pour l'agent assigné. */
-    #[Route('/mission/{id}', name: 'app_cleaner_mission', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function mission(CleaningRequest $mission): Response
-    {
-        $this->denyAccessUnlessGranted(MissionVoter::VIEW, $mission);
-
-        $response = $this->render('cleaner/mission.html.twig', ['mission' => $mission]);
-        // Les codes d'accès peuvent y figurer (le jour de la mission) : pas de cache.
-        $response->headers->set('Cache-Control', 'no-store, private');
-
-        return $response;
     }
 
     /** Partie 2 e : « Commencer » enregistre l'heure réelle de début (heure du serveur). */
@@ -90,11 +115,17 @@ class CleanerController extends AbstractController
         $workflow->agentStart($mission, $this->appUser());
         $this->addFlash('success', 'Début enregistré à '.$mission->getStartedAt()?->format('H:i').'.');
 
-        return $this->redirectToRoute('app_cleaner');
+        // LOT 3 : on enchaîne sur la checklist (ou les photos s'il n'y a pas de checklist).
+        return $this->redirectToRoute('app_cleaner_checklist', ['id' => $mission->getId()]);
     }
 
+    /**
+     * LOT 3 : s'il reste des tâches non cochées ou s'il manque des photos, l'agent DOIT dire pourquoi
+     * (règle vérifiée ici, côté serveur). Jamais bloquant : avec une raison, la fin part « à valider »
+     * et l'admin voit la raison avant de valider.
+     */
     #[Route('/{id}/complete', name: 'app_cleaner_complete', methods: ['POST'])]
-    public function complete(LocalTime $time, CleaningRequest $mission, Request $request, MissionWorkflow $workflow): Response
+    public function complete(LocalTime $time, CleaningRequest $mission, Request $request, MissionWorkflow $workflow, FinishCheck $finish, EntityManagerInterface $em, NotificationService $notifications): Response
     {
         // Un agent n'agit que sur les missions qui lui sont assignées.
         $this->denyAccessUnlessGranted(MissionVoter::COMPLETE, $mission);
@@ -113,9 +144,28 @@ class CleanerController extends AbstractController
             return $this->redirectToRoute('app_cleaner');
         }
 
+        try {
+            $why = $finish->checkReason($mission, $request->request->get('finish_reason') ? (string) $request->request->get('finish_reason') : null, (string) $request->request->get('finish_note', ''));
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_cleaner_finish', ['id' => $mission->getId()]);
+        }
+        $state = $finish->evaluate($mission);
+        $mission->setFinishReason($why['reason'])->setFinishNote($why['note']);
+        $em->flush();
+
         // Décision 11 : la mission attend la validation de l'administrateur.
         $workflow->agentComplete($mission, $this->appUser());
-        $this->addFlash('success', 'Mission envoyée pour validation à l\'administrateur.');
+        if (null !== $why['reason']) {
+            $notifications->notifyAdmins(
+                Notification::TYPE_FINISH_WITH_REASON,
+                sprintf('%s : %s. Raison : %s%s', (string) $mission->getProperty()?->getName(), FinishCheck::summary($state), FinishCheck::reasonLabel($why['reason']), null !== $why['note'] ? ' — '.$why['note'] : ''),
+                $this->generateUrl('app_request_control', ['id' => $mission->getId()]),
+                $this->appUser(),
+            );
+        }
+        $this->addFlash('success', 'Ménage envoyé. L\'équipe vérifie la fin de mission.');
 
         return $this->redirectToRoute('app_cleaner');
     }

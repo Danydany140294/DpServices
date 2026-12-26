@@ -25,6 +25,8 @@ class Notification
     public const TYPE_CRITICAL_ERROR = 'critical_error';
     // Partie 2 f : problème signalé par un agent.
     public const TYPE_INCIDENT_REPORTED = 'incident_reported';
+    // LOT 3 : fin envoyée avec des tâches non cochées ou des photos manquantes (raison de l'agent).
+    public const TYPE_FINISH_WITH_REASON = 'mission_finish_reason';
     public const TYPE_REQUEST_CREATED = 'request_created_by_owner';
     public const TYPE_REQUEST_CANCELLED = 'request_cancelled_by_owner';
     public const TYPE_REQUEST_UPDATED = 'request_updated_by_owner';

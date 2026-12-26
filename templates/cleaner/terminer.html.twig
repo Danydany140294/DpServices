@@ -1,0 +1,69 @@
+{# LOT 3 — Terminer (choix 3) : grand anneau, « Glisser pour terminer » sous le pouce, et un vrai bouton
+   à côté (clavier, lecteur d'écran). Tâches non cochées ou photos manquantes : l'agent DOIT dire
+   pourquoi ; la règle est appliquée par le serveur (FinishCheck), le formulaire ne fait qu'aider. #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Terminer — {{ mission.property.name }} — DP Services{% endblock %}
+{% block page_title %}Terminer la mission{% endblock %}
+
+{% block body %}
+{% set fait = state.total > 0 ? state.done / state.total : 1 %}
+{% set ph = min(1, state.photos / state.photosRequired) %}
+{% set pct = ((fait + ph) / 2 * 100)|round %}
+<div class="agent pile" data-terminer data-mission="{{ mission.id }}" data-utilisateur="{{ app.user.id }}">
+    <a href="{{ path('app_cleaner_photos', {id: mission.id}) }}" class="btn btn--discret btn--petit agent-retour">{{ icon('fleche-gauche') }}Photos</a>
+
+    <section class="k k--pad agent-fin">
+        <div class="anneau anneau--grand" style="--p: {{ pct }}" role="img" aria-label="Mission faite à {{ pct }} %"><span><b>{{ pct }} %</b><small>fait</small></span></div>
+        <div class="pile pile--serre">
+            <h1 class="agent-h1">{{ mission.property.name }}</h1>
+            <ul class="liste-nue pile pile--serre agent-bilan">
+                {% if state.total > 0 %}
+                    <li class="{{ state.missing is empty ? 'ok' : 'manque' }}">{{ icon(state.missing is empty ? 'coche' : 'alerte') }}<span>{{ state.done }} tâche{{ state.done > 1 ? 's' : '' }} sur {{ state.total }} cochée{{ state.done > 1 ? 's' : '' }}</span></li>
+                {% endif %}
+                <li class="{{ state.missingPhotos == 0 ? 'ok' : 'manque' }}">{{ icon(state.missingPhotos == 0 ? 'coche' : 'alerte') }}<span>{{ state.photos }} photo{{ state.photos > 1 ? 's' : '' }} sur {{ state.photosRequired }} demandées</span></li>
+            </ul>
+            <div class="agent-info agent-attente" data-attente hidden>{{ icon('hors-ligne') }}<span data-attente-texte></span><button type="button" class="btn btn--secondaire btn--petit" data-reessayer>{{ icon('rafraichir') }}Envoyer maintenant</button></div>
+            <p class="msg msg--erreur" data-erreur role="alert" hidden></p>
+        </div>
+    </section>
+
+    {% if not canAct %}
+        <p class="agent-info">{{ icon('info') }}<span>{{ mission.status == 'VALIDATED' ? 'Vous pourrez terminer le jour de la mission.' : 'Fin de mission déjà envoyée. L’équipe la vérifie.' }}</span></p>
+    {% else %}
+        <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="pile" data-form-fin>
+            <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
+
+            {% if state.reasonRequired %}
+                <fieldset class="k k--pad pile pile--serre agent-raison">
+                    <legend>{{ icon('alerte') }} Il manque {{ state.missing|length > 0 ? state.missing|length ~ ' tâche' ~ (state.missing|length > 1 ? 's' : '') : '' }}{{ state.missing|length > 0 and state.missingPhotos > 0 ? ' et ' : '' }}{{ state.missingPhotos > 0 ? state.missingPhotos ~ ' photo' ~ (state.missingPhotos > 1 ? 's' : '') : '' }} : dites pourquoi</legend>
+                    {% if state.missing is not empty %}
+                        <details class="agent-manque"><summary>Voir les tâches non cochées</summary>
+                            <ul>{% for i in state.missing %}<li>{{ i.room }} : {{ i.label }}</li>{% endfor %}</ul>
+                        </details>
+                    {% endif %}
+                    {% for code, label in reasons %}
+                        <label class="agent-choix"><input type="radio" name="finish_reason" value="{{ code }}" required>{{ label }}</label>
+                    {% endfor %}
+                    <label for="finish_note" class="agent-label">En quelques mots <span class="texte-2">(obligatoire pour « Autre raison »)</span></label>
+                    <textarea id="finish_note" name="finish_note" rows="3" maxlength="1000"></textarea>
+                </fieldset>
+            {% else %}
+                <label for="finish_note" class="agent-label">Un mot pour l'équipe <span class="texte-2">(facultatif)</span></label>
+                <textarea id="finish_note" name="finish_note" rows="2" maxlength="1000"></textarea>
+            {% endif %}
+
+            <div class="agent-terminer">
+                <div class="glisser" data-glisser aria-hidden="true">
+                    <span class="glisser__rempli"></span>
+                    <span class="glisser__txt" data-glisser-txt>Glisser pour terminer</span>
+                    <span class="glisser__envoi">Envoi en cours…</span>
+                    <span class="glisser__poignee"><span class="glisser__fleche">{{ icon('droite') }}</span><span class="glisser__coche">{{ icon('coche') }}</span></span>
+                </div>
+                <button type="submit" class="btn btn--principal btn--block" data-bouton-fin>{{ icon('drapeau') }}<span data-bouton-fin-txt>Envoyer la fin de mission</span></button>
+            </div>
+            <p class="texte-2 agent-petit">L'équipe vérifie la checklist et les photos avant de valider la fin.</p>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

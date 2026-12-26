@@ -1,181 +1,152 @@
-{# templates/cleaner/index.html.twig #}
+{# LOT 3 — Accueil de l'agent (choix 3) : journée en un coup d'œil, mission en cours tout de suite
+   après le bonjour (visible sans défiler à 360 × 640), puis la suite du jour, « À venir », et les
+   terminées repliées en bas. Les urgentes passent en tête (tri fait par le contrôleur). #}
 {% extends 'base.html.twig' %}
 
+{% block title %}Ma journée — DP Services{% endblock %}
+{% block page_title %}Ma journée{% endblock %}
 
-{% block title %}Mes missions — DP Services{% endblock %}
-{% block page_title %}Mes missions{% endblock %}
+{% macro statut_mission(m) %}
+    {% if m.urgent and m.status == 'VALIDATED' %}<span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
+    {% if m.status == 'VALIDATED' and m.startedAt %}<span class="statut statut--encours">{{ icon('balai') }}En cours</span>
+    {% else %}{% include '_interface/_statut_mission.html.twig' with {statut: m.status, pour: 'agent'} only %}{% endif %}
+{% endmacro %}
 
 {% block body %}
+{% set total = todayMissionsCount %}
+{% set nbDone = done|length %}
+{% set pct = total > 0 ? (nbDone / total * 100)|round : 0 %}
+{% set enCours = todayMissions|filter(m => m.status == 'VALIDATED' and m.startedAt)|length %}
+<div class="agent pile" data-agent-accueil>
 
-    {% set todayMissions = missions|filter(m => m.scheduledDate|date('Y-m-d') == today|date('Y-m-d')) %}
-    {# Session 3, point 19 : une mission déclarée terminée (fin à valider) compte comme faite pour l'agent. #}
-    {% set awaitingToday = todayMissions|filter(m => m.status == 'AWAITING_VALIDATION')|length %}
-    {% set doneToday = todayMissions|filter(m => m.status == 'COMPLETED')|length + awaitingToday %}
-
-    <div class="missions-count-card">
-
-        
-        <div class="missions-count-card__top">
-            <div>
-                <div class="missions-count-card__label">Missions du jour</div>
-                <div class="missions-count-card__value">{{ todayMissionsCount }}</div>
+    {# Bonjour + anneau + compteurs : une seule bande compacte. #}
+    <section class="k agent-jour" aria-label="Ma journée">
+        <div class="agent-jour__haut">
+            <div class="agent-jour__titre">
+                <span class="texte-2 agent-jour__date">{{ today|date_fr|capitalize }}</span>
+                <h1>Bonjour {{ app.user.firstname }}</h1>
             </div>
-            <a href="{{ path('app_calendar') }}" class="missions-count-card__icon" aria-label="Voir le calendrier">
-                <i class="fa-solid fa-calendar-check"></i>
-            </a>
-        </div>
-
-        {% if todayMissionsCount > 0 %}
-            <div class="missions-count-card__progress">
-                <div class="missions-count-card__progress-label">
-                    <span>Progression</span>
-                    <span><strong>{{ doneToday }}</strong> / {{ todayMissionsCount }} terminées{% if awaitingToday %} (dont {{ awaitingToday }} fin à valider){% endif %}</span>
-                </div>
-                <div class="missions-count-card__progress-track">
-                    <div class="missions-count-card__progress-fill" style="width: {{ (doneToday / todayMissionsCount * 100)|round }}%;"></div>
-                </div>
-            </div>
-        {% endif %}
-    </div>
-
-    {% if nextMission is defined and nextMission is not null %}
-        <div class="next-mission-card">
-            <div class="next-mission-card__label">Prochaine mission</div>
-            <div class="next-mission-card__body">
-                {% if nextMission.property.photo %}
-                    <img src="{{ asset('uploads/properties/' ~ nextMission.property.photo) }}"
-                         alt="{{ nextMission.property.name }}"
-                         class="next-mission-card__photo">
-                {% else %}
-                    <div class="next-mission-card__photo next-mission-card__photo--placeholder">
-                        <i class="fa-solid fa-house"></i>
-                    </div>
-                {% endif %}
-
-                <div class="next-mission-card__info">
-                    <div class="next-mission-card__time">
-                        {{ nextMission.scheduledDate|date('d/m/Y') == today|date('d/m/Y') ? 'Aujourd\'hui' : nextMission.scheduledDate|date_fr }} à {{ nextMission.scheduledTime|date('H:i') }} — {{ nextMission.property.name }}
-                    </div>
-                    <div class="next-mission-card__address">
-                        <i class="fa-solid fa-location-dot"></i>
-                        {{ nextMission.property.address ?: 'Adresse non renseignée' }}
-                    </div>
-                </div>
-            </div>
-
-            <a href="{{ path('app_cleaner_mission', {id: nextMission.id}) }}" class="next-mission-card__link">
-                <i class="fa-solid fa-file-lines"></i> Voir la fiche
-            </a>
-            {% if nextMission.property.address %}
-                <a href="https://www.google.com/maps/search/?api=1&query={{ nextMission.property.address|url_encode }}"
-                   target="_blank" rel="noopener"
-                   class="next-mission-card__cta">
-                    <i class="fa-solid fa-location-arrow"></i> Itinéraire
-                </a>
+            {% if total > 0 %}
+                <div class="anneau anneau--petit" style="--p: {{ pct }}" role="img" aria-label="{{ nbDone }} ménage{{ nbDone > 1 ? 's' : '' }} fait{{ nbDone > 1 ? 's' : '' }} sur {{ total }}"><span>{{ nbDone }}/{{ total }}</span></div>
             {% endif %}
         </div>
+        {% if total > 0 %}
+            <ul class="agent-compteurs" aria-label="Missions du jour">
+                <li class="agent-compteur agent-compteur--encours"><b>{{ enCours }}</b>&nbsp;en&nbsp;cours</li>
+                <li class="agent-compteur agent-compteur--afaire"><b>{{ total - nbDone - enCours }}</b>&nbsp;à&nbsp;faire</li>
+                <li class="agent-compteur agent-compteur--finie"><b>{{ nbDone }}</b>&nbsp;finie{{ nbDone > 1 ? 's' : '' }}</li>
+            </ul>
+        {% endif %}
+    </section>
+
+    {# Retards et urgences : une ligne chacune, bien visibles, sans prendre l'écran. #}
+    {% if overdueMissions is not empty %}
+        <a class="alerte-jour" href="#a-terminer">{{ icon('alerte') }}<span><b>{{ overdueMissions|length }} en retard</b> (jours passés), à terminer</span></a>
+    {% endif %}
+    {% set nbUrgent = rest|filter(m => m.urgent)|length + (current and current.urgent ? 1 : 0) %}
+    {% if nbUrgent > 0 %}
+        <p class="alerte-jour alerte-jour--urgent">{{ icon('urgence') }}<span><b>{{ nbUrgent }} urgente{{ nbUrgent > 1 ? 's' : '' }}</b> aujourd'hui, en tête</span></p>
+    {% endif %}
+
+    {% if dayFinished %}
+        {# Fin de journée (choix 1) : carte « merci ». Aucune comparaison entre agents. #}
+        <section class="k k--pad agent-merci" aria-labelledby="merci-titre">
+            <span class="agent-merci__icone">{{ icon('maison-coche') }}</span>
+            {# Il reste des missions de jours passés : on ne dit pas « journée terminée », on dit ce qu'il reste à envoyer. #}
+            {% set restent = overdueMissions|length %}
+            <h2 id="merci-titre">{{ restent > 0 ? 'Missions du jour finies, merci ' ~ app.user.firstname : 'Merci ' ~ app.user.firstname ~ ', journée terminée' }}</h2>
+            <ul class="agent-merci__chiffres">
+                <li><b>{{ nbDone }}</b> ménage{{ nbDone > 1 ? 's' : '' }} fait{{ nbDone > 1 ? 's' : '' }}</li>
+                {% if minutesDone > 0 %}<li><b>{{ (minutesDone // 60) > 0 ? (minutesDone // 60) ~ ' h ' : '' }}{{ '%02d'|format(minutesDone % 60) }}{{ (minutesDone // 60) > 0 ? '' : ' min' }}</b> passées sur place</li>{% endif %}
+            </ul>
+            {% if restent > 0 %}
+                <p class="agent-merci__reste">{{ icon('alerte') }}<span>Encore à envoyer : <b>{{ restent }} fin{{ restent > 1 ? 's' : '' }} de mission</b> de jours passés. <a href="#a-terminer">Les voir</a></span></p>
+            {% endif %}
+            {% if nextMission %}
+                <p class="agent-merci__suite">{{ icon('calendrier') }}<span>Prochaine mission : <b>{{ nextMission.scheduledDate|date_fr }} à {{ nextMission.scheduledTime|date('H:i') }}</b> · {{ nextMission.property.name }}</span></p>
+            {% endif %}
+        </section>
+    {% elseif current %}
+        {# La mission du moment et son bouton principal (le seul bouton doré de l'écran). #}
+        <article class="k agent-maintenant{{ current.urgent ? ' agent-maintenant--urgent' : '' }}" data-mission-id="{{ current.id }}" aria-labelledby="maintenant-nom">
+            <div class="agent-maintenant__tete">
+                {% if current.property.photo %}<img class="vignette" src="{{ asset('uploads/properties/' ~ current.property.photo) }}" alt="" width="64" height="64" style="view-transition-name: photo-mission-{{ current.id }}">{% else %}<span class="vignette vignette--vide">{{ icon('maison') }}</span>{% endif %}
+                <div class="agent-maintenant__info">
+                    <span class="agent-maintenant__quand">{{ current.startedAt ? 'En cours depuis ' ~ current.startedAt|date('H:i') : 'Maintenant · ' ~ current.scheduledTime|date('H:i') }}<small class="heure-zone">{{ mission_zone_suffix(current) }}</small></span>
+                    <h2 id="maintenant-nom">{{ current.property.name }}</h2>
+                    <span class="texte-2">{{ current.service.name }}</span>
+                </div>
+            </div>
+            <div class="agent-maintenant__statuts">{{ _self.statut_mission(current) }}
+                {% set c = counts[current.id] ?? null %}
+                {% if c and c.total > 0 %}<span class="puce">{{ icon('liste-coche') }}{{ c.done }} / {{ c.total }} tâches</span>{% endif %}
+            </div>
+            {% if current.property.address %}<p class="agent-maintenant__adresse">{{ icon('lieu') }}<span>{{ current.property.address }}</span></p>{% endif %}
+            <div class="btn-ligne">
+                {% if current.startedAt %}
+                    <a class="btn btn--principal plein" href="{{ path('app_cleaner_checklist', {id: current.id}) }}">{{ icon('liste-coche') }}Continuer la checklist</a>
+                {% elseif mission_can('agent_start', current) %}
+                    <form method="post" action="{{ path('app_cleaner_start', {id: current.id}) }}" class="plein">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cleaner_start' ~ current.id) }}">
+                        <button type="submit" class="btn btn--principal btn--block">{{ icon('lecture') }}Commencer</button>
+                    </form>
+                {% endif %}
+                <a class="btn btn--secondaire" href="{{ path('app_cleaner_mission', {id: current.id}) }}">{{ icon('document') }}Fiche</a>
+                {% if current.property.address %}<a class="btn btn--secondaire" href="https://www.google.com/maps/search/?api=1&query={{ current.property.address|url_encode }}" target="_blank" rel="noopener">{{ icon('itineraire') }}Itinéraire</a>{% endif %}
+            </div>
+        </article>
+    {% elseif total == 0 %}
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune mission aujourd’hui', texte: 'Profitez de votre journée. Vos prochaines missions sont dans le calendrier.', icone: 'calendrier', action: {libelle: 'Voir le calendrier', href: path('app_calendar')}} %}
+    {% endif %}
+
+    {% if rest is not empty %}
+        <div class="titre-section"><h2>Suite de la journée</h2><span>{{ rest|length }} mission{{ rest|length > 1 ? 's' : '' }}</span></div>
+        <ul class="pile pile--serre liste-nue mission-list agent-liste">
+            {% for m in rest %}
+                <li data-mission-id="{{ m.id }}">
+                    <a class="k k--pad agent-ligne{{ m.urgent ? ' agent-ligne--urgent' : '' }}" href="{{ path('app_cleaner_mission', {id: m.id}) }}">
+                        <span class="agent-ligne__heure">{{ m.scheduledTime|date('H:i') }}</span>
+                        <span class="agent-ligne__texte"><b>{{ m.property.name }}</b><span class="texte-2">{{ m.service.name }}</span><span class="agent-ligne__statuts">{{ _self.statut_mission(m) }}</span></span>
+                        {{ icon('droite') }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
     {% endif %}
 
     {% if overdueMissions is not empty %}
-        <h3 class="mission-list__title">À terminer</h3>
-        <p class="text-secondary">Missions des jours passés pas encore déclarées terminées.</p>
-        <div class="mission-list">
-            {% for mission in overdueMissions %}
-                <div class="mission-row" data-mission-id="{{ mission.id }}" style="--mission-color: {{ mission.property.color }};">
-                    <div class="mission-row__time">{{ mission.scheduledDate|date('d/m') }}<br>{{ mission.scheduledTime|date('H:i') }}</div>
-                    <div class="mission-row__main">
-                        <div class="mission-row__property">{{ mission.property.name }}</div>
-                        <div class="mission-row__service">{{ mission.service.name }}</div>
-                        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
-                        <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>
-                    </div>
-                    <div class="mission-row__side">
-                        <span class="mission-status mission-status--pending"><i class="fa-solid fa-triangle-exclamation"></i>En retard</span>
-                        <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form" data-confirm="Marquer la mission {{ mission.property.name }} comme terminée ? L'administrateur sera prévenu pour valider la fin." data-confirm-title="Terminer la mission" data-confirm-ok="Oui, terminer">
-                            <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
-                            <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
-                                <i class="fa-solid fa-circle-check"></i>
-                                <span>Terminer</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+        <div class="titre-section" id="a-terminer"><h2>À terminer</h2><span>jours passés</span></div>
+        <ul class="pile pile--serre liste-nue">
+            {% for m in overdueMissions %}
+                <li data-mission-id="{{ m.id }}">
+                    <a class="k k--pad agent-ligne agent-ligne--retard" href="{{ path('app_cleaner_mission', {id: m.id}) }}">
+                        <span class="agent-ligne__heure">{{ m.scheduledDate|date('d/m') }}</span>
+                        <span class="agent-ligne__texte"><b>{{ m.property.name }}</b><span class="texte-2">{{ m.service.name }} · {{ m.scheduledTime|date('H:i') }}</span><span class="agent-ligne__statuts"><span class="statut statut--retard">{{ icon('alerte') }}En retard</span></span></span>
+                        {{ icon('droite') }}
+                    </a>
+                </li>
             {% endfor %}
-        </div>
+        </ul>
     {% endif %}
 
-    {% if todayMissions is empty %}
-        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune mission aujourd’hui', texte: 'Profitez de votre journée. Vos prochaines missions sont dans le calendrier.', icone: 'calendrier', action: {libelle: 'Voir le calendrier', href: path('app_calendar')}} %}
-    {% else %}
-        <div class="mission-list">
-            {% for mission in todayMissions %}
-                <div class="mission-row" data-mission-id="{{ mission.id }}" style="--mission-color: {{ mission.property.color }};">
-                    <div class="mission-row__time">{{ mission.scheduledTime|date('H:i') }}</div>
-
-                    <div class="mission-row__main">
-                        <div class="mission-row__property">{{ mission.property.name }}</div>
-                        <div class="mission-row__service">{{ mission.service.name }}</div>
-                        {% if mission.comment %}
-                            <div class="mission-row__comment">💬 {{ mission.comment }}</div>
-                        {% endif %}
-                        {% include 'cleaner/_address.html.twig' with {property: mission.property} only %}
-                        {% include 'property/_access.html.twig' with {property: mission.property} only %}
-                        {% if mission.status in ['VALIDATED', 'AWAITING_VALIDATION', 'COMPLETED'] %}
-                            <a href="{{ path('app_cleaner_incident', {id: mission.id}) }}" class="mission-row__incident-link"><i class="fa-solid fa-triangle-exclamation"></i> Signaler un problème</a>
-                        {% endif %}
-                    </div>
-
-                    <div class="mission-row__side">
-                        {% if mission.status == 'COMPLETED' %}
-                            <span class="mission-status mission-status--done">
-                                <i class="fa-solid fa-circle-check"></i>Terminée
-                            </span>
-                        {% elseif mission.status == 'AWAITING_VALIDATION' %}
-                            <span class="mission-status mission-status--pending">
-                                <i class="fa-solid fa-hourglass-half"></i>Fin à valider
-                            </span>
-                        {% elseif mission.status == 'VALIDATED' %}
-                            <span class="mission-status mission-status--upcoming">
-                                <i class="fa-solid fa-clock"></i>Aujourd'hui
-                            </span>
-                        {% else %}
-                            <span class="mission-status mission-status--pending">
-                                <i class="fa-solid fa-hourglass-half"></i>Demande à valider
-                            </span>
-                        {% endif %}
-
-                        {% if mission.startedAt or mission.finishedAt %}
-                            <span class="mission-real-times">
-                                {%- if mission.startedAt %}Commencée à {{ mission.startedAt|date('H:i') }}{% endif %}
-                                {%- if mission.startedAt and mission.finishedAt %} · {% endif %}
-                                {%- if mission.finishedAt %}Terminée à {{ mission.finishedAt|date('H:i') }}{% endif -%}
-                            </span>
-                        {% endif %}
-                        <div class="mission-row__actions">
-                        {% if mission_can('agent_start', mission) %}
-                            <form method="post" action="{{ path('app_cleaner_start', {id: mission.id}) }}" class="inline-form">
-                                <input type="hidden" name="_token" value="{{ csrf_token('cleaner_start' ~ mission.id) }}">
-                                <button type="submit" class="mission-row__complete-btn mission-row__start-btn" aria-label="Commencer la mission">
-                                    <i class="fa-solid fa-play"></i>
-                                    <span>Commencer</span>
-                                </button>
-                            </form>
-                        {% endif %}
-                        {% if mission_can('agent_complete', mission) %}
-                            <form method="post" action="{{ path('app_cleaner_complete', {id: mission.id}) }}" class="inline-form" data-confirm="Marquer la mission {{ mission.property.name }} comme terminée ? L'administrateur sera prévenu pour valider la fin." data-confirm-title="Terminer la mission" data-confirm-ok="Oui, terminer">
-                                <input type="hidden" name="_token" value="{{ csrf_token('cleaner_complete' ~ mission.id) }}">
-                                <button type="submit" class="mission-row__complete-btn" aria-label="Marquer comme terminée">
-                                    <i class="fa-solid fa-circle-check"></i>
-                                    <span>Terminer</span>
-                                </button>
-                            </form>
-                        {% endif %}
-                        </div>
-                    </div>
-                </div>
+    {% if days is not empty %}
+        <div class="titre-section"><h2>À venir</h2></div>
+        <ul class="pile pile--serre liste-nue">
+            {% for jour, ms in days %}
+                <li><a class="k k--pad agent-venir" href="{{ path('app_cleaner_mission', {id: ms[0].id}) }}" data-a-venir>{{ icon('calendrier') }}<span class="agent-ligne__texte"><b>{{ ms[0].scheduledDate|date_fr|capitalize }} · {{ ms|length }} mission{{ ms|length > 1 ? 's' : '' }}</b><span class="texte-2">Première à {{ ms[0].scheduledTime|date('H:i') }} · {{ ms[0].property.name }}</span><span class="agent-lien">Voir la fiche</span></span>{{ icon('droite') }}</a></li>
             {% endfor %}
-        </div>
+        </ul>
     {% endif %}
 
-
+    {% if done is not empty %}
+        <details class="repli k">
+            <summary>Terminées aujourd’hui ({{ done|length }}){{ icon('bas') }}</summary>
+            <ul class="pile pile--serre liste-nue">
+                {% for m in done %}
+                    <li class="agent-finie" data-mission-id="{{ m.id }}"><span><b>{{ m.property.name }}</b> · {{ m.scheduledTime|date('H:i') }}{% if m.finishedAt %}<br><span class="texte-2">{% if m.startedAt %}Commencée à {{ m.startedAt|date('H:i') }} · {% endif %}Terminée à {{ m.finishedAt|date('H:i') }}</span>{% endif %}</span>{{ _self.statut_mission(m) }}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+</div>
 {% endblock %}

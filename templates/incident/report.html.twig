@@ -1,37 +1,74 @@
+{# LOT 3 — Signaler un problème (choix 2) : assistant en 3 étapes (mission, type, détails).
+   Même système d'incidents et mêmes types qu'avant : le formulaire est toujours envoyé à
+   app_cleaner_incident. Sans JavaScript, les 3 étapes s'affichent l'une sous l'autre. #}
 {% extends 'base.html.twig' %}
 
 {% block title %}Signaler un problème — DP Services{% endblock %}
 {% block page_title %}Signaler un problème{% endblock %}
 
+{% set icones = {breakage: 'outil', missing: 'balai', access: 'cle', dirty: 'eclat', delay: 'horloge', other: 'note'} %}
+
 {% block body %}
-    <a href="{{ path('app_cleaner') }}" class="back-link"><i class="fa-solid fa-arrow-left"></i> Retour à mes missions</a>
+<div class="agent pile" data-assistant>
+    <h1 class="agent-h1">Signaler un problème</h1>
+    <p class="texte-2">L'équipe est prévenue dès l'envoi.</p>
 
-    <div class="form-card">
-        <div class="form-card__head">
-            <div class="form-card__icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
-            <div>
-                <h2>{{ mission.property.name }}</h2>
-                <p>Mission du {{ mission.scheduledDate|date('d/m/Y') }} à {{ mission.scheduledTime|date('H:i') }}. L'administrateur est prévenu dès l'envoi.</p>
-            </div>
-        </div>
+    {% if mission is null %}
+        {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucune mission à signaler', texte: 'Un problème se signale sur une de vos missions du jour ou à venir.', icone: 'calendrier'} %}
+    {% else %}
+        <div class="etapes" aria-hidden="true" data-etapes-barre><i class="on"></i><i></i><i></i></div>
 
-        {{ form_start(form, {'attr': {'class': 'form-card__body'}}) }}
-            {{ form_row(form.type) }}
-            {{ form_row(form.description) }}
-            {{ form_row(form.photoFile) }}
-            <div class="form-card__actions">
-                <button type="submit" class="btn btn--primary btn--lg"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
-                <a href="{{ path('app_cleaner') }}" class="text-secondary text-secondary--spaced">Annuler</a>
-            </div>
+        <section class="k k--pad pile pile--serre" data-pas="1" aria-labelledby="pas-1">
+            <h2 id="pas-1" class="agent-h2">1. Quelle mission ?</h2>
+            {% if missions|length > 1 %}
+                <ul class="pile pile--serre liste-nue">
+                    {% for m in missions %}
+                        <li><a class="tuile tuile--ligne" href="{{ path('app_cleaner_problem', {mission: m.id}) }}" aria-pressed="{{ m.id == mission.id ? 'true' : 'false' }}"{% if m.id == mission.id %} aria-current="true"{% endif %}>
+                            {{ icon(m.id == mission.id ? 'coche' : 'maison') }}<span><b>{{ m.property.name }}</b><br><span class="texte-2">{{ m.scheduledDate|date_fr }} · {{ m.scheduledTime|date('H:i') }}</span></span></a></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="tuile tuile--ligne" aria-pressed="true">{{ icon('coche') }}<span><b>{{ mission.property.name }}</b><br><span class="texte-2">{{ mission.scheduledDate|date_fr }} · {{ mission.scheduledTime|date('H:i') }}</span></span></p>
+            {% endif %}
+            <button type="button" class="btn btn--secondaire" data-suivant hidden>Suivant{{ icon('droite') }}</button>
+        </section>
+
+        {{ form_start(form, {attr: {class: 'pile', novalidate: 'novalidate'}}) }}
+            <section class="k k--pad pile pile--serre" data-pas="2" aria-labelledby="pas-2">
+                <h2 id="pas-2" class="agent-h2">2. Quel problème ?</h2>
+                <div class="tuiles" role="radiogroup" aria-labelledby="pas-2">
+                    {% for choice in form.type.vars.choices %}
+                        <label class="tuile tuile--radio">
+                            <input type="radio" name="{{ form.type.vars.full_name }}" value="{{ choice.value }}" class="visuellement-cache" required {{ form.type.vars.value == choice.value ? 'checked' }}>
+                            {{ icon(icones[choice.value] ?? 'alerte') }}<span>{{ choice.label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.type) }}
+                {% do form.type.setRendered %}
+                <div class="btn-ligne" data-nav hidden><button type="button" class="btn btn--discret" data-precedent>{{ icon('gauche') }}Retour</button><button type="button" class="btn btn--secondaire" data-suivant>Suivant{{ icon('droite') }}</button></div>
+            </section>
+
+            <section class="k k--pad pile pile--serre" data-pas="3" aria-labelledby="pas-3">
+                <h2 id="pas-3" class="agent-h2">3. Les détails</h2>
+                {{ form_row(form.description) }}
+                {{ form_row(form.photoFile) }}
+                <p class="agent-rappel">{{ icon('bouclier') }}<span>Aucune personne ni document personnel sur la photo.</span></p>
+                <div class="btn-ligne">
+                    <button type="button" class="btn btn--discret" data-precedent hidden>{{ icon('gauche') }}Retour</button>
+                    <button type="submit" class="btn btn--principal plein">{{ icon('envoi') }}Envoyer</button>
+                </div>
+            </section>
         {{ form_end(form) }}
 
         {% if previous is not empty %}
-            <div class="form-card__body">
-                <h3 class="mission-list__title">Déjà signalé sur cette mission</h3>
+            <section class="k k--pad pile pile--serre">
+                <h2 class="agent-h2">Déjà signalé sur cette mission</h2>
                 {% for i in previous %}
-                    <p class="text-secondary">{{ i.createdAt|date('d/m H:i') }} — {{ i.typeLabel }} — <strong>{{ i.statusLabel }}</strong>{% if i.resolutionNote %} : {{ i.resolutionNote }}{% endif %}</p>
+                    <p class="texte-2">{{ i.createdAt|date('d/m H:i') }} — {{ i.typeLabel }} — <strong>{{ i.statusLabel }}</strong>{% if i.resolutionNote %} : {{ i.resolutionNote }}{% endif %}</p>
                 {% endfor %}
-            </div>
+            </section>
         {% endif %}
-    </div>
+    {% endif %}
+</div>
 {% endblock %}

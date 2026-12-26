@@ -227,6 +227,8 @@ class AdminController extends AbstractController
                         'place' => $item['place'],
                     ];
                 }
+                // LOT 3 : la colonne du jour garde un repère lisible (« 5 missions ») qui mène à la liste.
+                $evenements[] = ['day' => $day, 'mode' => 'resume', 'count' => $count];
                 continue;
             }
 

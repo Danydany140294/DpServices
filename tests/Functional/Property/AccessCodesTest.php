@@ -108,8 +108,12 @@ final class AccessCodesTest extends AppWebTestCase
         $data = json_decode((string) $this->client->getResponse()->getContent(), true);
         self::assertSame(self::CODES, $data['accessCodes']);
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        $this->client->request('GET', '/cleaner');
+        // LOT 3 : les codes sont sur la fiche (étape « Entrer »), masqués jusqu'au geste « Afficher », jamais en cache.
+        $this->client->request('GET', '/cleaner/mission/'.$today->getId());
         self::assertStringContainsString('4821B', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        $this->client->request('GET', '/cleaner');
+        self::assertStringNotContainsString('4821B', (string) $this->client->getResponse()->getContent(), 'jamais sur l\'accueil');
 
         // Mission annulée : plus de codes.
         $today = $this->em->find(CleaningRequest::class, $today->getId());
