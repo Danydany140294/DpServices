@@ -496,13 +496,92 @@ function signeCommentaire(racine, tache, texte) {
     b.classList.toggle('a-comm', texte !== '');
     b.setAttribute('aria-label', `${b.dataset.libelle}${texte !== '' ? ' (un commentaire existe)' : ''}`);
 }
+// LOT 12, partie 1 (iPhone) : la tâche touchée reste à sa place.
+// Zone réellement visible = sous le bandeau du haut, au-dessus de la barre du bas et du clavier
+// (visualViewport : sur iPhone, le clavier ne réduit pas la page, seulement la partie visible).
+function zoneVisible() {
+    const vv = window.visualViewport;
+    const haut = Math.max(document.querySelector('.entete')?.getBoundingClientRect().bottom ?? 0, vv ? vv.offsetTop : 0) + 8;
+    let bas = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const nav = document.querySelector('.nav-bas');
+    if (nav && getComputedStyle(nav).display !== 'none' && getComputedStyle(nav).visibility !== 'hidden') bas = Math.min(bas, nav.getBoundingClientRect().top);
+    return { haut, bas: bas - 8 };
+}
+// Défilement immédiat (jamais animé : rien ne bouge sous le doigt).
+const defiler = (dy) => { if (Math.abs(dy) >= 1) window.scrollBy({ top: dy, left: 0, behavior: 'instant' }); };
+// Ouverture : la tâche juste sous le bandeau si tout tient, sinon la zone de texte et ses boutons juste au-dessus du clavier.
+function placerOuvert(ligne, z) {
+    const { haut, bas } = zoneVisible();
+    const l = ligne.getBoundingClientRect();
+    const fin = (z.querySelector('.comm__actions') || z).getBoundingClientRect().bottom;
+    if (l.top >= haut && fin <= bas) return;
+    defiler(fin - l.top <= bas - haut ? l.top - haut : fin - bas);
+}
+// Champ qui grandit avec le texte (6 lignes au plus, puis il défile) : un long commentaire reste lisible.
+function ajusterChamp(t) {
+    t.style.height = 'auto';
+    t.style.height = `${Math.min(t.scrollHeight + 2, 6 * 22 + 24)}px`;
+}
+// Place gardée pendant un aller-retour vers « Problème » ou « Photos » (onglet en cours seulement).
+const CLE_PLACE = 'dp-checklist-place';
+// y : hauteur de la tâche à l'écran à garder (celle d'avant l'ouverture du commentaire, si elle est connue).
+function garderPlace(mission, id, y = null) {
+    const t = id ? document.querySelector(`[data-tache="${id}"]`) : null;
+    const haut = y !== null ? y : (t ? t.getBoundingClientRect().top : null);
+    try { sessionStorage.setItem(CLE_PLACE, JSON.stringify({ mission: String(mission), id: id || null, y: haut === null ? null : Math.round(haut), sy: Math.round(window.scrollY), quand: Date.now() })); } catch (e) { /* rien */ }
+    // Au retour, c'est nous qui replaçons la page (le navigateur reprendrait sa propre position).
+    try { window.history.scrollRestoration = 'manual'; } catch (e) { /* rien */ }
+}
+function reprendrePlace(mission) {
+    let p = null;
+    try { p = JSON.parse(sessionStorage.getItem(CLE_PLACE) || 'null'); sessionStorage.removeItem(CLE_PLACE); } catch (e) { return false; }
+    if (!p || p.mission !== String(mission) || Date.now() - p.quand > 30 * 60 * 1000) return false;
+    const remettre = () => {
+        const t = p.id ? document.querySelector(`[data-tache="${p.id}"]`) : null;
+        if (t && p.y !== null) defiler(t.getBoundingClientRect().top - p.y);
+        else window.scrollTo({ top: p.sy, left: 0, behavior: 'instant' });
+    };
+    try { window.history.scrollRestoration = 'auto'; } catch (e) { /* rien */ }
+    remettre();
+    // Polices, images et lignes d'état arrivées après coup : on recale encore quelques fois.
+    requestAnimationFrame(remettre);
+    document.fonts?.ready?.then(remettre);
+    window.addEventListener('load', remettre, { once: true });
+    setTimeout(remettre, 350);
+    return true;
+}
 function initCommentaires(racine, mission) {
     const zone = (id) => racine.querySelector(`[data-comm="${id}"]`);
+    let ouverte = null; // { id, y } : position de la tâche à l'écran avant l'ouverture
+    let derniere = null; // dernière tâche touchée (coche ou commentaire)
+    const ligneDe = (id) => racine.querySelector(`[data-tache="${id}"]`)?.closest('.tache-ligne');
+    // Pendant la saisie, la barre du bas se retire : elle ne cache jamais le champ ni ses boutons.
+    const saisie = (oui) => document.documentElement.classList.toggle('agent-saisie', oui);
+    racine.addEventListener('focusin', (e) => { if (e.target.closest('[data-comm-texte]')) saisie(true); });
+    racine.addEventListener('focusout', (e) => { if (e.target.closest('[data-comm-texte]')) setTimeout(() => saisie(!!document.activeElement?.closest?.('[data-comm-texte]')), 0); });
+    // Clavier qui s'ouvre ou se ferme : la zone visible change, on recale (pendant une seconde).
+    let suivi = 0;
+    const suivre = (fn) => {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        const id = ++suivi;
+        const h = () => { if (id === suivi) fn(); };
+        vv.addEventListener('resize', h); vv.addEventListener('scroll', h);
+        setTimeout(() => { vv.removeEventListener('resize', h); vv.removeEventListener('scroll', h); }, 1000);
+    };
     const fermer = (id) => {
         const z = zone(id);
         const b = racine.querySelector(`[data-comm-ouvrir="${id}"]`);
+        const y = ouverte && ouverte.id === id ? ouverte.y : null;
+        ouverte = null;
         if (z) z.hidden = true;
-        if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
+        if (b) { b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); }
+        saisie(false);
+        // Retour exact : la tâche revient à la hauteur où elle était avant l'ouverture.
+        const remettre = () => { const l = ligneDe(id); if (l && y !== null) defiler(l.getBoundingClientRect().top - y); };
+        remettre();
+        requestAnimationFrame(remettre);
+        suivre(remettre);
     };
     const enregistrer = async (id, texteBrut) => {
         const z = zone(id);
@@ -523,18 +602,32 @@ function initCommentaires(racine, mission) {
             if (ouvrir.disabled) return;
             const z = zone(ouvrir.dataset.commOuvrir);
             if (!z) return;
-            const ouvre = z.hidden;
-            z.hidden = !ouvre;
-            ouvrir.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
-            if (ouvre) { const t = z.querySelector('[data-comm-texte]'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+            const id = ouvrir.dataset.commOuvrir;
+            derniere = id;
+            if (!z.hidden) { fermer(id); return; }
+            const ligne = ligneDe(id);
+            ouverte = { id, y: ligne ? ligne.getBoundingClientRect().top : null };
+            z.hidden = false;
+            ouvrir.setAttribute('aria-expanded', 'true');
+            const t = z.querySelector('[data-comm-texte]');
+            ajusterChamp(t);
+            // Focus sans défilement automatique du navigateur : c'est nous qui plaçons la tâche.
+            t.focus({ preventScroll: true });
+            t.setSelectionRange(t.value.length, t.value.length);
+            t.scrollTop = t.scrollHeight;
+            saisie(true);
+            if (ligne) { placerOuvert(ligne, z); requestAnimationFrame(() => placerOuvert(ligne, z)); suivre(() => { if (!z.hidden) placerOuvert(ligne, z); }); }
             return;
         }
+        const coche = e.target.closest('[data-tache]');
+        if (coche) derniere = coche.dataset.tache;
         const z = e.target.closest('[data-comm]');
         if (!z) return;
         const id = z.dataset.comm;
         if (e.target.closest('[data-comm-enregistrer]')) { enregistrer(id, z.querySelector('[data-comm-texte]').value).then(() => fermer(id)); return; }
         if (e.target.closest('[data-comm-effacer]')) { enregistrer(id, '').then(() => fermer(id)); return; }
         if (e.target.closest('[data-comm-probleme]')) {
+            garderPlace(mission, id, ouverte && ouverte.id === id ? ouverte.y : null);
             // Le texte part vers « Problème » sans passer par l'adresse de la page.
             try { sessionStorage.setItem('dp-probleme-texte', z.querySelector('[data-comm-texte]').value.trim()); } catch (err) { /* rien */ }
         }
@@ -552,6 +645,19 @@ function initCommentaires(racine, mission) {
         if (!t) return;
         const n = t.closest('[data-comm]').querySelector('[data-comm-compte]');
         if (n) n.textContent = `${Array.from(t.value).length}/300`;
+        ajusterChamp(t);
+        const ligne = t.closest('.tache-ligne');
+        if (ligne) placerOuvert(ligne, t.closest('[data-comm]'));
+    });
+    // Retour arrière depuis « Problème » (page gardée en mémoire par Safari) : la barre du bas revient
+    // si aucun champ n'a le focus ; la page est déjà à la même place.
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) saisie(!!document.activeElement?.closest?.('[data-comm-texte]'));
+    });
+    // Départ vers « Photos de fin » (ou toute autre page de la mission) : la place est gardée.
+    racine.addEventListener('click', (e) => {
+        const a = e.target.closest('a[href]');
+        if (a && !a.closest('[data-comm]')) garderPlace(mission, derniere);
     });
     // Commentaires encore en attente (page rechargée hors ligne) : on affiche le texte local.
     miens().then((items) => {
@@ -902,7 +1008,9 @@ function hautDePage() {
 // ---------------------------------------------------------------- démarrage
 async function demarrer() {
     if (!document.body.classList.contains('espace-agent') || moi() === '') return;
-    hautDePage();
+    // LOT 12, partie 1 : retour sur la checklist après « Problème » ou « Photos » : même tâche, même place.
+    const checklist = document.querySelector('[data-checklist]');
+    if (!(checklist && reprendrePlace(checklist.dataset.mission))) hautDePage();
     await verifierStockage();
     document.querySelectorAll('[data-checklist]').forEach(initChecklist);
     document.querySelectorAll('[data-photos]').forEach(initPhotos);

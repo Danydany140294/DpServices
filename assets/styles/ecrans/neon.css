@@ -102,6 +102,12 @@ input[type="checkbox"], input[type="radio"] { inline-size: 24px; block-size: 24p
 .tache-comm__point { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--or, #c9a227); box-shadow: 0 0 0 2px var(--fond, #fff); display: none; }
 .tache-comm.a-comm { color: var(--vert-texte, #1f5e44); }
 .tache-comm.a-comm .tache-comm__point { display: block; }
+/* LOT 12, partie 1 (iPhone) : pendant la saisie d’un commentaire, la barre du bas se retire (elle couvrait le champ au-dessus du clavier) ;
+   le défilement automatique du navigateur tient compte du bandeau et de la barre. Aucun changement de hauteur du bandeau. */
+html.agent-saisie .espace-agent .nav-bas { visibility: hidden; }
+html:has(body.espace-agent) { scroll-padding-bottom: calc(var(--nav-bas-h) + var(--bas-sur) + 16px); }
+.tache-ligne { overflow-anchor: none; }
+.comm textarea { overflow-y: auto; }
 .comm { display: grid; gap: 8px; margin: 6px 0 4px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--ligne); }
 .comm[hidden] { display: none; }
 .comm label { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 16px; }
