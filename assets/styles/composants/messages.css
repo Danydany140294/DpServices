@@ -99,3 +99,10 @@
 .bandeau-mode__fermer .i { width: 20px; height: 20px; }
 .bandeau-mode__fermer:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .bandeau-mode__fermer:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+
+/* LOT 12 (A4) : sous 480 px, « Démo : données fictives » tient sur une ligne ; le texte complet reste lu. */
+.bandeau-mode__court { display: none; }
+@media (max-width: 479.98px) {
+  .bandeau-mode__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bandeau-mode__court { display: inline; white-space: nowrap; }
+}

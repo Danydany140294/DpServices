@@ -181,7 +181,10 @@ final class DemoProtectionsTest extends AppWebTestCase
     {
         $this->login($this->admin());
         $crawler = $this->client->request('GET', '/admin');
-        self::assertSelectorTextSame('[data-demo-bandeau] span', 'Démo : données fictives, remises à zéro toutes les 6 h.');
+        self::assertSelectorTextSame('[data-demo-bandeau] .bandeau-mode__long', 'Démo : données fictives, remises à zéro toutes les 6 h.');
+        // LOT 12 (A4) : texte court affiché sous 480 px (une ligne), caché aux lecteurs d’écran qui lisent le texte complet.
+        self::assertSelectorTextSame('[data-demo-bandeau] .bandeau-mode__court', 'Démo : données fictives');
+        self::assertSame('true', $crawler->filter('[data-demo-bandeau] .bandeau-mode__court')->attr('aria-hidden'));
         self::assertSame('Fermer le message de démonstration', $crawler->filter('[data-demo-bandeau-fermer]')->attr('aria-label'));
         self::assertSame('button', $crawler->filter('[data-demo-bandeau-fermer]')->attr('type'));
 

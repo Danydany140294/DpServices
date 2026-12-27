@@ -267,9 +267,14 @@ class HomeController extends AbstractController
 
     private function merci(VitrineProvider $vitrine): string
     {
-        $delai = $vitrine->get()->getDelaiReponse();
+        // LOT 12 (A4) : même phrase que sur la page (Vitrine::getPhraseReponse(), « Réponse sous 24 h »),
+        // jamais « Nous vous répondrons Réponse sous 24 h ».
+        $phrase = $vitrine->get()->getPhraseReponse();
+        if (null === $phrase) {
+            return 'Merci, votre demande est bien reçue. Nous vous répondrons dès que possible.';
+        }
 
-        return 'Merci, votre demande est bien reçue.'.(null !== $delai ? ' Nous vous répondrons '.$delai.'.' : ' Nous vous répondrons dès que possible.');
+        return 'Merci, votre demande est bien reçue. '.$phrase.'.';
     }
 
     private function dejaRecu(EntityManagerInterface $em, string $email, string $telephone): bool

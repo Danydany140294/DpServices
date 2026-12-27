@@ -94,7 +94,7 @@
                    (cookie de session dp_demo_bandeau) : ni clignotement ni décalage au chargement des pages suivantes.
                    Le rappel « pas de vraies coordonnées » est près des formulaires (_interface/_demo_coordonnees). #}
                 {% if (demo_mode or demo_site()) and app.request.cookies.get('dp_demo_bandeau') != 'ferme' %}
-                    <p class="bandeau-mode bandeau-mode--demo" data-demo-bandeau>{{ icon('info') }}<span>Démo : données fictives, remises à zéro toutes les 6 h.</span><button type="button" class="bandeau-mode__fermer" data-demo-bandeau-fermer aria-label="Fermer le message de démonstration">{{ icon('croix') }}</button></p>
+                    <p class="bandeau-mode bandeau-mode--demo" data-demo-bandeau>{{ icon('info') }}<span><span class="bandeau-mode__long">Démo : données fictives, remises à zéro toutes les 6 h.</span><span class="bandeau-mode__court" aria-hidden="true">Démo : données fictives</span></span><button type="button" class="bandeau-mode__fermer" data-demo-bandeau-fermer aria-label="Fermer le message de démonstration">{{ icon('croix') }}</button></p>
                 {% endif %}
                 {% if demo_lecture_seule() %}<p class="alerte alerte--info" role="status" data-demo-lecture>{{ icon('oeil') }}<span>Démonstration : cette page se consulte, mais rien n’y est enregistré.</span></p>{% endif %}
                 {% include '_interface/_messages.html.twig' %}

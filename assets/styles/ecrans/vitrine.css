@@ -30,6 +30,9 @@
 .vt-haut__connexion { --b-f: rgba(6, 20, 15, .65); --b-t: #F5F2E8; --b-l: transparent; margin-left: auto; min-height: 44px; min-width: 44px; padding-inline: 12px; gap: 6px; justify-content: center; white-space: nowrap; }
 .vt-haut__connexion:hover { background: rgba(6, 20, 15, .8); }
 .vt-haut__connexion .i { width: 20px; height: 20px; flex: none; }
+/* LOT 12 (A4) : « Devis » garde son contour, avec le même fond sombre (lisible même sur une photo claire). */
+.vt-haut__devis { --b-f: rgba(6, 20, 15, .65); }
+.vt-haut__devis:hover { background: rgba(6, 20, 15, .8); }
 .vt-haut__connexion-court { display: none; }
 /* Vrai site, sous 380 px : icône seule, « Connexion » reste le nom lu. Démo, sous 440 px : « Démo » (nom lu : « Essayer la démo »). */
 @media (max-width: 379.98px) {

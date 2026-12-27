@@ -222,6 +222,22 @@ final class VitrineTest extends AppWebTestCase
         self::assertStringNotContainsString('Réponse Dans', $html);
     }
 
+    /** LOT 12 (A4) : la confirmation reprend la phrase de la page, sans « Nous vous répondrons Réponse… ». */
+    public function testConfirmationSansReponseEnDouble(): void
+    {
+        foreach (['Réponse sous 24 h' => 'Réponse sous 24 h.', 'dans la journée' => 'Réponse dans la journée.'] as $saisi => $attendu) {
+            $this->em->getConnection()->executeStatement('DELETE FROM vitrine');
+            $this->em->clear();
+            $this->publier(['delai' => $saisi]);
+            $this->envoyer(['telephone' => '06 39 98 00 '.random_int(10, 99), 'email' => 'test'.random_int(1000, 9999).'@exemple.test']);
+            self::assertResponseRedirects('/#devis');
+            $this->client->followRedirect();
+            $message = $this->client->getCrawler()->filter('[data-vitrine-message]')->text();
+            self::assertStringContainsString('Merci, votre demande est bien reçue. '.$attendu, $message, $saisi);
+            self::assertStringNotContainsString('répondrons Réponse', $message);
+        }
+    }
+
     /** Lot 11, partie 4 : textes proposés en exemple seulement ; section cachée tant que rien n'est enregistré. */
     public function testPourquoiNousProposeMaisJamaisPublieSeul(): void
     {
