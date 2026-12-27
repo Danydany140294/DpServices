@@ -79,6 +79,41 @@ final class DemoSiteTest extends AppWebTestCase
         self::assertSelectorTextContains('body', 'SIRET');
     }
 
+    /** LOT 12 : une photo différente et cohérente par logement ; fins de ménage variées, pièce juste, nouveaux noms. */
+    public function testPhotosDeLaDemoDifferentesCoherentesEtSousDeNouveauxNoms(): void
+    {
+        $this->seed();
+        $attendu = [
+            'Studio Écusson' => 'demo-logement-studio.jpg', 'T2 Antigone' => 'demo-logement-t2.jpg',
+            'Villa des Pins' => 'demo-logement-villa.jpg', 'Mas des Oliviers' => 'demo-logement-mas.jpg',
+            'Loft Port Marianne' => 'demo-logement-loft.jpg', 'Maison Garrigue' => 'demo-logement-maison.jpg',
+            'Case créole des Filaos' => 'demo-logement-case-creole.jpg',
+        ];
+        $vus = [];
+        foreach ($this->em->getRepository(\App\Entity\Property::class)->findAll() as $p) {
+            $vus[$p->getName()] = $p->getPhoto();
+            self::assertFileExists(static::getContainer()->getParameter('app.property_photos_dir').'/'.$p->getPhoto());
+        }
+        ksort($vus);
+        ksort($attendu);
+        self::assertSame($attendu, $vus);
+
+        $photos = $this->em->getRepository(MissionPhoto::class)->findAll();
+        $parMission = [];
+        foreach ($photos as $ph) {
+            self::assertMatchesRegularExpression('/^demo-fin-(chambre|cuisine|salle-de-bain)-\d\.jpg$/', $ph->getFilename());
+            $piece = ['chambre' => 'Chambre', 'cuisine' => 'Cuisine', 'salle-de-bain' => 'Salle de bain'][preg_replace('/^demo-fin-(.+)-\d\.jpg$/', '$1', $ph->getFilename())];
+            self::assertSame($piece, $ph->getRoom(), 'la pièce enregistrée correspond à la photo');
+            $parMission[$ph->getMission()->getId()][] = $ph->getFilename();
+        }
+        self::assertCount(6, array_unique(array_map(fn (MissionPhoto $p) => $p->getFilename(), $photos)), 'les 6 photos de fin servent');
+        $series = array_map(fn (array $l) => implode('+', $l), $parMission);
+        self::assertGreaterThanOrEqual(6, \count(array_unique($series)), 'les photos changent d’un ménage à l’autre');
+        foreach ($parMission as $l) {
+            self::assertCount(2, array_unique($l), 'deux pièces différentes par ménage');
+        }
+    }
+
     public function testDemoVivantePourLesTroisRoles(): void
     {
         $this->seed();

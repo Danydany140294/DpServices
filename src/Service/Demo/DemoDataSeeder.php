@@ -32,8 +32,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * plusieurs propriétaires et logements (métropole et La Réunion), missions passées, du jour et à venir,
  * checklists, photos de fin, « Votre logement est prêt », un problème signalé, des devis, des prospects,
  * des rapports, une vitrine publiée aux informations clairement fictives. Toutes les dates sont relatives
- * au jour de la remise à zéro. Photos : série d'ambiance libre de droits « Lumière du Sud »
- * (public/images/ambiance, voir CREDITS.md), jamais un vrai logement.
+ * au jour de la remise à zéro. Photos (LOT 12) : une photo libre de droits différente par logement et des intérieurs
+ * propres pour les fins de ménage (public/images/demo, voir public/images/demo/CREDITS.md), jamais un vrai logement.
  */
 final class DemoDataSeeder
 {
@@ -60,8 +60,8 @@ final class DemoDataSeeder
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $hasher,
-        #[Autowire('%kernel.project_dir%/public/images/ambiance/sud')]
-        private readonly string $ambiance,
+        #[Autowire('%kernel.project_dir%/public/images/demo')]
+        private readonly string $photosDemo,
         #[Autowire('%app.property_photos_dir%')]
         private readonly string $propertyDir,
         #[Autowire('%app.mission_photos_dir%')]
@@ -133,29 +133,31 @@ final class DemoDataSeeder
             'la reunion' => $this->user('menage3'.$at, 'Maëlle', 'Démo', 'ROLE_CLEANER', 'la reunion', $password, '0639980105'),
         ];
 
-        $photosLogement = $this->copierPhotos($this->propertyDir, 'demo-logement');
+        $photosLogement = $this->copierPhotos($this->propertyDir, 'demo-logement-');
         $properties = [];
         foreach ([
-            ['Studio Écusson', 'Montpellier', 'montpellier', '#039be5', 0, $petit],
-            ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0, $linge],
-            ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0, $grand],
-            ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1, $linge],
-            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 1, $seul],
-            ['Maison Garrigue', 'Nîmes', 'nimes', '#0b8043', 2, $grand],
-            ['Case créole des Filaos', 'Saint-Paul (La Réunion)', 'la reunion', '#e67c73', 2, $linge],
-        ] as $i => [$name, $city, $sector, $color, $ownerIndex, $service]) {
+            ['Studio Écusson', 'Montpellier', 'montpellier', '#039be5', 0, $petit, 'studio'],
+            ['T2 Antigone', 'Montpellier', 'montpellier', '#33b679', 0, $linge, 't2'],
+            ['Villa des Pins', 'Nîmes', 'nimes', '#f4511e', 0, $grand, 'villa'],
+            ['Mas des Oliviers', 'Nîmes', 'nimes', '#8e24aa', 1, $linge, 'mas'],
+            ['Loft Port Marianne', 'Montpellier', 'montpellier', '#f6bf26', 1, $seul, 'loft'],
+            ['Maison Garrigue', 'Nîmes', 'nimes', '#0b8043', 2, $grand, 'maison'],
+            ['Case créole des Filaos', 'Saint-Paul (La Réunion)', 'la reunion', '#e67c73', 2, $linge, 'case-creole'],
+        ] as $i => [$name, $city, $sector, $color, $ownerIndex, $service, $photo]) {
             $p = new Property();
             $p->setName($name)->setCity($city)->setSector($sector)->setColor($color)
                 ->setAddress(sprintf('%d rue de l\'Exemple', 10 + $i))->setOwner($owners[$ownerIndex])
                 ->setInstructions('Logement fictif de démonstration. Clés dans la boîte à clés (code inventé).')
-                ->setPhoto($photosLogement[$i % max(1, \count($photosLogement))]['nom'] ?? null);
+                // Une photo par logement, jamais répétée (nom de fichier propre à ce lot : voir copierPhotos()).
+                ->setPhoto($photosLogement['demo-logement-'.$photo.'.jpg']['nom'] ?? null);
             $this->em->persist($p);
             $properties[] = ['p' => $p, 'service' => $service];
         }
 
         // Missions de J-24 à J+20 : passées terminées (photos et checklist), deux à valider, celles du jour
         // (une terminée, une en cours, une à faire), futures validées ou en attente.
-        $photosFin = $this->copierPhotos($this->missionDir, 'demo-fin');
+        $photosFin = $this->copierPhotos($this->missionDir, 'demo-fin-');
+        $nFin = 0;
         $missions = 0;
         $terminees = [];
         for ($day = -24; $day <= 20; $day += 2) {
@@ -173,7 +175,7 @@ final class DemoDataSeeder
                 }
                 if (\in_array($status, [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
                     $this->checklist($m, true);
-                    $this->photosFin($m, $photosFin, $day);
+                    $this->photosFin($m, $photosFin, $day, $nFin++);
                 }
                 ++$missions;
             }
@@ -190,7 +192,7 @@ final class DemoDataSeeder
         $aFaireA = $borne($maintenant->modify('+3 hours'));
         $faite = $this->mission($studio, $petit, 0, $debutFaite->format('H:i'), CleaningRequest::STATUS_COMPLETED, $cleaners);
         $this->checklist($faite, true);
-        $this->photosFin($faite, $photosFin, 0);
+        $this->photosFin($faite, $photosFin, 0, $nFin++);
         $faite->setStartedAt($debutFaite)->setFinishedAt($finFaite)->setCompletedAt(min($maintenant, $finFaite->modify('+5 minutes')));
         // Camille verra « Votre logement est prêt » pour ce ménage (et seulement celui-là).
         $faite->setOwnerReadyShownAt(null)->setOwnerPhotosSeenAt(null);
@@ -320,22 +322,40 @@ final class DemoDataSeeder
         }
     }
 
-    /** @param list<array{nom: string, w: int, h: int, taille: int}> $photos */
-    private function photosFin(CleaningRequest $m, array $photos, int $day): void
+    /**
+     * Deux photos de pièces propres par ménage, qui changent d'un ménage à l'autre (n : rang du ménage).
+     *
+     * @param array<string, array{nom: string, w: int, h: int, taille: int}> $photos
+     */
+    private function photosFin(CleaningRequest $m, array $photos, int $day, int $n): void
     {
-        if ([] === $photos) {
+        $pieces = [];
+        foreach ($photos as $nom => $ph) {
+            // demo-fin-<pièce>-<numéro>.jpg : la pièce enregistrée correspond à ce que montre la photo.
+            if (1 === preg_match('/^demo-fin-(.+)-\d+\.jpg$/', $nom, $mm)) {
+                $pieces[$mm[1]][] = $ph;
+            }
+        }
+        if ([] === $pieces) {
             return;
         }
-        foreach (['Séjour', 'Chambre'] as $k => $piece) {
-            $ph = $photos[(abs($day) + $k) % \count($photos)];
-            $this->em->persist(new MissionPhoto($m, $m->getAssignedCleaner(), $piece, $ph['nom'], bin2hex(random_bytes(8)), $ph['w'], $ph['h'], $ph['taille'], new \DateTimeImmutable(sprintf('%+d days', $day))));
+        ksort($pieces);
+        $noms = array_keys($pieces);
+        $libelles = ['chambre' => 'Chambre', 'cuisine' => 'Cuisine', 'salle-de-bain' => 'Salle de bain'];
+        foreach ([0, 1] as $k) {
+            $cle = $noms[($n + $k) % \count($noms)];
+            $serie = $pieces[$cle];
+            $ph = $serie[intdiv($n, \count($noms)) % \count($serie)];
+            $this->em->persist(new MissionPhoto($m, $m->getAssignedCleaner(), $libelles[$cle] ?? ucfirst($cle), $ph['nom'], bin2hex(random_bytes(8)), $ph['w'], $ph['h'], $ph['taille'], new \DateTimeImmutable(sprintf('%+d days', $day))));
         }
     }
 
     /**
-     * Copie les photos d'ambiance (déjà publiques, sans métadonnée) sous un nom fixe : relancer ne les duplique pas.
+     * Copie les photos de public/images/demo (libres de droits, déjà sans métadonnée) dont le nom commence par le préfixe.
+     * Un fichier déjà présent n'est jamais remplacé (volume du serveur) : chaque nouvelle série porte donc de nouveaux
+     * noms (LOT 12 : demo-logement-<type>.jpg et demo-fin-<pièce>-<n>.jpg, au lieu des anciens demo-logement-1.jpg…).
      *
-     * @return list<array{nom: string, w: int, h: int, taille: int}>
+     * @return array<string, array{nom: string, w: int, h: int, taille: int}> par nom de fichier
      */
     private function copierPhotos(string $dossier, string $prefixe): array
     {
@@ -343,13 +363,15 @@ final class DemoDataSeeder
         if (!is_dir($dossier) && !@mkdir($dossier, 0o770, true) && !is_dir($dossier)) {
             return [];
         }
-        foreach (glob($this->ambiance.'/sud-*-960.jpg') ?: [] as $i => $source) {
-            $nom = sprintf('%s-%d.jpg', $prefixe, $i + 1);
+        $sources = glob($this->photosDemo.'/'.$prefixe.'*.jpg') ?: [];
+        sort($sources);
+        foreach ($sources as $source) {
+            $nom = basename($source);
             if (!is_file($dossier.'/'.$nom) && !@copy($source, $dossier.'/'.$nom)) {
                 continue;
             }
             $info = @getimagesize($dossier.'/'.$nom);
-            $out[] = ['nom' => $nom, 'w' => (int) ($info[0] ?? 960), 'h' => (int) ($info[1] ?? 640), 'taille' => (int) filesize($dossier.'/'.$nom)];
+            $out[$nom] = ['nom' => $nom, 'w' => (int) ($info[0] ?? 1200), 'h' => (int) ($info[1] ?? 800), 'taille' => (int) filesize($dossier.'/'.$nom)];
         }
 
         return $out;
