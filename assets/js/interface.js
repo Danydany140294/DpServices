@@ -302,3 +302,21 @@ document.querySelectorAll('form[data-garde]').forEach((form) => {
   form.addEventListener('submit', () => { modifie = false; if (etat) etat.textContent = 'Envoi en cours…'; });
   window.addEventListener('beforeunload', (e) => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
 });
+
+// Lot 11, partie 4 : remplit seulement les cases vides avec le texte proposé (rien n'est enregistré
+// sans « Enregistrer » ; l'événement input prévient la garde du formulaire).
+document.querySelectorAll('[data-reprendre-proposes]').forEach((bouton) => {
+  const zone = document.querySelector(bouton.dataset.reprendreProposes);
+  if (!zone) return;
+  bouton.addEventListener('click', () => {
+    let premier = null;
+    zone.querySelectorAll('input[data-propose]').forEach((champ) => {
+      if ('' === champ.value.trim() && '' !== champ.dataset.propose) {
+        champ.value = champ.dataset.propose;
+        champ.dispatchEvent(new Event('input', { bubbles: true }));
+        premier ??= champ;
+      }
+    });
+    (premier ?? zone.querySelector('input[data-propose]'))?.focus();
+  });
+});

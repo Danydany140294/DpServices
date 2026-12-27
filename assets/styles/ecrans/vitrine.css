@@ -154,3 +154,24 @@
   .vt-sec--espace:not(.vt-sec--paire) .vt-duo { max-width: 960px; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; }
   .vt-sec--espace .vt-tel__cadre { width: 240px; }
 }
+
+/* Lot 11, partie 4 : « Pourquoi nous » (au plus 3 points) */
+.vt-pourquoi { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.vt-pourquoi li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 16px; align-items: start; padding: 20px; border: 1px solid rgba(221, 182, 94, .35); border-radius: 18px; background: rgba(255, 255, 255, .03); }
+.vt-pourquoi .i { width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--or); color: var(--or-encre); }
+.vt-pourquoi p { margin: 0; font-size: 18px; color: var(--texte-2); }
+.vt-pourquoi strong { color: var(--texte); }
+@media (min-width: 900px) { .vt-pourquoi { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 28px; } }
+
+/* Lot 11, partie 4 : grands écrans (1600 px et plus) seulement ; téléphone et tablette inchangés. */
+@media (min-width: 1600px) {
+  .vt-sec { padding: 128px 96px; }
+  .vt-sec__in, .vt-pied__in, .vt-mentions { max-width: 1480px; }
+  .vt-heros__txt { padding: 0 96px 96px; max-width: 1100px; }
+  .vt-heros__accroche { font-size: 21px; }
+  .vt-arches { gap: 56px; }
+  .vt-arche__cadre { aspect-ratio: 3 / 4; }
+  .vt-sec--espace:not(.vt-sec--paire) .vt-duo { max-width: 1180px; gap: 96px; }
+  .vt-duo { gap: 96px; }
+  .vt-devis { max-width: 840px; }
+}

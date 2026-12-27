@@ -257,7 +257,7 @@ final class DemoDataSeeder
                 ['nom' => 'Petites interventions', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 25 €'],
             ])
             ->setZoneCodesPostaux('34000, 34070, 30000')->setZoneTexte('Zone fictive de démonstration')
-            ->setHoraires('Du lundi au samedi, 8 h – 19 h (exemple)')->setDelaiReponse('Réponse sous 24 h (exemple)')
+            ->setHoraires('Du lundi au samedi, 8 h – 19 h (exemple)')->setDelaiReponse('Réponse sous 24 h (exemple)')->setPourquoi(Vitrine::POURQUOI_PROPOSES)
             ->setEditeur(self::NOM_FICTIF.', société fictive')->setFormeCapital('Société fictive, sans capital')
             ->setRcs('Aucune immatriculation (démonstration)')->setDirecteurPublication('Alex Démo (personnage fictif)')
             ->setHebergeurNom('Hébergeur fictif')->setHebergeurAdresse('1 rue de l’Exemple, 00000 Démoville')->setHebergeurTelephone('06 39 98 01 99')

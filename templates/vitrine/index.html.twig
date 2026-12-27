@@ -94,6 +94,24 @@
         </div>
     </section>
 
+    {# Lot 11, partie 4 : « Pourquoi nous », seulement si l'administrateur a écrit au moins un point. #}
+    {% if v.pourquoi is not empty %}
+    <section class="vt-sec vt-sec--pourquoi" id="pourquoi" aria-labelledby="vt-pourquoi">
+        <div class="vt-sec__in">
+            <div class="vt-entete revele">
+                <p class="vt-surtitre">Pourquoi nous</p>
+                <h2 id="vt-pourquoi">Pourquoi nous choisir</h2>
+            </div>
+            <ul class="vt-pourquoi" role="list">
+                {% for p in v.pourquoi %}
+                    {% set morceaux = p|split(' : ', 2) %}
+                    <li class="revele">{{ icon('coche') }}<p>{% if morceaux|length == 2 %}<strong>{{ morceaux[0] }} :</strong> {{ morceaux[1] }}{% else %}{{ p }}{% endif %}</p></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </section>
+    {% endif %}
+
     {# 8.2 a : avant / après, seulement avec une vraie paire ajoutée dans Paramètres. Téléphone de démonstration marqué « Exemple ». #}
     <section class="vt-sec vt-sec--clair vt-sec--espace{{ paire ? ' vt-sec--paire' }}" id="{{ paire ? 'avant-apres' : 'espace' }}" aria-labelledby="vt-espace">
         <div class="vt-sec__in vt-duo">
@@ -140,7 +158,7 @@
             <div class="vt-entete">
                 <p class="vt-surtitre">Devis</p>
                 <h2 id="vt-devis">Demander un devis</h2>
-                {% if v.delaiReponse %}<p class="vt-intro">Réponse {{ v.delaiReponse }}. Sans engagement.</p>{% else %}<p class="vt-intro">Sans engagement.</p>{% endif %}
+                {% if v.phraseReponse %}<p class="vt-intro">{{ v.phraseReponse }}. Sans engagement.</p>{% else %}<p class="vt-intro">Sans engagement.</p>{% endif %}
             </div>
 
             {% for m in app.flashes('vitrine_ok') %}<p class="alerte alerte--ok" role="status" tabindex="-1" data-vitrine-message>{{ icon('terminee') }}<span>{{ m }}</span></p>{% endfor %}

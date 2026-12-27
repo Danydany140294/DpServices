@@ -17,6 +17,14 @@ class Vitrine
 {
     public const SINGLE_ID = 1;
     public const MAX_PRESTATIONS = 6;
+    public const MAX_POURQUOI = 3;
+    public const POURQUOI_MAX_CAR = 160;
+    /** Textes proposés dans le formulaire (jamais publiés tant que l'administrateur ne les a pas enregistrés). */
+    public const POURQUOI_PROPOSES = [
+        'Disponibles : une question, un imprévu, nous répondons.',
+        'Réactifs : une réponse dans la journée.',
+        'Une équipe de confiance : un travail soigné et contrôlé à chaque passage.',
+    ];
 
     #[ORM\Id]
     #[ORM\Column]
@@ -49,6 +57,14 @@ class Vitrine
 
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $delaiReponse = null;
+
+    /**
+     * Lot 11, partie 4 : « Pourquoi nous », jusqu'à 3 points écrits par l'administrateur. Vide : section cachée.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $pourquoi = [];
 
     // Mentions légales (loi pour la confiance dans l'économie numérique, article 6).
     #[ORM\Column(length: 200, nullable: true)]
@@ -209,6 +225,50 @@ class Vitrine
     public function setDelaiReponse(?string $v): static
     {
         $this->delaiReponse = self::clean($v, 120);
+
+        return $this;
+    }
+
+    /**
+     * Phrase du formulaire de devis. « Dans la journée » donne « Réponse dans la journée » ; un texte qui
+     * commence déjà par « Réponse » est gardé tel quel (jamais « Réponse Réponse »). Sans point final doublé.
+     */
+    public function getPhraseReponse(): ?string
+    {
+        $t = rtrim((string) $this->delaiReponse, " .\u{00A0}");
+        if ('' === $t) {
+            return null;
+        }
+        if (1 === preg_match('/^r[ée]ponse\b/iu', $t)) {
+            return mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1);
+        }
+        // Minuscule seulement pour un mot ordinaire (« Dans ») : un sigle (« SMS ») reste en capitales.
+        $premier = mb_substr($t, 0, 1);
+        $second = mb_substr($t, 1, 1);
+        if ('' !== $second && $second === mb_strtolower($second) && $second !== mb_strtoupper($second)) {
+            $premier = mb_strtolower($premier);
+        }
+
+        return 'Réponse '.$premier.mb_substr($t, 1);
+    }
+
+    /** @return list<string> */
+    public function getPourquoi(): array
+    {
+        return array_values(array_filter($this->pourquoi, static fn (string $p): bool => '' !== $p));
+    }
+
+    /** @param array<mixed> $points */
+    public function setPourquoi(array $points): static
+    {
+        $propres = [];
+        foreach ($points as $p) {
+            $p = \is_string($p) ? self::clean($p, self::POURQUOI_MAX_CAR) : null;
+            if (null !== $p && \count($propres) < self::MAX_POURQUOI) {
+                $propres[] = $p;
+            }
+        }
+        $this->pourquoi = $propres;
 
         return $this;
     }

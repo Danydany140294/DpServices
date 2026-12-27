@@ -44,7 +44,21 @@
                         <textarea id="f-accroche" name="accroche" rows="2" maxlength="300">{{ v.accroche }}</textarea>
                         <span class="champ__aide">Aussi utilisée comme description pour Google et le partage du lien. 300 caractères au plus.</span>
                     </div>
-                    {{ _self.champ('delai', 'Délai de réponse aux demandes de devis', v.delaiReponse, 120, 'Exemple : sous 24 h ouvrées. Vide : rien n’est promis.') }}
+                    {{ _self.champ('delai', 'Délai de réponse aux demandes de devis', v.delaiReponse, 120, 'Exemple : dans la journée (la vitrine écrit « Réponse dans la journée »). Vide : rien n’est promis.') }}
+                </section>
+
+                {# Lot 11, partie 4 : textes proposés en exemple, jamais enregistrés sans un clic sur « Enregistrer ». #}
+                <section id="v-pourquoi" aria-labelledby="t-pourquoi">
+                    <h2 id="t-pourquoi">Pourquoi nous</h2>
+                    <p class="help-text">Jusqu’à {{ max_pourquoi }} points courts. Tous vides : la section n’apparaît pas sur la vitrine. Écrivez « Titre : texte » pour un début en gras.</p>
+                    {% for i in 0..(max_pourquoi - 1) %}
+                        <div class="champ">
+                            <label for="f-pourquoi-{{ i }}">Point {{ i + 1 }}</label>
+                            <input type="text" id="f-pourquoi-{{ i }}" name="pourquoi[]" value="{{ v.pourquoi[i] ?? '' }}" maxlength="{{ pourquoi_max_car }}" placeholder="{{ pourquoi_proposes[i] ?? '' }}" data-propose="{{ pourquoi_proposes[i] ?? '' }}" aria-describedby="f-pourquoi-aide">
+                        </div>
+                    {% endfor %}
+                    <span class="champ__aide" id="f-pourquoi-aide">{{ pourquoi_max_car }} caractères au plus par point. Le texte grisé n’est qu’un exemple : il n’est pas publié.</span>
+                    <button type="button" class="btn btn--secondaire" data-reprendre-proposes="#v-pourquoi">{{ icon('crayon') }}<span>Reprendre les textes proposés dans les cases vides</span></button>
                 </section>
 
                 <section id="v-prestations" aria-labelledby="t-prestations">

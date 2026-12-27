@@ -198,7 +198,73 @@ final class VitrineTest extends AppWebTestCase
         self::assertNull($lead->getPhone());
     }
 
-    /** @param array<string, mixed> $o */
+    /** Lot 11, partie 4 : « Réponse » jamais doublé, quelle que soit la majuscule tapée. */
+    public function testPhraseDeReponseCorrecteMemeAvecUneMajuscule(): void
+    {
+        $cas = [
+            'Dans la journée' => 'Réponse dans la journée',
+            'dans la journée.' => 'Réponse dans la journée',
+            'sous 24 h ouvrées' => 'Réponse sous 24 h ouvrées',
+            'Réponse sous 24 h' => 'Réponse sous 24 h',
+            'réponse rapide' => 'Réponse rapide',
+            'REPONSE EN 1 H' => 'REPONSE EN 1 H',
+            'SMS dans l’heure' => 'Réponse SMS dans l’heure',
+        ];
+        foreach ($cas as $saisi => $attendu) {
+            self::assertSame($attendu, (new Vitrine())->setDelaiReponse($saisi)->getPhraseReponse(), $saisi);
+        }
+        self::assertNull((new Vitrine())->setDelaiReponse('  ')->getPhraseReponse());
+
+        $this->publier(['delai' => 'Dans la journée']);
+        $this->client->request('GET', '/');
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Réponse dans la journée. Sans engagement.', $html);
+        self::assertStringNotContainsString('Réponse Dans', $html);
+    }
+
+    /** Lot 11, partie 4 : textes proposés en exemple seulement ; section cachée tant que rien n'est enregistré. */
+    public function testPourquoiNousProposeMaisJamaisPublieSeul(): void
+    {
+        $this->publier();
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/admin/vitrine');
+        self::assertResponseIsSuccessful();
+        $champs = $crawler->filter('#v-pourquoi input[name="pourquoi[]"]');
+        self::assertCount(3, $champs);
+        self::assertSame(Vitrine::POURQUOI_PROPOSES[0], $champs->eq(0)->attr('placeholder'));
+        self::assertSame('', (string) $champs->eq(0)->attr('value'), 'proposé, pas rempli');
+        self::assertCount(1, $crawler->filter('[data-reprendre-proposes="#v-pourquoi"]'));
+
+        // Enregistrer sans rien écrire : rien n'est publié.
+        $this->client->submit($crawler->filter('form[data-garde]')->form(['publiee' => '1']));
+        self::assertSame([], $this->pourquoiEnBase());
+        $this->client->request('GET', '/vitrine/apercu');
+        self::assertCount(0, $this->client->getCrawler()->filter('#pourquoi'));
+    }
+
+    /** Trois points au plus (le reste est ignoré par le serveur), 160 caractères chacun : la section apparaît. */
+    public function testPourquoiNousAfficheAuPlusTroisPoints(): void
+    {
+        $this->publier();
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/admin/vitrine');
+        $form = $crawler->filter('form[data-garde]')->form();
+        $valeurs = $form->getPhpValues();
+        $valeurs['pourquoi'] = ['Disponibles : nous répondons.', '', 'Une équipe soignée', 'Quatrième', str_repeat('x', 400)];
+        $this->client->request('POST', '/admin/vitrine', $valeurs);
+        $points = $this->pourquoiEnBase();
+        self::assertSame(['Disponibles : nous répondons.', 'Une équipe soignée', 'Quatrième'], $points);
+        $crawler = $this->client->request('GET', '/vitrine/apercu');
+        self::assertCount(3, $crawler->filter('#pourquoi .vt-pourquoi li'));
+        self::assertSame('Disponibles :', $crawler->filter('#pourquoi li strong')->text());
+    }
+
+    /** Lu directement en base : vider la mémoire de Doctrine entre deux requêtes du même test fausserait la suite. */
+    private function pourquoiEnBase(): array
+    {
+        return json_decode((string) $this->em->getConnection()->fetchOne('SELECT pourquoi FROM vitrine WHERE id = 1'), true, 512, \JSON_THROW_ON_ERROR);
+    }
+
     private function publier(array $o = []): void
     {
         $c = $this->entreprise();
@@ -209,7 +275,7 @@ final class VitrineTest extends AppWebTestCase
         $v = new Vitrine();
         $v->setEditeur('Entreprise Test')->setDirecteurPublication('Personne Test')
             ->setHebergeurNom('Hébergeur Test')->setHebergeurAdresse('2 rue de l’Hébergeur')->setHebergeurTelephone('01 00 00 00 00')
-            ->setZoneCodesPostaux($o['zone'] ?? null)->setPrestations($o['prestations'] ?? [])->setPubliee(true);
+            ->setZoneCodesPostaux($o['zone'] ?? null)->setPrestations($o['prestations'] ?? [])->setDelaiReponse($o['delai'] ?? null)->setPubliee(true);
         $this->em->persist($v);
         $this->em->flush();
         $this->em->clear();

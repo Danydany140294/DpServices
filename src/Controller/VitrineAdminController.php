@@ -41,6 +41,7 @@ class VitrineAdminController extends AbstractController
                 ->setHebergeurTelephone($r->getString('hebergeur_telephone'))->setPaireLegende($r->getString('paire_legende'));
             // all() renvoie toujours un tableau (et refuse une valeur qui n'en est pas un).
             $v->setPrestations($r->all('prestations'));
+            $v->setPourquoi($r->all('pourquoi'));
 
             $veutPublier = '1' === $r->get('publiee');
             $manquantes = $provider->mentionsManquantes($v);
@@ -67,6 +68,9 @@ class VitrineAdminController extends AbstractController
             'manquantes' => $provider->mentionsManquantes($v),
             'paire' => ['avant' => $photos->paire($v->getPaireAvant()), 'apres' => $photos->paire($v->getPaireApres())],
             'max' => \App\Entity\Vitrine::MAX_PRESTATIONS,
+            'max_pourquoi' => \App\Entity\Vitrine::MAX_POURQUOI,
+            'pourquoi_max_car' => \App\Entity\Vitrine::POURQUOI_MAX_CAR,
+            'pourquoi_proposes' => \App\Entity\Vitrine::POURQUOI_PROPOSES,
         ], new Response(null, $statut));
     }
 

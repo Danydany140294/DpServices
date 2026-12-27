@@ -37,6 +37,7 @@ final class VitrineDecisionsTest extends AppWebTestCase
 
     private function reglages(bool $email = true, bool $purge = false): void
     {
+        $this->em->clear(); // la vitrine lue par la requête précédente ne doit pas gêner celle qu'on recrée
         $c = $this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID) ?? new CompanySettings();
         $c->setPhone('04 00 00 00 00')->setEmail('contact@exemple.test')->setAddress('1 rue de l’Exemple')->setSiret('000 000 000 00000')
             ->setVitrineEmailAdmins($email)->setVitrinePurgeEnabled($purge);

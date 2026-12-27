@@ -6,12 +6,13 @@ use App\Entity\CompanySettings;
 use App\Entity\Vitrine;
 use App\Service\Company\CompanySettingsProvider;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * LOT 8 : lit les réglages de la vitrine et dit ce qui manque pour la publier.
  * Publier sans les mentions légales obligatoires est impossible (le serveur refuse).
  */
-final class VitrineProvider
+final class VitrineProvider implements ResetInterface
 {
     private ?Vitrine $cached = null;
 
@@ -24,6 +25,12 @@ final class VitrineProvider
     public function get(): Vitrine
     {
         return $this->cached ??= $this->em->find(Vitrine::class, Vitrine::SINGLE_ID) ?? new Vitrine();
+    }
+
+    /** Entre deux requêtes d'un même processus, la copie gardée est oubliée puis relue (comme en production). */
+    public function reset(): void
+    {
+        $this->cached = null;
     }
 
     public function entreprise(): CompanySettings

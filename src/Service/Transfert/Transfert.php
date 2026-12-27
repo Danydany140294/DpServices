@@ -300,7 +300,7 @@ final class Transfert
                 'siret' => $s->getSiret(), 'accroche' => $s->getTagline(), 'tva' => $s->getVatMention(), 'validite_devis' => $s->getQuoteValidityDays(),
                 'signature' => $s->getEmailSignature(), 'temps_trajet' => $s->getTempsTrajetMinutes()],
             'vitrine' => null === $v ? null : ['titre' => $v->getTitre(), 'accroche' => $v->getAccroche(), 'prestations' => $v->getPrestations(),
-                'zone_codes' => $v->getZoneCodesPostaux(), 'zone_texte' => $v->getZoneTexte(), 'horaires' => $v->getHoraires(), 'delai' => $v->getDelaiReponse(),
+                'zone_codes' => $v->getZoneCodesPostaux(), 'zone_texte' => $v->getZoneTexte(), 'horaires' => $v->getHoraires(), 'delai' => $v->getDelaiReponse(), 'pourquoi' => $v->getPourquoi(),
                 'editeur' => $v->getEditeur(), 'forme_capital' => $v->getFormeCapital(), 'rcs' => $v->getRcs(), 'directeur' => $v->getDirecteurPublication(),
                 'hebergeur_nom' => $v->getHebergeurNom(), 'hebergeur_adresse' => $v->getHebergeurAdresse(), 'hebergeur_telephone' => $v->getHebergeurTelephone()],
             'secteurs' => array_map(fn (Sector $x) => ['nom' => $x->getName(), 'fuseau' => $x->getTimezone()], $this->em->getRepository(Sector::class)->findAll()),
@@ -326,7 +326,7 @@ final class Transfert
         if (null !== $r['vitrine'] && null === $this->em->find(Vitrine::class, Vitrine::SINGLE_ID)) {
             $x = $r['vitrine'];
             $v = (new Vitrine())->setTitre($x['titre'])->setAccroche($x['accroche'])->setPrestations($x['prestations'])->setZoneCodesPostaux($x['zone_codes'])
-                ->setZoneTexte($x['zone_texte'])->setHoraires($x['horaires'])->setDelaiReponse($x['delai'])->setEditeur($x['editeur'])->setFormeCapital($x['forme_capital'])
+                ->setZoneTexte($x['zone_texte'])->setHoraires($x['horaires'])->setDelaiReponse($x['delai'])->setPourquoi(\is_array($x['pourquoi'] ?? null) ? $x['pourquoi'] : [])->setEditeur($x['editeur'])->setFormeCapital($x['forme_capital'])
                 ->setRcs($x['rcs'])->setDirecteurPublication($x['directeur'])->setHebergeurNom($x['hebergeur_nom'])->setHebergeurAdresse($x['hebergeur_adresse'])
                 ->setHebergeurTelephone($x['hebergeur_telephone'])->setPubliee(false);
             $this->em->persist($v);
