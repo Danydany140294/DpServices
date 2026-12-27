@@ -57,6 +57,51 @@ class HomeController extends AbstractController
         return $this->page($request, $vitrine, $photos, $ambiance, true);
     }
 
+    /**
+     * LOT 12 (A1) : mentions légales et confidentialité, sur leur propre page (plus sur l'accueil). Visibles si la
+     * vitrine est publiée ; sinon aperçu pour l'administrateur (non indexé), connexion pour les autres. Sur la démo :
+     * aucune fausse mention, la page « À propos de cette démo » à la place.
+     */
+    #[Route('/mentions-legales', name: 'app_vitrine_mentions', methods: ['GET'])]
+    public function mentions(VitrineProvider $vitrine, \App\Service\Demo\DemoSite $demo): Response
+    {
+        if ($demo->actif()) {
+            return $this->redirectToRoute('app_vitrine_demo');
+        }
+        $publiee = $vitrine->estPubliee();
+        if (!$publiee && !$this->isGranted('ROLE_ADMIN')) {
+            // Comme « / » : une personne connectée va à son espace, un visiteur à la connexion.
+            return $this->redirectToRoute(null !== $this->getUser() ? 'app_dashboard' : 'app_login');
+        }
+        $reponse = $this->render('vitrine/mentions.html.twig', [
+            'v' => $vitrine->get(),
+            'entreprise' => $vitrine->entreprise(),
+            'conservation_mois' => $this->retention->active() ? \App\Service\Vitrine\VitrineRetention::MOIS : null,
+            'apercu' => !$publiee,
+            'noindex' => !$publiee,
+        ]);
+        if (!$publiee) {
+            $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return $reponse;
+    }
+
+    /** LOT 12 (A1) : démonstration seulement (404 sur le vrai site). */
+    #[Route('/a-propos-de-la-demo', name: 'app_vitrine_demo', methods: ['GET'])]
+    public function aProposDemo(VitrineProvider $vitrine, \App\Service\Demo\DemoSite $demo): Response
+    {
+        if (!$demo->actif()) {
+            throw new NotFoundHttpException();
+        }
+
+        return $this->render('vitrine/a_propos_demo.html.twig', [
+            'entreprise' => $vitrine->entreprise(),
+            'nom_demo' => self::NOM_DEMO,
+            'noindex' => true,
+        ]);
+    }
+
     #[Route('/devis', name: 'app_vitrine_quote', methods: ['POST'])]
     public function quote(
         Request $request,

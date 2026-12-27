@@ -154,12 +154,14 @@ final class VitrineDecisionsTest extends AppWebTestCase
     public function testDureeAfficheeSurLaPageConfidentialiteSeulementSiActive(): void
     {
         $this->reglages(true, false);
-        $this->client->request('GET', '/');
+        // LOT 12 (A1) : la confidentialité est sur sa propre page.
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-conservation]');
         $c = $this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID);
         $c->setVitrinePurgeEnabled(true);
         $this->em->flush();
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/mentions-legales');
         self::assertSelectorTextContains('[data-conservation]', '12 mois après notre dernier échange');
     }
 

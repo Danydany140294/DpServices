@@ -41,6 +41,9 @@ security:
         # LOT 8 : vitrine (affichée seulement si publiée, sinon renvoi vers la connexion) et sa demande de devis.
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/devis$, roles: PUBLIC_ACCESS }
+        # LOT 12 (A1) : mentions légales (vitrine publiée, sinon connexion) et « À propos de cette démo » (démo seulement).
+        - { path: ^/mentions-legales$, roles: PUBLIC_ACCESS }
+        - { path: ^/a-propos-de-la-demo$, roles: PUBLIC_ACCESS }
         # LOT 9.3 c : guide d'installation de l'application (aucune donnée).
         - { path: ^/installer$, roles: PUBLIC_ACCESS }
         # Lien d'activation de compte (décision 7) : public, protégé par le jeton.

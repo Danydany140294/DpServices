@@ -78,8 +78,25 @@ final class DemoSiteTest extends AppWebTestCase
 
         $this->client->request('GET', '/');
         self::assertResponseStatusCodeSame(200);
-        self::assertSelectorTextContains('body', DemoDataSeeder::NOM_FICTIF);
-        self::assertSelectorTextContains('body', 'SIRET');
+        // LOT 12 (A1) : aucune fausse mention sur la démo, un lien « À propos de cette démo » à la place.
+        $html = (string) $this->client->getResponse()->getContent();
+        foreach (['SIRET', '00000000000000', 'Directeur de la publication', 'Hébergeur fictif', 'adresse fictive'] as $faux) {
+            self::assertStringNotContainsString($faux, $html);
+        }
+        self::assertSelectorTextContains('[data-lien-infos]', 'À propos de cette démo');
+        $this->client->request('GET', '/?cp=34000');
+        self::assertSelectorExists('.vt-accord a[href="/a-propos-de-la-demo#confidentialite"]');
+
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseRedirects('/a-propos-de-la-demo');
+        $this->client->request('GET', '/a-propos-de-la-demo');
+        self::assertResponseIsSuccessful();
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen', $page);
+        self::assertStringContainsString('toutes les 6 heures', $page);
+        self::assertSelectorTextContains('[data-demo-garde]', 'seul le code postal est gardé');
+        self::assertStringNotContainsString('SIRET', $page);
+        self::assertStringNotContainsString('Hébergeur fictif', $page);
     }
 
     /** LOT 12 : une photo différente et cohérente par logement ; fins de ménage variées, pièce juste, nouveaux noms. */

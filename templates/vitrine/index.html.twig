@@ -8,6 +8,7 @@
 {% set description = v.accroche ?: (entreprise.name ~ (v.zoneTexte ? ' · ' ~ v.zoneTexte : '')) %}
 {% set action_cp = apercu ? path('app_vitrine_preview') : path('app_home') %}
 {% set heros = photos[0] %}
+{% set lien_confidentialite = path(demo_site() ? 'app_vitrine_demo' : 'app_vitrine_mentions') ~ '#confidentialite' %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -197,7 +198,7 @@
                         <input id="vt-hz-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="180" value="{{ valeurs.email ?? '' }}"{% if erreurs.email is defined %} aria-invalid="true" aria-describedby="vt-hz-email-e"{% endif %}>
                         {% if erreurs.email is defined %}<p class="champ__erreur" id="vt-hz-email-e">{{ erreurs.email }}</p>{% endif %}
                     </div>
-                    <label class="vt-accord"><input type="checkbox" name="accord" value="1"><span>J’accepte que mon e-mail soit gardé pour être prévenu si {{ entreprise.name }} intervient un jour dans mon secteur (voir <a href="#confidentialite">Confidentialité</a>).</span></label>
+                    <label class="vt-accord"><input type="checkbox" name="accord" value="1"><span>J’accepte que mon e-mail soit gardé pour être prévenu si {{ entreprise.name }} intervient un jour dans mon secteur (voir <a href="{{ lien_confidentialite }}">Confidentialité</a>).</span></label>
                     {{ _self.envoyer(apercu, 'Me prévenir') }}
                 </form>
             {% elseif zone_vide or (cp_valide and zone == true) %}
@@ -217,7 +218,7 @@
                         <textarea id="vt-besoin" name="besoin" rows="4" maxlength="2000"{% if erreurs.besoin is defined %} aria-invalid="true" aria-describedby="vt-besoin-e"{% endif %}>{{ valeurs.besoin ?? '' }}</textarea>
                         {% if erreurs.besoin is defined %}<p class="champ__erreur" id="vt-besoin-e">{{ erreurs.besoin }}</p>{% endif %}
                     </div>
-                    <label class="vt-accord"><input type="checkbox" name="accord" value="1" required{% if erreurs.accord is defined %} aria-invalid="true" aria-describedby="vt-accord-e"{% endif %}><span>J’accepte que mes coordonnées servent à me recontacter pour ce devis (voir <a href="#confidentialite">Confidentialité</a>).</span></label>
+                    <label class="vt-accord"><input type="checkbox" name="accord" value="1" required{% if erreurs.accord is defined %} aria-invalid="true" aria-describedby="vt-accord-e"{% endif %}><span>J’accepte que mes coordonnées servent à me recontacter pour ce devis (voir <a href="{{ lien_confidentialite }}">Confidentialité</a>).</span></label>
                     {% if erreurs.accord is defined %}<p class="champ__erreur" id="vt-accord-e">{{ erreurs.accord }}</p>{% endif %}
                     {{ _self.envoyer(apercu, 'Envoyer ma demande') }}
                 </form>
@@ -243,38 +244,11 @@
         {% endif %}
         <div>
             <h2>Informations</h2>
-            <a href="#mentions">Mentions légales</a>
-            <a href="#confidentialite">Confidentialité</a>
+            {# LOT 12 (A1) : mentions et confidentialité sur leur propre page ; sur la démo, « À propos de cette démo ». #}
+            {% if demo_site() %}<a href="{{ path('app_vitrine_demo') }}" data-lien-infos>À propos de cette démo</a>{% else %}<a href="{{ path('app_vitrine_mentions') }}" data-lien-infos>Mentions légales et confidentialité</a>{% endif %}
             <a href="{{ path('app_login') }}" data-pied-connexion>{{ libelle_connexion }}</a>
         </div>
     </div>
-
-    <section class="vt-mentions" id="mentions" aria-labelledby="vt-mentions-t">
-        <h2 id="vt-mentions-t">Mentions légales</h2>
-        <dl>
-            {% for libelle, valeur in {
-                'Éditeur du site': v.editeur,
-                'Forme juridique et capital': v.formeCapital,
-                'SIRET': entreprise.siret,
-                'Immatriculation': v.rcs,
-                'Adresse': entreprise.address,
-                'Téléphone': entreprise.phone,
-                'E-mail': entreprise.email,
-                'Directeur de la publication': v.directeurPublication,
-                'Hébergeur': [v.hebergeurNom, v.hebergeurAdresse, v.hebergeurTelephone]|filter(x => x)|join(' · '),
-            } %}
-                {% if valeur %}<div><dt>{{ libelle }}</dt><dd>{{ valeur }}</dd></div>{% endif %}
-            {% endfor %}
-            <div><dt>Photos</dt><dd>Photos d’ambiance libres de droits (licence Unsplash), qui ne montrent pas des logements de clients.</dd></div>
-        </dl>
-    </section>
-    <section class="vt-mentions" id="confidentialite" aria-labelledby="vt-confidentialite-t">
-        <h2 id="vt-confidentialite-t">Confidentialité</h2>
-        <p>Les informations envoyées par le formulaire de devis (nom, téléphone, e-mail, code postal, message) servent uniquement à vous répondre et à préparer votre devis{{ v.editeur ? ', par ' ~ v.editeur }}. Elles ne sont ni vendues ni cédées. Sans votre accord coché, rien n’est gardé.</p>
-        {% if conservation_mois %}<p data-conservation>Une demande qui n’aboutit pas est effacée {{ conservation_mois }} mois après notre dernier échange.</p>{% endif %}
-        <p>Vous pouvez demander à les consulter, les corriger ou les effacer{{ entreprise.email ? ' en écrivant à ' ~ entreprise.email }}. Vous pouvez aussi saisir la CNIL.</p>
-        <p>Ce site n’utilise ni publicité ni outil de mesure d’audience. Un seul cookie technique sert à protéger le formulaire.</p>
-    </section>
 </footer>
 
 {{ encore_entry_script_tags('app') }}

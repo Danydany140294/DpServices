@@ -1,0 +1,34 @@
+{# LOT 12 (A1) : mentions légales et confidentialité du VRAI site, sorties de la page d'accueil. Même source qu'avant
+   (Paramètres et réglages de la vitrine). Visible si la vitrine est publiée ; sinon, aperçu pour l'administrateur. #}
+{% extends 'vitrine/_page_info.html.twig' %}
+{% block titre %}Mentions légales et confidentialité{% endblock %}
+{% block contenu %}
+    {% if apercu %}<p class="alerte alerte--info" data-mentions-apercu>{{ icon('oeil') }}<span>Aperçu : la vitrine n’est pas publiée, les visiteurs ne voient pas cette page.</span></p>{% endif %}
+    <h1>Mentions légales et confidentialité</h1>
+    <section class="vt-mentions" id="mentions" aria-labelledby="vt-mentions-t">
+        <h2 id="vt-mentions-t">Mentions légales</h2>
+        <dl>
+            {% for libelle, valeur in {
+                'Éditeur du site': v.editeur,
+                'Forme juridique et capital': v.formeCapital,
+                'SIRET': entreprise.siret,
+                'Immatriculation': v.rcs,
+                'Adresse': entreprise.address,
+                'Téléphone': entreprise.phone,
+                'E-mail': entreprise.email,
+                'Directeur de la publication': v.directeurPublication,
+                'Hébergeur': [v.hebergeurNom, v.hebergeurAdresse, v.hebergeurTelephone]|filter(x => x)|join(' · '),
+            } %}
+                {% if valeur %}<div><dt>{{ libelle }}</dt><dd>{{ valeur }}</dd></div>{% endif %}
+            {% endfor %}
+            <div><dt>Photos</dt><dd>Photos d’ambiance libres de droits (licence Unsplash), qui ne montrent pas des logements de clients.</dd></div>
+        </dl>
+    </section>
+    <section class="vt-mentions" id="confidentialite" aria-labelledby="vt-confidentialite-t">
+        <h2 id="vt-confidentialite-t">Confidentialité</h2>
+        <p>Les informations envoyées par le formulaire de devis (nom, téléphone, e-mail, code postal, message) servent uniquement à vous répondre et à préparer votre devis{{ v.editeur ? ', par ' ~ v.editeur }}. Elles ne sont ni vendues ni cédées. Sans votre accord coché, rien n’est gardé.</p>
+        {% if conservation_mois %}<p data-conservation>Une demande qui n’aboutit pas est effacée {{ conservation_mois }} mois après notre dernier échange.</p>{% endif %}
+        <p>Vous pouvez demander à les consulter, les corriger ou les effacer{{ entreprise.email ? ' en écrivant à ' ~ entreprise.email }}. Vous pouvez aussi saisir la CNIL.</p>
+        <p>Ce site n’utilise ni publicité ni outil de mesure d’audience. Un seul cookie technique sert à protéger le formulaire.</p>
+    </section>
+{% endblock %}

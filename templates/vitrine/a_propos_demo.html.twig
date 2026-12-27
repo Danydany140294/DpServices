@@ -1,0 +1,23 @@
+{# LOT 12 (A1) : démonstration seulement. Aucune fausse mention légale (ni SIRET, ni adresse, ni directeur, ni hébergeur
+   inventés). Ce qui est dit des données correspond au code : HomeController::quote() (démo : seul le code postal est
+   gardé, sous un nom fixe) et la remise à zéro (app:demo:reset, toutes les 6 heures). #}
+{% extends 'vitrine/_page_info.html.twig' %}
+{% block titre %}À propos de cette démo{% endblock %}
+{% block contenu %}
+    <h1>À propos de cette démo</h1>
+    <section class="vt-mentions" aria-labelledby="vt-demo-t">
+        <h2 id="vt-demo-t">Une démonstration</h2>
+        <p>Ce site est une démonstration, présentée dans un portfolio. Il ne représente aucune vraie entreprise : les personnes, logements, missions et prospects sont inventés.</p>
+        <p>Toutes les données sont remises à zéro toutes les 6 heures. Aucun SMS ni e-mail n’est réellement envoyé.</p>
+    </section>
+    <section class="vt-mentions" aria-labelledby="vt-demo-heb">
+        <h2 id="vt-demo-heb">Hébergeur</h2>
+        <p data-hebergeur>Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne.</p>
+    </section>
+    <section class="vt-mentions" id="confidentialite" aria-labelledby="vt-confidentialite-t">
+        <h2 id="vt-confidentialite-t">Vos données</h2>
+        <p data-demo-garde>Si vous essayez le formulaire de devis, seul le code postal est gardé, avec la date, sous le nom « {{ nom_demo }} ». Votre nom, votre téléphone, votre e-mail et votre message ne sont pas enregistrés. Le tout est effacé à la remise à zéro suivante.</p>
+        <p>Pour limiter les envois répétés, votre connexion est comptée pendant une heure au plus, sans rien garder d’autre.</p>
+        <p>Cookies : un cookie technique de session protège le formulaire. Si vous fermez le message de démonstration, un petit cookie s’en souvient jusqu’à la fin de la visite. Ni publicité, ni mesure d’audience.</p>
+    </section>
+{% endblock %}

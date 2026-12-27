@@ -39,6 +39,8 @@ final class AccessMatrixTest extends AppWebTestCase
             // Public
             'app_login' => ['GET', self::ALL],
             'app_home' => ['GET', self::ALL],
+            'app_vitrine_mentions' => ['GET', self::ALL], // LOT 12 (A1) : publique si la vitrine est publiée, sinon connexion (aperçu admin), voir VitrineTest
+            'app_vitrine_demo' => ['GET', self::ALL], // LOT 12 (A1) : démonstration seulement, 404 sur le vrai site
             'app_vitrine_quote' => ['POST', self::ALL], // LOT 8 : 404 si connecté ou vitrine non publiée, CSRF + limite, voir VitrineTest
             'app_install_guide' => ['GET', self::ALL], // LOT 9.3 : guide d'installation, sans donnée
             'app_google_webhook' => ['POST', self::ALL], // protégé par jeton, voir GoogleWebhookTest
@@ -289,7 +291,7 @@ final class AccessMatrixTest extends AppWebTestCase
                     self::assertNotSame(403, $status, $label.' : refus inattendu');
                     // La déconnexion renvoie logiquement vers /login.
                     self::assertFalse('app_logout' !== $route && self::ANON !== $role && str_ends_with($location, '/login'), $label.' : renvoyé vers la connexion');
-                    if (!in_array($route, ['app_activation', 'app_prospect_unsubscribe', 'app_reset_password', 'app_robots'], true)) {
+                    if (!in_array($route, ['app_activation', 'app_prospect_unsubscribe', 'app_reset_password', 'app_robots', 'app_vitrine_demo'], true)) {
                         self::assertNotSame(404, $status, $label.' : page introuvable');
                     }
                 }

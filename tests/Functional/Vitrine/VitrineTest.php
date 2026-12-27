@@ -300,6 +300,54 @@ final class VitrineTest extends AppWebTestCase
         self::assertSame('Essayer la démo', trim($crawler->filter('[data-pied-connexion]')->text()));
     }
 
+    /** LOT 12 (A1) : mentions et confidentialité sur leur propre page, plus sur l'accueil. */
+    public function testMentionsLegalesSurUnePageSepareeEtPlusSurLAccueil(): void
+    {
+        // Non publiée : un visiteur va à la connexion ; l'administrateur voit un aperçu non indexé.
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseRedirects('/login');
+        $this->client->request('GET', '/a-propos-de-la-demo');
+        self::assertResponseStatusCodeSame(404, 'pas de page « À propos de cette démo » sur le vrai site');
+
+        $this->publier();
+        $crawler = $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('#mentions, #confidentialite, .vt-mentions'), 'plus aucun bloc de mentions sur l’accueil');
+        self::assertStringNotContainsString('Directeur de la publication', (string) $this->client->getResponse()->getContent());
+        self::assertSame('/mentions-legales', $crawler->filter('[data-lien-infos]')->attr('href'));
+        self::assertSame('Mentions légales et confidentialité', trim($crawler->filter('[data-lien-infos]')->text()));
+        self::assertCount(0, $crawler->filter('a[href="#confidentialite"], a[href="#mentions"]'), 'aucune ancre orpheline');
+
+        // Formulaire : la case d'accord renvoie vers la section confidentialité de la nouvelle page.
+        $crawler = $this->client->request('GET', '/');
+        self::assertGreaterThanOrEqual(1, $crawler->filter('.vt-accord a[href="/mentions-legales#confidentialite"]')->count());
+
+        // Page publique, sans connexion, complète (même source : Paramètres et réglages de la vitrine).
+        $crawler = $this->client->request('GET', '/mentions-legales');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#mentions', 'SIRET');
+        self::assertSelectorTextContains('#mentions', 'Personne Test');
+        self::assertSelectorTextContains('#mentions', 'Hébergeur Test');
+        self::assertSelectorExists('#confidentialite');
+        self::assertCount(0, $crawler->filter('[data-mentions-apercu]'));
+        self::assertCount(0, $crawler->filter('meta[name="robots"]'), 'publiée : indexable');
+
+        // La règle de publication ne change pas : une mention manque, la vitrine n'est plus publiée.
+        $v = $this->vitrine();
+        $v->setDirecteurPublication(null);
+        $this->em->flush();
+        $this->em->clear();
+        static::getContainer()->get(\App\Service\Site\VitrineProvider::class)->reset();
+        self::assertFalse(static::getContainer()->get(\App\Service\Site\VitrineProvider::class)->estPubliee(), 'publication refusée si une mention manque');
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseRedirects('/login');
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/mentions-legales');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-mentions-apercu]'));
+        self::assertSame('noindex, nofollow', $this->client->getResponse()->headers->get('X-Robots-Tag'));
+    }
+
     private function publier(array $o = []): void
     {
         $c = $this->entreprise();

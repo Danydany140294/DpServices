@@ -1,0 +1,20 @@
+{# LOT 12 (A1) : gabarit des pages d'information de la vitrine (mentions légales, à propos de la démo). Aucune ressource extérieure. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    {% include '_interface/_tete.html.twig' with {couleur_theme: '#0A211B'} %}
+    <title>{% block titre %}{% endblock %} · {{ entreprise.name }}</title>
+    {% if noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
+</head>
+<body class="espace-vitrine sombre vitrine vt-info-page" data-vitrine-info>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+<header class="vt-info__haut">
+    <a class="vt-haut__logo" href="{{ path('app_home') }}" aria-label="{{ entreprise.name }}, retour au site"><span class="logo__ovale" role="img" aria-label="{{ entreprise.name }}"></span></a>
+    <a class="vt-info__retour" href="{{ path('app_home') }}">{{ icon('gauche') }}Retour au site</a>
+</header>
+<main id="contenu" class="vt-info" tabindex="-1">
+    {% block contenu %}{% endblock %}
+</main>
+{{ encore_entry_script_tags('app') }}
+</body>
+</html>

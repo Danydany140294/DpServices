@@ -190,3 +190,12 @@
   .vt-duo { gap: 96px; }
   .vt-devis { max-width: 840px; }
 }
+
+/* LOT 12 (A1) : pages d'information (mentions légales, à propos de la démo), hors de l'accueil. */
+.vt-info__haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + var(--haut-sur, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); max-width: 960px; margin: 0 auto; }
+.vt-info__retour { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: #F5F2E8; font-weight: 800; text-underline-offset: 3px; }
+.vt-info__retour .i { width: 18px; height: 18px; }
+.vt-info { display: block; max-width: 960px; margin: 0 auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); outline: none; }
+.vt-info h1 { font-size: clamp(30px, 6vw, 44px); margin-bottom: 8px; }
+.vt-info .vt-mentions { max-width: none; }
+.vt-info .vt-mentions p { max-width: 70ch; }
