@@ -86,19 +86,38 @@
             {% endfor %}
         </div>
 
+        {# Partie 2 a : logement et date prévue, imprimés sur le devis seulement s'ils sont remplis. #}
+        <div class="form-section">
+            <h2 class="form-section__title">Logement (facultatif)</h2>
+            <div class="form-grid-2">
+                <div>
+                    <label class="form-field__label" for="devis-adresse">Adresse du logement</label>
+                    <input type="text" id="devis-adresse" name="logement_adresse" maxlength="255" class="form-field__input" autocomplete="off">
+                </div>
+                <div>
+                    <label class="form-field__label" for="devis-surface">Surface (m²)</label>
+                    <input type="number" id="devis-surface" name="logement_surface" min="1" max="10000" step="1" inputmode="numeric" class="form-field__input">
+                </div>
+                <div>
+                    <label class="form-field__label" for="devis-date">Date prévue, si elle est connue</label>
+                    <input type="date" id="devis-date" name="date_prevue" class="form-field__input">
+                </div>
+            </div>
+        </div>
+
         {# Remise + Notes #}
         <div class="form-section">
             <h2 class="form-section__title">Options</h2>
             <div class="form-grid-2">
                 <div>
-                    <label class="form-field__label">Remise (€)</label>
-                    <input type="number" name="discount" min="0" step="0.5"
+                    <label class="form-field__label" for="devis-remise">Remise (€)</label>
+                    <input type="number" id="devis-remise" name="discount" min="0" step="0.5"
                            class="form-field__input"
                            placeholder="0">
                 </div>
                 <div>
-                    <label class="form-field__label">Notes</label>
-                    <textarea name="notes" rows="2"
+                    <label class="form-field__label" for="devis-notes">Précisions imprimées sur le devis</label>
+                    <textarea id="devis-notes" name="notes" rows="2"
                               class="form-field__input"
                               placeholder="Remarques éventuelles..."></textarea>
                 </div>

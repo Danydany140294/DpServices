@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: DevisRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_devis_numero', columns: ['numero'])]
 class Devis
 {
     #[ORM\Id]
@@ -55,6 +56,27 @@ class Devis
 
     #[ORM\Column(length: 160, nullable: true)]
     private ?string $reminderStopReason = null;
+
+    /** Partie 2 a (28/12/2026) : numéro DEV-AAAA-NNN (les devis plus anciens n'en ont pas : « N° 12 »). */
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $numero = null;
+
+    /** Date de validité figée à la création (anciens devis : date + durée réglée dans Paramètres). */
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $valableJusquAu = null;
+
+    /** Conditions copiées depuis Paramètres à la création : changer les réglages ne modifie pas un devis fait. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $conditions = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $logementAdresse = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $logementSurface = null;
+
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $datePrevue = null;
 
     public function getReminderCount(): int
     {
@@ -231,5 +253,83 @@ class Devis
         }
 
         return $this;
+    }
+
+    public function getNumero(): ?string
+    {
+        return $this->numero;
+    }
+
+    public function setNumero(?string $v): static
+    {
+        $this->numero = $v;
+
+        return $this;
+    }
+
+    public function getValableJusquAu(): ?\DateTimeImmutable
+    {
+        return $this->valableJusquAu;
+    }
+
+    public function setValableJusquAu(?\DateTimeImmutable $v): static
+    {
+        $this->valableJusquAu = $v;
+
+        return $this;
+    }
+
+    public function getConditions(): ?string
+    {
+        return $this->conditions;
+    }
+
+    public function setConditions(?string $v): static
+    {
+        $this->conditions = $v;
+
+        return $this;
+    }
+
+    public function getLogementAdresse(): ?string
+    {
+        return $this->logementAdresse;
+    }
+
+    public function setLogementAdresse(?string $v): static
+    {
+        $this->logementAdresse = $v;
+
+        return $this;
+    }
+
+    public function getLogementSurface(): ?int
+    {
+        return $this->logementSurface;
+    }
+
+    public function setLogementSurface(?int $v): static
+    {
+        $this->logementSurface = $v;
+
+        return $this;
+    }
+
+    public function getDatePrevue(): ?\DateTimeImmutable
+    {
+        return $this->datePrevue;
+    }
+
+    public function setDatePrevue(?\DateTimeImmutable $v): static
+    {
+        $this->datePrevue = $v;
+
+        return $this;
+    }
+
+    /** Numéro affiché : DEV-AAAA-NNN, ou « N° 12 » pour un devis d'avant la numérotation. */
+    public function getNumeroAffiche(): string
+    {
+        return $this->numero ?? 'N° '.$this->id;
     }
 }

@@ -166,17 +166,20 @@ $url
         $this->send($email);
     }
 
-    public function sendDevis(string $to, string $companyName, string $pdfContent, int $devisId): void
+    /** Partie 2 a : $numero est le numéro affiché (DEV-2026-001, ou « N° 12 » pour un ancien devis). */
+    public function sendDevis(string $to, string $companyName, string $pdfContent, string $numero): void
     {
+        $societe = (string) $this->company->get()->getName();
+        $fichier = 'devis-'.(preg_replace('/[^A-Za-z0-9-]+/', '', str_replace('N° ', '', $numero)) ?: 'devis').'.pdf';
         $email = (new Email())
             ->to($to)
-            ->subject('Votre devis DP Services N°'.$devisId)
-            ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis N°$devisId établi par ".$this->company->get()->getName().".\n\nCordialement,\n".$this->company->get()->getEmailSignature())
+            ->subject('Votre devis '.$numero.' — '.$societe)
+            ->text("Bonjour,\n\nVeuillez trouver ci-joint votre devis $numero établi par $societe.\n\nCordialement,\n".$this->company->get()->getEmailSignature())
             ->html($this->gabarit('Bonjour,', [
-                'Veuillez trouver ci-joint votre devis N°'.$devisId.' établi par '.self::e($this->company->get()->getName()).'.',
+                'Veuillez trouver ci-joint votre devis '.self::e($numero).' établi par '.self::e($societe).'.',
                 'N’hésitez pas à nous contacter pour toute question.',
-            ], [], null, 'Votre devis N°'.$devisId))
-            ->attach($pdfContent, 'devis-'.$devisId.'.pdf', 'application/pdf');
+            ], [], null, 'Votre devis '.$numero))
+            ->attach($pdfContent, $fichier, 'application/pdf');
 
         $this->send($email);
     }

@@ -27,6 +27,6 @@ final class CleanerMessagesAndDevisListTest extends AppWebTestCase
         $this->login($this->createUser('ROLE_ADMIN'));
         $this->client->request('GET', '/acquisition/devis/liste/'.$lead->getId());
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', 'Devis N°'.$devis->getId());
+        self::assertSelectorTextContains('body', 'Devis N° '.$devis->getId()); // partie 2 a : ancien devis sans numéro DEV-…
     }
 }

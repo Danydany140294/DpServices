@@ -1,10 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Devis N°{{ devis.id }}{% endblock %}
-{% block page_title %}Devis N°{{ devis.id }} — {{ devis.lead.companyName }}{% endblock %}
+{% block title %}Devis {{ devis.numeroAffiche }}{% endblock %}
+{% block page_title %}Devis {{ devis.numeroAffiche }} — {{ devis.lead.companyName }}{% endblock %}
 
 {% block body %}
 <div class="page-container--narrow stack">
+
+    {% if coordonneesManquantes and devis.status == 'brouillon' %}
+        {# Partie 2 a : prévenir, sans bloquer, avant d'envoyer un devis avec des coordonnées incomplètes. #}
+        <p class="msg msg--attention" role="status" data-coordonnees-manquantes>{{ icon('alerte') }}<span>Vos coordonnées sont incomplètes sur ce devis : il manque <b>{{ coordonneesManquantes|join(', ') }}</b>. <a href="{{ path('app_company_settings') }}">Compléter dans Paramètres</a> avant d’envoyer.</span></p>
+    {% endif %}
 
     {# Statut + actions #}
     <div class="card-lg devis-header">
@@ -39,7 +44,7 @@
 
         {% if devis.status == 'brouillon' %}
             <form method="post" action="{{ path('devis_envoyer', {id: devis.id}) }}"
-                  data-confirm="Envoyer le devis à {{ devis.lead.email }} ?" data-confirm-title="Envoyer le devis" data-confirm-ok="Envoyer" class="inline-form">
+                  data-confirm="{{ coordonneesManquantes ? 'Attention : il manque ' ~ coordonneesManquantes|join(', ') ~ ' dans vos coordonnées. ' : '' }}Envoyer le devis {{ devis.numeroAffiche }} à {{ devis.lead.email }} ?" data-confirm-title="Envoyer le devis" data-confirm-ok="Envoyer" class="inline-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('envoyer' ~ devis.id) }}">
                 <button type="submit"
                         class="btn-action btn-action--confirm">

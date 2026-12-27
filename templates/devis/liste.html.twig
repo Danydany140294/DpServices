@@ -18,7 +18,7 @@
         {% for d in devis %}
             <div class="card-lg devis-header">
                 <div>
-                    <strong>Devis N°{{ d.id }}</strong>
+                    <strong>Devis {{ d.numeroAffiche }}</strong>
                     <span class="devis-header__date">Créé le {{ d.createdAt|date('d/m/Y') }}</span>
                     <span class="status-pill-sm {{ statusClasses[d.status] ?? 'status-pill-sm--default' }}">{{ d.status|upper }}</span>
                     <span>{{ d.total|number_format(2, ',', ' ') }} €</span>

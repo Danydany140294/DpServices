@@ -38,6 +38,8 @@ class DevisController extends AbstractController
         TarifPrestationRepository $tarifRepo,
         EntityManagerInterface $em,
         DevisCalculator $calculator,
+        \App\Service\Devis\DevisNumero $numeros,
+        \App\Service\Company\CompanySettingsProvider $company,
     ): Response {
         $lead = $leadRepo->find($leadId);
         if (!$lead) {
@@ -69,7 +71,19 @@ class DevisController extends AbstractController
             }
             $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
 
-            $erreur = $calcul->erreur ?? (mb_strlen($notes) > 5000 ? 'Les notes sont trop longues (5000 caractères maximum).' : null);
+            // Partie 2 a : logement et date prévue (facultatifs, vérifiés ici).
+            $adresse = trim((string) $request->request->get('logement_adresse', ''));
+            $surfaceBrute = trim((string) $request->request->get('logement_surface', ''));
+            $surface = '' === $surfaceBrute ? null : filter_var($surfaceBrute, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000]]);
+            $dateBrute = trim((string) $request->request->get('date_prevue', ''));
+            $datePrevue = '' === $dateBrute ? null : \DateTimeImmutable::createFromFormat('!Y-m-d', $dateBrute);
+            if ($datePrevue instanceof \DateTimeImmutable && $datePrevue->format('Y-m-d') !== $dateBrute) {
+                $datePrevue = false; // 31 février : refusé, jamais reporté au mois suivant.
+            }
+            $erreur = $calcul->erreur ?? (mb_strlen($notes) > 5000 ? 'Les notes sont trop longues (5000 caractères maximum).' : null)
+                ?? (mb_strlen($adresse) > 255 ? 'L’adresse du logement est trop longue (255 caractères maximum).' : null)
+                ?? (false === $surface ? 'La surface doit être un nombre entier de m² (1 à 10 000).' : null)
+                ?? (false === $datePrevue ? 'La date prévue n’est pas une date valide.' : null);
             if (null !== $erreur) {
                 $this->addFlash('error', $erreur);
 
@@ -82,6 +96,10 @@ class DevisController extends AbstractController
             $devis->setCreatedAt(new \DateTimeImmutable());
             $devis->setNotes('' !== $notes ? $notes : null);
             $devis->setDiscount($calcul->remiseCentimes > 0 ? DevisCalcul::euros($calcul->remiseCentimes) : null);
+            $reglages = $company->get();
+            $devis->setValableJusquAu($devis->getCreatedAt()?->setTime(0, 0)->modify(sprintf('+%d days', $reglages->getQuoteValidityDays())));
+            $devis->setConditions($reglages->getQuoteConditions());
+            $devis->setLogementAdresse('' !== $adresse ? $adresse : null)->setLogementSurface($surface ?: null)->setDatePrevue($datePrevue ?: null);
 
             // Prix et description recopiés dans la ligne : un changement de tarif
             // ne modifie jamais un devis déjà créé.
@@ -99,9 +117,13 @@ class DevisController extends AbstractController
 
             // total = sous-total avant remise (les écrans affichent total - remise).
             $devis->setTotal(DevisCalcul::euros($calcul->sousTotalCentimes));
-            $em->persist($devis);
-            $em->flush();
-            $this->journal->log('Devis créé', $lead->getCompanyName().' — '.number_format((float) $devis->getTotal(), 2, ',', ' ').' €', 'Devis n° '.$devis->getId());
+            // Numéro attribué et devis enregistré dans la même transaction (jamais deux fois le même numéro).
+            $em->wrapInTransaction(function () use ($em, $devis, $numeros): void {
+                $numeros->attribuer($devis);
+                $em->persist($devis);
+                $em->flush();
+            });
+            $this->journal->log('Devis créé', $lead->getCompanyName().' — '.number_format((float) $devis->getTotal(), 2, ',', ' ').' €', 'Devis '.$devis->getNumeroAffiche());
 
             $this->addFlash('success', 'Devis créé avec succès.');
 
@@ -138,7 +160,7 @@ class DevisController extends AbstractController
 
         try {
             $pdfContent = $pdfService->generer($devis);
-            $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getId());
+            $emailService->sendDevis($email, $lead->getCompanyName(), $pdfContent, $devis->getNumeroAffiche());
         } catch (\Throwable $e) {
             // Délai, quota, erreur du fournisseur : statut inchangé, erreur visible.
             $this->addFlash('error', 'Le devis n\'a pas pu être envoyé (service d\'e-mail indisponible). Il reste « '.$devis->getStatus().' ». Réessayez plus tard.');
@@ -166,6 +188,8 @@ class DevisController extends AbstractController
             // Session 4, point A2 : dates des relances.
             'reminderDates' => $reminders->plannedDates($devis),
             'remindersEnabled' => $company->get()->isQuoteReminderEnabled(),
+            // Partie 2 a : prévenir avant l'envoi si les coordonnées de Paramètres sont incomplètes.
+            'coordonneesManquantes' => \App\Service\Devis\CoordonneesDevis::manquantes($company->get()),
         ]);
     }
 

@@ -35,14 +35,31 @@ class DevisPdfService
         return $options;
     }
 
+    /**
+     * Partie 2 a : tout ce que le gabarit imprime. Logo : fichier local hors de Git (public/assets/images),
+     * absent = rien d'imprimé. Validité : celle figée à la création, sinon date + durée de Paramètres.
+     *
+     * @return array<string, mixed>
+     */
+    public function variables(Devis $devis): array
+    {
+        $c = $this->company->get();
+        $logo = $this->projectDir.'/public/assets/images/logo-ovale-240.png';
+
+        return [
+            'devis' => $devis,
+            'company' => $c,
+            'logo' => is_file($logo) ? $logo : null,
+            'tva_applicable' => \App\Service\Devis\CoordonneesDevis::tvaApplicable($c),
+            'valable_jusqu_au' => $devis->getValableJusquAu() ?? ($devis->getCreatedAt() ?? new \DateTimeImmutable())->modify(sprintf('+%d days', $c->getQuoteValidityDays())),
+        ];
+    }
+
     public function generer(Devis $devis): string
     {
         $dompdf = new Dompdf($this->createOptions());
 
-        $html = $this->twig->render('devis/pdf.html.twig', [
-            'devis' => $devis,
-            'company' => $this->company->get(),
-        ]);
+        $html = $this->twig->render('devis/pdf.html.twig', $this->variables($devis));
 
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');

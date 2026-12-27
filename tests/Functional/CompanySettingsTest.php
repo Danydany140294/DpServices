@@ -15,9 +15,9 @@ final class CompanySettingsTest extends AppWebTestCase
     private function pdfHtml(): string
     {
         $devis = $this->createDevis($this->createLead());
-        $company = static::getContainer()->get(\App\Service\Company\CompanySettingsProvider::class)->get();
 
-        return static::getContainer()->get(Environment::class)->render('devis/pdf.html.twig', ['devis' => $devis, 'company' => $company]);
+        // Partie 2 a : mêmes variables que le vrai PDF (logo, TVA, validité).
+        return static::getContainer()->get(Environment::class)->render('devis/pdf.html.twig', static::getContainer()->get(\App\Service\DevisPdfService::class)->variables($devis));
     }
 
     public function testNoPhoneInCodeAndEmptyPhoneIsNotShown(): void
@@ -34,7 +34,7 @@ final class CompanySettingsTest extends AppWebTestCase
         $html = $this->pdfHtml();
         self::assertStringContainsString(CompanySettings::DEFAULTS['name'], $html);
         self::assertStringContainsString(CompanySettings::DEFAULTS['vatMention'], $html);
-        self::assertStringContainsString('Devis valable 30 jours', $html);
+        self::assertStringContainsString('Valable jusqu’au', $html);
     }
 
     public function testAdminEditsSettingsUsedByQuoteAndEmailsAndTraced(): void
@@ -59,9 +59,9 @@ final class CompanySettingsTest extends AppWebTestCase
         self::assertStringContainsString('Ménage Fictif SARL', $html);
         self::assertStringContainsString('06 39 98 00 01', $html);
         self::assertStringContainsString('SIRET 123 456 789 00012', $html);
-        self::assertStringContainsString('Devis valable 45 jours', $html);
+        self::assertStringContainsString('Valable jusqu’au', $html);
 
-        static::getContainer()->get(EmailService::class)->sendDevis('client@example.test', 'Client', '%PDF-1.4', 7);
+        static::getContainer()->get(EmailService::class)->sendDevis('client@example.test', 'Client', '%PDF-1.4', 'DEV-2026-007');
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
         self::assertSame('contact@menage-fictif.test', $email->getReplyTo()[0]->getAddress());

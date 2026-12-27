@@ -23,6 +23,13 @@ class CompanySettingsType extends AbstractType
             ->add('tagline', TextType::class, ['label' => 'Accroche (en-tête du devis)', 'required' => false])
             ->add('vatMention', TextType::class, ['label' => 'Mention TVA du devis', 'required' => false])
             ->add('quoteValidityDays', IntegerType::class, ['label' => 'Validité des devis (jours)'])
+            // Partie 2 a : imprimées sur chaque devis, copiées à sa création.
+            ->add('quoteConditions', \Symfony\Component\Form\Extension\Core\Type\TextareaType::class, [
+                'label' => 'Conditions imprimées sur les devis',
+                'required' => false,
+                'attr' => ['rows' => 4, 'maxlength' => 3000],
+                'help' => 'Par exemple vos modalités de paiement ou d’annulation. Laissez vide pour ne rien imprimer. Un devis déjà fait garde les conditions du jour de sa création.',
+            ])
             ->add('emailSignature', TextType::class, ['label' => 'Signature des e-mails'])
             // Partie 3 : marge entre deux missions d'un même agent (conflits et agent proposé).
             ->add('tempsTrajetMinutes', IntegerType::class, [

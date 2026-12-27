@@ -107,6 +107,11 @@ class CompanySettings
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?CleaningService $defaultService = null;
 
+    /** Partie 2 a (28/12/2026) : conditions imprimées sur les devis (copiées dans chaque devis à sa création). */
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[Assert\Length(max: 3000)]
+    private ?string $quoteConditions = null;
+
     /** Partie 5 : e-mail aux administrateurs à chaque demande de la vitrine, en plus de la notification. */
     #[ORM\Column(options: ['default' => true])]
     private bool $vitrineEmailAdmins = true;
@@ -370,6 +375,19 @@ class CompanySettings
     public function setVitrinePurgeEnabled(bool $v): static
     {
         $this->vitrinePurgeEnabled = $v;
+
+        return $this;
+    }
+
+    public function getQuoteConditions(): ?string
+    {
+        return $this->quoteConditions;
+    }
+
+    public function setQuoteConditions(?string $v): static
+    {
+        $v = null === $v ? null : trim($v);
+        $this->quoteConditions = '' === $v ? null : $v;
 
         return $this;
     }

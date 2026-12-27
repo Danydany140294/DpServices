@@ -238,6 +238,11 @@ final class DemoDataSeeder
                 $this->em->persist($ligne);
                 $total += $qte * (float) $t->getPrix();
             }
+            // Partie 2 a : numéro, validité et logement, comme un devis fait dans l'application (base de démo vidée avant).
+            $cree = $d->getCreatedAt() ?? $maintenant;
+            $d->setNumero(sprintf('DEV-%s-%03d', $cree->format('Y'), $devis + 1))
+                ->setValableJusquAu($cree->setTime(0, 0)->modify('+30 days'))
+                ->setLogementAdresse('Adresse fictive de démonstration')->setLogementSurface([62, 38, 85][$devis] ?? null);
             $d->setTotal($total);
             $this->em->persist($d);
             ++$devis;
