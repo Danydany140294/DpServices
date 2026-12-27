@@ -40,7 +40,7 @@
         </div>
 
         {% if error %}
-            <div class="alert alert--mb-sm alert--danger" role="alert">❌ {{ error }}</div>
+            <div class="alert alert--mb-sm alert--danger" role="alert">{{ icon('croix') }}{{ error }}</div>
         {% endif %}
 
         <form method="post" class="form-card__body">

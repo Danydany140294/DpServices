@@ -187,7 +187,7 @@ class CalendarController extends AbstractController
 
                 $events[] = [
                     'id' => 'lead_'.$lead->getId(),
-                    'title' => '📞 Relancer : '.$lead->getCompanyName(),
+                    'title' => 'Relancer : '.$lead->getCompanyName(),
                     'start' => $lead->getNextFollowUp()->format('Y-m-d'),
 
                     'backgroundColor' => '#7c3aed',

@@ -11,17 +11,17 @@
             <div class="filters__group">
                 <label class="filters__label">Type de recherche</label>
                 <select name="query" class="filters__input--lg">
-                    <optgroup label="🏠 Immobilier">
-                        <option value="conciergerie airbnb" {{ query == 'conciergerie airbnb' ? 'selected' : '' }}>🏠 Conciergerie Airbnb</option>
-                        <option value="gestion locative" {{ query == 'gestion locative' ? 'selected' : '' }}>🏢 Gestion locative</option>
-                        <option value="agence immobilière" {{ query == 'agence immobilière' ? 'selected' : '' }}>🏛️ Agence immobilière</option>
-                        <option value="location saisonnière" {{ query == 'location saisonnière' ? 'selected' : '' }}>🌴 Location saisonnière</option>
-                        <option value="hôtellerie" {{ query == 'hôtellerie' ? 'selected' : '' }}>🏨 Hôtellerie</option>
-                        <option value="services immobiliers" {{ query == 'services immobiliers' ? 'selected' : '' }}>🔑 Services immobiliers</option>
+                    <optgroup label="Immobilier">
+                        <option value="conciergerie airbnb" {{ query == 'conciergerie airbnb' ? 'selected' : '' }}>Conciergerie Airbnb</option>
+                        <option value="gestion locative" {{ query == 'gestion locative' ? 'selected' : '' }}>Gestion locative</option>
+                        <option value="agence immobilière" {{ query == 'agence immobilière' ? 'selected' : '' }}>Agence immobilière</option>
+                        <option value="location saisonnière" {{ query == 'location saisonnière' ? 'selected' : '' }}>Location saisonnière</option>
+                        <option value="hôtellerie" {{ query == 'hôtellerie' ? 'selected' : '' }}>Hôtellerie</option>
+                        <option value="services immobiliers" {{ query == 'services immobiliers' ? 'selected' : '' }}>Services immobiliers</option>
                     </optgroup>
-                    <optgroup label="🧹 Ménage">
-                        <option value="ménage professionnel" {{ query == 'ménage professionnel' ? 'selected' : '' }}>🏢 Ménage professionnel</option>
-                        <option value="ménage particulier" {{ query == 'ménage particulier' ? 'selected' : '' }}>🏠 Ménage particulier</option>
+                    <optgroup label="Ménage">
+                        <option value="ménage professionnel" {{ query == 'ménage professionnel' ? 'selected' : '' }}>Ménage professionnel</option>
+                        <option value="ménage particulier" {{ query == 'ménage particulier' ? 'selected' : '' }}>Ménage particulier</option>
                     </optgroup>
                 </select>
             </div>
@@ -42,7 +42,7 @@
             </div> #}
 
             <button type="submit">
-                🔍 Rechercher
+                {{ icon('recherche') }}Rechercher
             </button>
             <a href="{{ path('app_lead_search') }}" class="filters__link">
                 Réinitialiser
@@ -80,7 +80,7 @@
                 <span class="search-summary__count">{{ results|length }} résultat(s) trouvé(s) pour "{{ query }}" à {{ city }}</span>
                 {% if skipped > 0 %}
                     <span class="search-summary__skipped">
-                        ⚠️ {{ skipped }} déjà connu(s) ignoré(s)
+                        {{ icon('alerte') }}{{ skipped }} déjà connu(s) ignoré(s)
                     </span>
                 {% endif %}
             </div>
@@ -90,17 +90,17 @@
                 <div class="result-card">
                     <div>
                         <h3 class="result-card__title">{{ place.name }}</h3>
-                        <p class="result-card__address">📍 {{ place.address }}</p>
-                        <p class="result-card__source">🔎 Trouvé via : {{ place.keyword }}</p>
+                        <p class="result-card__address">{{ icon('lieu') }}{{ place.address }}</p>
+                        <p class="result-card__source">{{ icon('recherche') }}Trouvé via : {{ place.keyword }}</p>
                         {% if place.rating %}
                             <p class="result-card__rating">
-                                ⭐ {{ place.rating }}/5
+                                Note Google : {{ place.rating }}/5
                                 {% if place.reviews %}({{ place.reviews }} avis){% endif %}
                             </p>
                         {% endif %}
                         {% if place.duplicate %}
                             <span class="result-card__duplicate-badge">
-                                ⚠️ Déjà dans la base
+                                {{ icon('alerte') }}Déjà dans la base
                             </span>
                         {% endif %}
                     </div>

@@ -10,7 +10,7 @@
         {% if access %}
             <p class="property-access__title"><i class="fa-solid fa-lock"></i> Codes d'accès</p>
             {% if access.error %}
-                <p class="property-access__error">⚠️ {{ access.error }}</p>
+                <p class="property-access__error">{{ icon('alerte') }}{{ access.error }}</p>
             {% else %}
                 <p class="property-access__codes">{{ access.codes|nl2br }}</p>
             {% endif %}

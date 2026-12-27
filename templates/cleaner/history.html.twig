@@ -18,8 +18,8 @@
                     {{ mission.property.name }}
                 </div>
                 <div class="mission-service">{{ mission.service.name }} — {{ mission.service.duration }} min</div>
-                <div class="mission-time">🕐 {{ mission.scheduledTime|date('H:i') }}</div>
-                <div class="mission-status-done">✅ Terminée</div>
+                <div class="mission-time">{{ icon('horloge') }}{{ mission.scheduledTime|date('H:i') }}</div>
+                <div class="mission-status-done">{{ icon('coche') }}Terminée</div>
             </div>
         {% endfor %}
     {% endif %}

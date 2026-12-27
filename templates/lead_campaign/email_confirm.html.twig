@@ -5,7 +5,7 @@
 {% block body %}
 <div class="welcome">
     <div class="alert alert--warning">
-        ⚠️ Vous allez envoyer un email à <strong>{{ lead.companyName }}</strong> ({{ lead.email }})
+        {{ icon('alerte') }}Vous allez envoyer un email à <strong>{{ lead.companyName }}</strong> ({{ lead.email }})
     </div>
 
     <div class="preview-box">
@@ -20,7 +20,7 @@
         <input type="hidden" name="body" value="{{ body }}">
         <input type="hidden" name="confirmed" value="1">
         <button type="submit" class="btn btn--success btn--lg">
-            ✅ Confirmer l'envoi
+            {{ icon('coche') }}Confirmer l'envoi
         </button>
         <a href="{{ path('app_lead_email', {id: lead.id}) }}" class="text-secondary text-secondary--spaced">← Modifier</a>
     </form>

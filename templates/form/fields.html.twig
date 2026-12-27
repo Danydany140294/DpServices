@@ -5,8 +5,8 @@
         {{ form_help(form) }}
         {% if errors|length %}
             {% for error in errors %}
-                <div style="color:#dc2626; font-size:0.85rem; margin-top:0.25rem;">
-                    ⚠️ {{ error.message }}
+                <div class="champ-erreur">
+                    {{ icon('alerte') }}{{ error.message }}
                 </div>
             {% endfor %}
         {% endif %}

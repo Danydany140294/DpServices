@@ -72,3 +72,11 @@ body.espace-agent { background: var(--fond); }
 .espace-agent .nav-bas [aria-current="page"], .espace-proprio .nav-bas [aria-current="page"] { color: var(--or-neon); background: none; }
 .espace-agent .nav-bas [aria-current="page"] .i, .espace-proprio .nav-bas [aria-current="page"] .i { stroke-width: 2.6; }
 .espace-agent .nav-bas [aria-current="page"]::after, .espace-proprio .nav-bas [aria-current="page"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 3px; border-radius: 3px; background: currentColor; }
+
+/* LOT 10 (recette) : cases à cocher et boutons radio à 24 px (cible minimale WCAG 2.2 AA),
+   le libellé reste cliquable en entier. */
+input[type="checkbox"], input[type="radio"] { inline-size: 24px; block-size: 24px; flex-shrink: 0; margin-block: 0; vertical-align: middle; }
+
+/* LOT 10 : erreur sous un champ (thème de formulaire commun) : icône + texte, jamais sous 14 px. */
+.champ-erreur { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; color: #b91c1c; font-size: 14px; font-weight: 700; }
+.champ-erreur .i { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }

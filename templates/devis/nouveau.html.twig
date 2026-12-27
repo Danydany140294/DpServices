@@ -22,7 +22,7 @@
         <form method="post" action="{{ path('app_lead_ai_suggest', {id: lead.id}) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('lead_ai_suggest' ~ lead.id) }}">
             <button type="submit" class="btn-ai">
-                🤖 Suggestions IA
+                {{ icon('eclat') }}Suggestions IA
             </button>
         </form>
     </div>
@@ -30,7 +30,7 @@
     {# Bandeau explication IA #}
     {% if aiSummary is defined and aiSummary %}
     <div class="ai-banner">
-        🤖 <strong>Suggestions IA :</strong> {{ aiSummary }}
+        {{ icon('eclat') }}<strong>Suggestions IA :</strong> {{ aiSummary }}
     </div>
     {% endif %}
 
@@ -68,7 +68,7 @@
                         {% endif %}
                     </label>
                     {% if aiSuggestions is defined and tarif.nom in aiSuggestions %}
-                        <span class="tarif-row__ai-badge">✨ IA</span>
+                        <span class="tarif-row__ai-badge">{{ icon('eclat') }}IA</span>
                     {% endif %}
                     {% if tarif.surDevis %}
                         <span class="tarif-row__on-quote">Sur devis</span>

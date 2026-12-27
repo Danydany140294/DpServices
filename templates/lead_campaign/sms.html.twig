@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}Envoyer SMS{% endblock %}
-{% block page_title %}📱 Envoyer un SMS à {{ lead.companyName }}{% endblock %}
+{% block page_title %}Envoyer un SMS à {{ lead.companyName }}{% endblock %}
 
 {% block body %}
 <div class="welcome">
@@ -11,13 +11,13 @@
 
     {% if not lead.phone %}
         <div class="alert alert--danger">
-            ❌ Ce prospect n'a pas de téléphone. <a href="{{ path('app_lead_edit', {id: lead.id}) }}">Ajouter un téléphone</a>
+            {{ icon('croix') }}Ce prospect n'a pas de téléphone. <a href="{{ path('app_lead_edit', {id: lead.id}) }}">Ajouter un téléphone</a>
         </div>
     {% else %}
 
         {% if aiMessage is defined %}
         <div class="alert alert--success alert--mb-sm">
-            ✅ SMS généré par l'IA — relisez et modifiez si besoin avant d'envoyer.
+            {{ icon('coche') }}SMS généré par l'IA — relisez et modifiez si besoin avant d'envoyer.
         </div>
         {% endif %}
 
@@ -33,10 +33,10 @@
 
             <div class="form-actions">
                 <button type="submit" name="preview" value="1" class="btn btn--primary btn--lg">
-                    👁️ Aperçu avant envoi
+                    {{ icon('oeil') }}Aperçu avant envoi
                 </button>
                 <button type="submit" name="generate_ai" value="1" class="btn btn--accent btn--lg">
-                    🤖 Générer avec l'IA
+                    {{ icon('eclat') }}Générer avec l'IA
                 </button>
                 <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="text-secondary">Annuler</a>
             </div>

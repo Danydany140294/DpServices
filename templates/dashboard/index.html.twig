@@ -11,7 +11,7 @@
 
     <aside class="sidebar">
         <h2>DP Services</h2>
-        <a href="{{ path('app_dashboard') }}" class="active">🏠 Dashboard</a>
+        <a href="{{ path('app_dashboard') }}" class="active">{{ icon('maison') }}Dashboard</a>
         <p>Votre compte n'a pas encore de rôle (propriétaire ou agent). Contactez l'administrateur.</p>
     </aside>
 
@@ -45,7 +45,7 @@
             </div>
 
             <div class="welcome">
-                <h2>Bienvenue, {{ user.firstname }} ! 👋</h2>
+                <h2>Bienvenue, {{ user.firstname }} !</h2>
                 <p>Vous êtes connecté en tant que <strong>{{ user.roles|join(', ') }}</strong>.</p>
             </div>
         </div>

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 {% block title %}Email groupé{% endblock %}
-{% block page_title %}📧 Email groupé{% endblock %}
+{% block page_title %}Email groupé{% endblock %}
 
 {% block body %}
 <div class="welcome">
@@ -47,7 +47,7 @@ L'équipe DP Services</textarea>
         </div>
 
         <button type="submit" name="preview" value="1" class="btn btn--primary btn--lg">
-            👁️ Aperçu avant envoi
+            {{ icon('oeil') }}Aperçu avant envoi
         </button>
         <a href="{{ path('app_leads') }}" class="text-secondary text-secondary--spaced">Annuler</a>
     </form>

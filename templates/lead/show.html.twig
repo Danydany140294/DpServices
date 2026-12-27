@@ -13,20 +13,20 @@
                 <div class="card-header card-header--align-start">
                     <div>
                         <h2 class="card-title">{{ lead.companyName }}</h2>
-                        {% if lead.contactName %}<p class="text-secondary">👤 {{ lead.contactName }}</p>{% endif %}
+                        {% if lead.contactName %}<p class="text-secondary">{{ icon('utilisateur') }}{{ lead.contactName }}</p>{% endif %}
                     </div>
                     <div class="lead-detail__score">
                         {% set score = lead.score %}
                         {% if score >= 80 %}
-                            {% set scoreTier = 'danger' %}{% set scoreIcon = '🔴' %}
+                            {% set scoreTier = 'danger' %}
                         {% elseif score >= 50 %}
-                            {% set scoreTier = 'warning' %}{% set scoreIcon = '🟠' %}
+                            {% set scoreTier = 'warning' %}
                         {% elseif score >= 20 %}
-                            {% set scoreTier = 'caution' %}{% set scoreIcon = '🟡' %}
+                            {% set scoreTier = 'caution' %}
                         {% else %}
-                            {% set scoreTier = 'neutral' %}{% set scoreIcon = '⚪' %}
+                            {% set scoreTier = 'neutral' %}
                         {% endif %}
-                        <span class="status-badge status-badge--lg status-badge--{{ scoreTier }}">{{ scoreIcon }} {{ score }}/100</span>
+                        <span class="status-badge status-badge--lg status-badge--{{ scoreTier }}">{{ icon('graphique') }}{{ score }}/100</span>
                         <div class="progress-bar">
                             <div class="progress-bar__fill progress-bar__fill--{{ scoreTier }}" style="width:{{ score }}%"></div>
                         </div>
@@ -48,7 +48,7 @@
                 <div class="info-grid">
                     <div>
                         <p class="field-label">Ville</p>
-                        <p>📍 {{ lead.city }}</p>
+                        <p>{{ icon('lieu') }}{{ lead.city }}</p>
                     </div>
                     <div>
                         <p class="field-label">Catégorie</p>
@@ -57,30 +57,30 @@
                     {% if lead.phone %}
                     <div>
                         <p class="field-label">Téléphone</p>
-                        <p>📞 {{ lead.phone }}</p>
+                        <p>{{ icon('telephone') }}{{ lead.phone }}</p>
                     </div>
                     {% endif %}
                     {% if lead.email %}
                     <div>
                         <p class="field-label">Email</p>
-                        <p>✉️ {{ lead.email }}</p>
+                        <p>{{ icon('message') }}{{ lead.email }}</p>
                     </div>
                     {% endif %}
                     {% if lead.website and (lead.website starts with 'http://' or lead.website starts with 'https://') %}
                     <div>
                         <p class="field-label">Site web</p>
-                        <p>🌐 <a href="{{ lead.website }}" target="_blank" class="text-link">{{ lead.website }}</a></p>
+                        <p>{{ icon('lien-externe') }}<a href="{{ lead.website }}" target="_blank" class="text-link">{{ lead.website }}</a></p>
                     </div>
                     {% endif %}
                     {% if lead.googleRating %}
                     <div>
                         <p class="field-label">Google</p>
-                        <p>⭐ {{ lead.googleRating }}/5 ({{ lead.googleReviews }} avis)</p>
+                        <p>Note Google : {{ lead.googleRating }}/5 ({{ lead.googleReviews }} avis)</p>
                     </div>
                     {% endif %}
                     <div>
                         <p class="field-label">Airbnb</p>
-                        <p>{{ lead.hasAirbnb ? '✅ Présent sur Airbnb' : '❌ Pas sur Airbnb' }}</p>
+                        <p>{{ icon(lead.hasAirbnb ? 'coche' : 'croix') }}{{ lead.hasAirbnb ? 'Présent sur Airbnb' : 'Pas sur Airbnb' }}</p>
                     </div>
                     <div>
                         <p class="field-label">Créé le</p>
@@ -94,7 +94,7 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_notes' ~ lead.id) }}">
                         <textarea name="notes" rows="4" class="form-textarea">{{ lead.notes }}</textarea>
                         <button type="submit" class="btn btn--primary">
-                            💾 Sauvegarder les notes
+                            {{ icon('enregistrer') }}Sauvegarder les notes
                         </button>
                     </form>
                 </div>
@@ -106,18 +106,18 @@
             {# Statut #}
             <div class="card">
                 <h3 class="card-title card-title--spaced">Statut actuel</h3>
-                {% if lead.status == 'NEW' %}<span class="status-badge status-badge--info">🔵 Nouveau</span>
-                {% elseif lead.status == 'CONTACTED' %}<span class="status-badge status-badge--caution">🟡 Contacté</span>
-                {% elseif lead.status == 'DISCUSSION' %}<span class="status-badge status-badge--warning">🟠 En discussion</span>
-                {% elseif lead.status == 'QUOTE_SENT' %}<span class="status-badge status-badge--purple">🟣 Devis envoyé</span>
-                {% elseif lead.status == 'CLIENT' %}<span class="status-badge status-badge--success">🟢 Client</span>
-                {% elseif lead.status == 'LOST' %}<span class="status-badge status-badge--danger">🔴 Perdu</span>
-                {% elseif lead.status == 'TO_FOLLOW_UP' %}<span class="status-badge status-badge--neutral">⚪ À relancer</span>
+                {% if lead.status == 'NEW' %}<span class="status-badge status-badge--info">{{ icon('eclat') }}Nouveau</span>
+                {% elseif lead.status == 'CONTACTED' %}<span class="status-badge status-badge--caution">{{ icon('telephone') }}Contacté</span>
+                {% elseif lead.status == 'DISCUSSION' %}<span class="status-badge status-badge--warning">{{ icon('discussion') }}En discussion</span>
+                {% elseif lead.status == 'QUOTE_SENT' %}<span class="status-badge status-badge--purple">{{ icon('document') }}Devis envoyé</span>
+                {% elseif lead.status == 'CLIENT' %}<span class="status-badge status-badge--success">{{ icon('coche') }}Client</span>
+                {% elseif lead.status == 'LOST' %}<span class="status-badge status-badge--danger">{{ icon('croix') }}Perdu</span>
+                {% elseif lead.status == 'TO_FOLLOW_UP' %}<span class="status-badge status-badge--neutral">{{ icon('horloge') }}À relancer</span>
                 {% endif %}
 
                 {% if lead.nextFollowUp %}
                 <p class="follow-up-notice{{ lead.nextFollowUp <= date() ? ' follow-up-notice--overdue' : '' }}">
-                    🔔 Relance : {{ lead.nextFollowUp|date('d/m/Y') }}
+                    {{ icon('cloche') }}Relance : {{ lead.nextFollowUp|date('d/m/Y') }}
                 </p>
                 {% endif %}
             </div>
@@ -126,33 +126,33 @@
             <div class="card">
                 <h3 class="card-title card-title--spaced">Actions</h3>
                 <div class="action-list">
-                    <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--block btn--primary">✏️ Modifier</a>
+                    <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--block btn--primary">{{ icon('crayon') }}Modifier</a>
                     <a href="{{ path('app_leads') }}" class="btn btn--block btn--secondary">← Retour liste</a>
-                    <a href="{{ path('app_lead_email', {id: lead.id}) }}" class="btn btn--block btn--success">📧 Envoyer un email</a>
-                    <a href="{{ path('app_lead_sms', {id: lead.id}) }}" class="btn btn--block btn--accent">📱 Envoyer un SMS</a>
+                    <a href="{{ path('app_lead_email', {id: lead.id}) }}" class="btn btn--block btn--success">{{ icon('message') }}Envoyer un email</a>
+                    <a href="{{ path('app_lead_sms', {id: lead.id}) }}" class="btn btn--block btn--accent">{{ icon('telephone') }}Envoyer un SMS</a>
                     <p class="text-secondary">Type : {{ {professional: 'Professionnel', individual: 'Particulier (prospection interdite)', unknown: 'Inconnu (prospection bloquée)'}[lead.prospectType] ?? lead.prospectType }}</p>
                     {% if lead.doNotContact %}
-                        <p class="alert alert--danger">⛔ Ne plus contacter</p>
+                        <p class="alert alert--danger">{{ icon('annuler') }}Ne plus contacter</p>
                     {% else %}
                     <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" data-confirm="Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d'opposition." data-confirm-title="Ne plus contacter" data-confirm-ok="Ne plus contacter" data-confirm-danger>
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_do_not_contact' ~ lead.id) }}">
-                        <button type="submit" class="btn btn--block btn--danger">⛔ Ne plus contacter</button>
+                        <button type="submit" class="btn btn--block btn--danger">{{ icon('annuler') }}Ne plus contacter</button>
                     </form>
                     {% endif %}
-                    <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">📄 Nouveau devis</a>
-                    <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">📋 Voir les devis</a>
+                    <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">{{ icon('document') }}Nouveau devis</a>
+                    <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">{{ icon('liste') }}Voir les devis</a>
                     {% if lead.status != 'CLIENT' %}
                     <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire sera créé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_convert' ~ lead.id) }}">
                         <button type="submit" class="btn btn--block btn--confirm">
-                            ✅ Convertir en client
+                            {{ icon('coche') }}Convertir en client
                         </button>
                     </form>
                     {% endif %}
                     <form method="post" action="{{ path('app_lead_summarize', {id: lead.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_summarize' ~ lead.id) }}">
                         <button type="submit" class="btn btn--block btn--info">
-                            🤖 Résumer avec l'IA
+                            {{ icon('eclat') }}Résumer avec l'IA
                         </button>
                     </form>
                 </div>
@@ -163,7 +163,7 @@
         <div class="lead-detail__timeline">
             <div class="card">
                 <div class="card-header card-header--spaced">
-                    <h3 class="card-title">📋 Historique des actions</h3>
+                    <h3 class="card-title">{{ icon('liste') }}Historique des actions</h3>
                     <a href="{{ path('app_lead_activity_new', {id: lead.id}) }}" class="btn btn--primary">
                         + Nouvelle action
                     </a>
@@ -179,17 +179,17 @@
 
                         {% for activity in activities %}
                             {% if activity.type == 'CALL' %}
-                                {% set typeSlug = 'call' %}{% set icon = '📞' %}{% set typeLabel = 'Appel' %}
+                                {% set typeSlug = 'call' %}{% set typeIcone = 'telephone' %}{% set typeLabel = 'Appel' %}
                             {% elseif activity.type == 'EMAIL' %}
-                                {% set typeSlug = 'email' %}{% set icon = '✉️' %}{% set typeLabel = 'Email' %}
+                                {% set typeSlug = 'email' %}{% set typeIcone = 'message' %}{% set typeLabel = 'Email' %}
                             {% elseif activity.type == 'SMS' %}
-                                {% set typeSlug = 'sms' %}{% set icon = '💬' %}{% set typeLabel = 'SMS' %}
+                                {% set typeSlug = 'sms' %}{% set typeIcone = 'discussion' %}{% set typeLabel = 'SMS' %}
                             {% elseif activity.type == 'QUOTE' %}
-                                {% set typeSlug = 'quote' %}{% set icon = '📄' %}{% set typeLabel = 'Devis' %}
+                                {% set typeSlug = 'quote' %}{% set typeIcone = 'document' %}{% set typeLabel = 'Devis' %}
                             {% elseif activity.type == 'MEETING' %}
-                                {% set typeSlug = 'meeting' %}{% set icon = '🤝' %}{% set typeLabel = 'Réunion' %}
+                                {% set typeSlug = 'meeting' %}{% set typeIcone = 'utilisateurs' %}{% set typeLabel = 'Réunion' %}
                             {% else %}
-                                {% set typeSlug = 'other' %}{% set icon = '📌' %}{% set typeLabel = '' %}
+                                {% set typeSlug = 'other' %}{% set typeIcone = 'note' %}{% set typeLabel = '' %}
                             {% endif %}
 
                             <div class="timeline__item timeline__item--{{ typeSlug }}">
@@ -198,16 +198,16 @@
                                 <div class="timeline__content">
                                     <div class="timeline__header">
                                         <div>
-                                            <span class="timeline__label">{{ icon }} {{ typeLabel }}</span>
+                                            <span class="timeline__label">{{ icon(typeIcone) }}{{ typeLabel }}</span>
                                             {% if activity.result %}
                                                 {% if activity.result == 'POSITIVE' %}
-                                                    <span class="status-badge status-badge--sm status-badge--success">✅ Positif</span>
+                                                    <span class="status-badge status-badge--sm status-badge--success">{{ icon('coche') }}Positif</span>
                                                 {% elseif activity.result == 'NEGATIVE' %}
-                                                    <span class="status-badge status-badge--sm status-badge--danger">❌ Négatif</span>
+                                                    <span class="status-badge status-badge--sm status-badge--danger">{{ icon('croix') }}Négatif</span>
                                                 {% elseif activity.result == 'NO_ANSWER' %}
-                                                    <span class="status-badge status-badge--sm status-badge--neutral">📵 Sans réponse</span>
+                                                    <span class="status-badge status-badge--sm status-badge--neutral">{{ icon('telephone') }}Sans réponse</span>
                                                 {% elseif activity.result == 'CALLBACK' %}
-                                                    <span class="status-badge status-badge--sm status-badge--info">🔄 À rappeler</span>
+                                                    <span class="status-badge status-badge--sm status-badge--info">{{ icon('rafraichir') }}À rappeler</span>
                                                 {% endif %}
                                             {% endif %}
                                         </div>
@@ -216,7 +216,7 @@
                                             <form method="post" action="{{ path('app_lead_activity_delete', {id: lead.id, activityId: activity.id}) }}"
                                                   data-confirm="Supprimer cette action ?" data-confirm-title="Supprimer l'action" data-confirm-ok="Supprimer" data-confirm-danger>
                                                 <input type="hidden" name="_token" value="{{ csrf_token('delete_activity_' ~ activity.id) }}">
-                                                <button type="submit" class="icon-btn icon-btn--danger">✖</button>
+                                                <button type="submit" class="icon-btn icon-btn--danger" aria-label="Supprimer cette action">{{ icon('croix') }}</button>
                                             </form>
                                         </div>
                                     </div>
@@ -227,7 +227,7 @@
 
                                     {% if activity.followUpDate %}
                                         <p class="timeline__followup">
-                                            🔔 Relance prévue : {{ activity.followUpDate|date('d/m/Y') }}
+                                            {{ icon('cloche') }}Relance prévue : {{ activity.followUpDate|date('d/m/Y') }}
                                         </p>
                                     {% endif %}
                                 </div>

@@ -1,9 +1,9 @@
 {# Décision 5 : rappel des règles de prospection et raison d'un blocage éventuel. #}
 {% if simulation is defined and simulation %}
-    <div class="alert alert--info alert--mb-sm">🧪 Mode simulation : aucun message ne partira réellement ; l'envoi sera tracé comme « simulé ».</div>
+    <div class="alert alert--info alert--mb-sm">{{ icon('info') }}Mode simulation : aucun message ne partira réellement ; l'envoi sera tracé comme « simulé ».</div>
 {% endif %}
 {% if blockReason is defined and blockReason %}
-    <div class="alert alert--danger alert--mb-sm">⛔ Envoi impossible : {{ blockReason }}.
+    <div class="alert alert--danger alert--mb-sm">{{ icon('annuler') }}Envoi impossible : {{ blockReason }}.
         {% if lead is defined %}<a href="{{ path('app_lead_edit', {id: lead.id}) }}">Modifier la fiche</a>{% endif %}
     </div>
 {% endif %}

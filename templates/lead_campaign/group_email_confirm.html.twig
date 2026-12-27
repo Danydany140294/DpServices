@@ -5,7 +5,7 @@
 {% block body %}
 <div class="welcome">
     <div class="alert alert--warning">
-        ⚠️ Vous allez envoyer un email à <strong>{{ leads|length }} prospect(s)</strong>. Cette action est irréversible.
+        {{ icon('alerte') }}Vous allez envoyer un email à <strong>{{ leads|length }} prospect(s)</strong>. Cette action est irréversible.
     </div>
 
     <div class="preview-box preview-box--mb-sm">
@@ -32,7 +32,7 @@
             <input type="hidden" name="lead_ids[]" value="{{ id }}">
         {% endfor %}
         <button type="submit" class="btn btn--success btn--lg">
-            ✅ Confirmer l'envoi groupé
+            {{ icon('coche') }}Confirmer l'envoi groupé
         </button>
         <a href="{{ path('app_lead_group_email') }}" class="text-secondary text-secondary--spaced">← Modifier</a>
     </form>

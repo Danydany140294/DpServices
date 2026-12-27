@@ -7,7 +7,7 @@
 
 {% block body %}
 
-    <h2 class="section-title">🏠 Mes logements ({{ properties|length }})</h2>
+    <h2 class="section-title">{{ icon('maison') }}Mes logements ({{ properties|length }})</h2>
 
     {% if properties is empty %}
         {% include '_interface/_etat_vide.html.twig' with {titre: 'Aucun logement pour l’instant', texte: 'Vos logements apparaîtront ici dès que DP Services les aura enregistrés.', icone: 'batiment'} %}
@@ -16,7 +16,7 @@
             {% for property in properties %}
                 <div class="card card--accent owner-property-card" style="border-left-color:{{ property.color }};">
                     <h3 class="card-title mb-sm">{{ property.name }}</h3>
-                    <p class="text-secondary text-secondary--sm">📍 {{ property.city }}</p>
+                    <p class="text-secondary text-secondary--sm">{{ icon('lieu') }}{{ property.city }}</p>
                     {% if property.address is defined and property.address %}
                         <p class="text-secondary text-secondary--sm">{{ property.address }}</p>
                     {% endif %}

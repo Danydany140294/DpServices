@@ -24,14 +24,14 @@
                     <span>{{ d.total|number_format(2, ',', ' ') }} €</span>
                 </div>
                 <div class="devis-header__actions">
-                    <a href="{{ path('devis_apercu', {id: d.id}) }}" class="btn-action btn-action--neutral">👁️ Voir</a>
+                    <a href="{{ path('devis_apercu', {id: d.id}) }}" class="btn-action btn-action--neutral">{{ icon('oeil') }}Voir</a>
                 </div>
             </div>
         {% endfor %}
     {% endif %}
 
     <div>
-        <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--secondary">➕ Nouveau devis</a>
+        <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--secondary">{{ icon('plus') }}Nouveau devis</a>
         <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="btn btn--secondary">← Retour au prospect</a>
     </div>
 </div>

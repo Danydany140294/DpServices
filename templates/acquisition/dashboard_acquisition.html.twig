@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Dashboard Acquisition — DP Services{% endblock %}
-{% block page_title %}📊 Dashboard Acquisition{% endblock %}
+{% block page_title %}Dashboard Acquisition{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -47,7 +47,7 @@
     {# ── CA potentiel ── #}
     <div class="revenue-banner">
         <div>
-            <p class="revenue-banner__title">💰 CA potentiel mensuel estimé</p>
+            <p class="revenue-banner__title">{{ icon('euro') }}CA potentiel mensuel estimé</p>
             <p class="revenue-banner__subtitle">{{ potentialLeads }} prospect(s) qualifié(s) non-clients × 45€ tarif moyen</p>
         </div>
         <p class="revenue-banner__amount">{{ potentialRevenue|number_format(0, ',', ' ') }} €</p>
@@ -57,12 +57,12 @@
     <div class="kpi-grid">
 
         <div class="kpi-card">
-            <p class="kpi-card__label">📧 Emails envoyés</p>
+            <p class="kpi-card__label">{{ icon('message') }}Emails envoyés</p>
             <p class="kpi-card__value kpi-card__value--emails">{{ emailsSent }}</p>
         </div>
 
         <div class="kpi-card">
-            <p class="kpi-card__label">📱 SMS envoyés</p>
+            <p class="kpi-card__label">{{ icon('telephone') }}SMS envoyés</p>
             <p class="kpi-card__value kpi-card__value--sms">{{ smsSent }}</p>
         </div>
 
@@ -79,13 +79,14 @@
         <div class="breakdown-card">
             <h3 class="breakdown-card__title">Répartition par statut</h3>
             {% set statusLabels = {
-                'NEW': '🔵 Nouveau',
-                'CONTACTED': '🟡 Contacté',
-                'DISCUSSION': '🟠 En discussion',
-                'QUOTE_SENT': '🟣 Devis envoyé',
-                'CLIENT': '🟢 Client',
-                'LOST': '🔴 Perdu',
-                'TO_FOLLOW_UP': '⚪ À relancer'
+                'NEW': 'Nouveau',
+                'CONTACTED': 'Contacté',
+                'DISCUSSION': 'En discussion',
+                'QUOTE_SENT': 'Devis envoyé',
+                'CLIENT': 'Client',
+                'LOST': 'Perdu',
+                'TO_FOLLOW_UP': 'À relancer',
+                'OUT_OF_AREA': 'Hors zone'
             } %}
             {% for status, count in byStatus %}
                 <div class="breakdown-row">

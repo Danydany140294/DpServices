@@ -19,11 +19,11 @@ class LeadActivityType extends AbstractType
             ->add('type', ChoiceType::class, [
                 'label' => 'Type d\'action',
                 'choices' => [
-                    '📞 Appel' => 'CALL',
-                    '✉️ Email' => 'EMAIL',
-                    '💬 SMS' => 'SMS',
-                    '📄 Devis' => 'QUOTE',
-                    '🤝 Réunion' => 'MEETING',
+                    'Appel' => 'CALL',
+                    'Email' => 'EMAIL',
+                    'SMS' => 'SMS',
+                    'Devis' => 'QUOTE',
+                    'Réunion' => 'MEETING',
                 ],
                 'constraints' => [new NotBlank()],
             ])
@@ -32,10 +32,10 @@ class LeadActivityType extends AbstractType
                 'required' => false,
                 'placeholder' => 'Choisir un résultat',
                 'choices' => [
-                    '✅ Positif' => 'POSITIVE',
-                    '❌ Négatif' => 'NEGATIVE',
-                    '📵 Sans réponse' => 'NO_ANSWER',
-                    '🔄 À rappeler' => 'CALLBACK',
+                    'Positif' => 'POSITIVE',
+                    'Négatif' => 'NEGATIVE',
+                    'Sans réponse' => 'NO_ANSWER',
+                    'À rappeler' => 'CALLBACK',
                 ],
             ])
             ->add('note', TextareaType::class, [

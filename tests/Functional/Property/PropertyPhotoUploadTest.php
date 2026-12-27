@@ -66,7 +66,7 @@ final class PropertyPhotoUploadTest extends AppWebTestCase
         $this->submit($path);
         self::assertNull($this->lastProperty());
         self::assertSame([], $this->stored());
-        self::assertStringContainsString('⚠️', (string) $this->client->getResponse()->getContent(), 'erreur affichée');
+        self::assertSelectorExists('.champ-erreur', 'erreur affichée');
     }
 
     public function testImageWithPhpExtensionIsRejected(): void

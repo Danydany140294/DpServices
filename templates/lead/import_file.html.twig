@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block title %}Import fichier — DP Services{% endblock %}
-{% block page_title %}📂 Importer des prospects depuis un fichier{% endblock %}
+{% block page_title %}Importer des prospects depuis un fichier{% endblock %}
 
 {% block body %}
 <div class="card import-panel">
@@ -29,7 +29,7 @@
         </div>
 
         <button type="submit" class="btn-submit">
-            📂 Analyser le fichier
+            {{ icon('document') }}Analyser le fichier
         </button>
         <a href="{{ path('app_leads') }}" class="btn-cancel-link">Annuler</a>
     </form>
