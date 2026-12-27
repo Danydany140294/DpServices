@@ -95,6 +95,31 @@ final class GrilleTarifaireTest extends AppWebTestCase
         self::assertStringContainsString('déjà à jour', $this->commande(['--appliquer' => true])->getDisplay(), 'relançable sans doublon');
     }
 
+    /** Lot 11, partie 3 : nouveau nom du tarif du dimanche, même prix ; un devis déjà fait garde son libellé. */
+    public function testLeTarifDuDimancheEstRenommeSansChangerDePrix(): void
+    {
+        $this->commande(['--appliquer' => true]);
+        $repo = $this->em->getRepository(TarifPrestation::class);
+        $t = $repo->findOneBy(['code' => 'urgence_dimanche']);
+        self::assertNotNull($t);
+        $t->setNom('Intervention urgente dimanche ou jour férié'); // base installée avant le changement
+        $devis = $this->createDevis($this->createLead());
+        $this->em->persist((new DevisLigne())->setDevis($devis)->setTarifPrestation($t)->setQuantite(1)->setPrixUnitaire(50.0)
+            ->setLibelle('Intervention urgente dimanche ou jour férié')->setUnite('à partir de'));
+        $this->em->flush();
+
+        $sim = $this->commande()->getDisplay();
+        self::assertStringContainsString('Intervention le dimanche ou un jour férié', $sim);
+        $this->commande(['--appliquer' => true]);
+        $this->em->clear();
+        $t = $repo->findOneBy(['code' => 'urgence_dimanche']);
+        self::assertSame('Intervention le dimanche ou un jour férié', $t?->getNom());
+        self::assertSame(50.0, (float) $t?->getPrix());
+        self::assertSame('à partir de', $t?->getUnite());
+        $l = $this->em->getRepository(DevisLigne::class)->findOneBy(['tarifPrestation' => $t]);
+        self::assertSame('Intervention urgente dimanche ou jour férié', $l?->getLibelle());
+    }
+
     public function testUnTarifRenommeNeChangePasUnDevisDejaFait(): void
     {
         $this->login($this->createUser('ROLE_ADMIN'));
