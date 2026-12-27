@@ -64,6 +64,14 @@ body.espace-agent { background: var(--fond); }
 .espace-agent .entete .logo + *, .espace-agent .entete__titre { color: #04241A; }
 .espace-agent .btn--secondaire, .espace-agent .btn--secondary { border-color: #007A4D; color: #006B43; }
 .espace-agent .k { border-color: #6FA88B; }
+/* LOT 12 (partie 4) : avec une photo, même lisibilité que chez le propriétaire : même voile vert foncé (.74 à .90),
+   texte clair, bloc d'information, anneau et lien du propriétaire. Sans photo, le vert néon ci-dessus ne change pas. */
+.espace-agent .bandeau--photo { --bandeau-texte: #F2FFF9; }
+.espace-agent .bandeau--photo::before { background: linear-gradient(180deg, rgba(8, 47, 36, .74), rgba(8, 47, 36, .9)); }
+/* Bloc d’information assombri (et non éclairci) : même sur une photo très claire, texte 9,6:1 et lien 6:1 au pire. */
+.espace-agent .bandeau--photo .bandeau__info { background: rgba(4, 30, 22, .4); border-color: rgba(255, 255, 255, .18); }
+.espace-agent .bandeau--photo .bandeau__anneau { background: radial-gradient(closest-side, rgba(4, 42, 30, .95) 74%, transparent 75% 100%), conic-gradient(var(--ciel-or) calc(var(--p) * 1%), rgba(255, 255, 255, .25) 0); }
+.espace-agent .bandeau--photo .bandeau__lien { color: #2BE5A0; }
 
 /* ---------- Barre du bas (agent et propriétaire) ----------
    Icône et texte en or sur vert foncé, aucun fond doré. Onglet actif : or plus vif, icône plus épaisse, petit trait. */
