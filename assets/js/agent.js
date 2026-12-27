@@ -9,7 +9,9 @@
 // - session expirée : la file reste ; seule une déconnexion volontaire (après avertissement) efface
 //   les envois de l'agent ; les envois d'un autre agent ne sont ni montrés ni envoyés ;
 // - refus définitif : la photo reste visible avec la raison, jusqu'à ce que l'agent la supprime ;
-// - aucun code d'accès n'est gardé.
+// - aucun code d'accès n'est gardé ;
+// - commentaire sur une tâche (partie 1 b) : même règle que la coche, l'état envoyé est le texte entier
+//   (vide = effacé), si bien qu'un renvoi ne double rien et qu'un texte modifié pendant l'envoi repart.
 
 const BASE = 'dp-agent';
 const ENTETES = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
@@ -134,7 +136,8 @@ function decrire(items) {
     const p = items.filter((i) => i.type === 'photo').length;
     const c = items.filter((i) => i.type === 'coche').length;
     const s = items.filter((i) => i.type === 'suppression').length;
-    return [p ? pluriel(p, 'photo') : '', c ? pluriel(c, 'coche') : '', s ? pluriel(s, 'suppression') : ''].filter(Boolean).join(' et ');
+    const m = items.filter((i) => i.type === 'commentaire').length;
+    return [p ? pluriel(p, 'photo') : '', c ? pluriel(c, 'coche') : '', m ? pluriel(m, 'commentaire') : '', s ? pluriel(s, 'suppression') : ''].filter(Boolean).join(' et ');
 }
 
 async function majEtat() {
@@ -267,6 +270,7 @@ async function demanderJeton(mission) {
 function confirme(item, json) {
     if (item.type === 'photo') return json.client_id === item.cle;
     if (item.type === 'suppression') return String(json.deleted) === String(item.photo);
+    if (item.type === 'commentaire') return String(json.task) === String(item.tache) && json.comment === item.texte;
     return String(json.task) === String(item.tache) && json.done === item.done;
 }
 async function envoyerUn(item, jeton) {
@@ -274,6 +278,8 @@ async function envoyerUn(item, jeton) {
     donnees.append('_token', jeton);
     if (item.type === 'coche') {
         donnees.append('done', item.done ? '1' : '0');
+    } else if (item.type === 'commentaire') {
+        donnees.append('comment', item.texte);
     } else if (item.type === 'suppression') {
         // rien d'autre que le jeton
     } else {
@@ -459,6 +465,7 @@ function initChecklist(racine) {
             if (n) n.textContent = `${s.querySelectorAll('[data-tache].ok').length}/${s.querySelectorAll('[data-tache]').length}`;
         });
     };
+    initCommentaires(racine, mission);
     racine.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-tache]');
         if (!b || b.disabled) return;
@@ -478,6 +485,89 @@ function initChecklist(racine) {
         });
         majCompte();
     });
+}
+
+// ---------------------------------------------------------------- commentaires sur une tâche (partie 1 b)
+// Même texte que le serveur garde : espaces regroupés, bords retirés, 300 caractères au plus.
+const normaliser = (t) => Array.from(String(t || '').replace(/\s+/g, ' ').trim()).slice(0, 300).join('');
+function signeCommentaire(racine, tache, texte) {
+    const b = racine.querySelector(`[data-comm-ouvrir="${tache}"]`);
+    if (!b) return;
+    b.classList.toggle('a-comm', texte !== '');
+    b.setAttribute('aria-label', `${b.dataset.libelle}${texte !== '' ? ' (un commentaire existe)' : ''}`);
+}
+function initCommentaires(racine, mission) {
+    const zone = (id) => racine.querySelector(`[data-comm="${id}"]`);
+    const fermer = (id) => {
+        const z = zone(id);
+        const b = racine.querySelector(`[data-comm-ouvrir="${id}"]`);
+        if (z) z.hidden = true;
+        if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
+    };
+    const enregistrer = async (id, texteBrut) => {
+        const z = zone(id);
+        if (!z) return;
+        const texte = normaliser(texteBrut);
+        const champ = z.querySelector('[data-comm-texte]');
+        champ.value = texte;
+        signeCommentaire(racine, id, texte);
+        await mettre({ cle: `comm-${id}`, type: 'commentaire', mission, tache: id, url: z.dataset.url, texte, utilisateur: moi(), version: nouvelleVersion(), cree: Date.now() });
+        const etatZone = z.querySelector('[data-comm-etat]');
+        if (etatZone) etatZone.textContent = texte === '' ? 'Commentaire effacé.' : (navigator.onLine ? 'Commentaire enregistré.' : 'Commentaire gardé sur ce téléphone, envoyé dès le retour du réseau.');
+        envoyer();
+    };
+    racine.addEventListener('click', (e) => {
+        const ouvrir = e.target.closest('[data-comm-ouvrir]');
+        if (ouvrir) {
+            e.preventDefault();
+            if (ouvrir.disabled) return;
+            const z = zone(ouvrir.dataset.commOuvrir);
+            if (!z) return;
+            const ouvre = z.hidden;
+            z.hidden = !ouvre;
+            ouvrir.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
+            if (ouvre) { const t = z.querySelector('[data-comm-texte]'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+            return;
+        }
+        const z = e.target.closest('[data-comm]');
+        if (!z) return;
+        const id = z.dataset.comm;
+        if (e.target.closest('[data-comm-enregistrer]')) { enregistrer(id, z.querySelector('[data-comm-texte]').value).then(() => fermer(id)); return; }
+        if (e.target.closest('[data-comm-effacer]')) { enregistrer(id, '').then(() => fermer(id)); return; }
+        if (e.target.closest('[data-comm-probleme]')) {
+            // Le texte part vers « Problème » sans passer par l'adresse de la page.
+            try { sessionStorage.setItem('dp-probleme-texte', z.querySelector('[data-comm-texte]').value.trim()); } catch (err) { /* rien */ }
+        }
+    });
+    // Clavier de l'iPhone : « OK » (Entrée) enregistre, Échap ferme sans rien changer.
+    racine.addEventListener('keydown', (e) => {
+        const t = e.target.closest('[data-comm-texte]');
+        if (!t) return;
+        const id = t.closest('[data-comm]').dataset.comm;
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enregistrer(id, t.value).then(() => fermer(id)); }
+        if (e.key === 'Escape') { e.preventDefault(); fermer(id); }
+    });
+    racine.addEventListener('input', (e) => {
+        const t = e.target.closest('[data-comm-texte]');
+        if (!t) return;
+        const n = t.closest('[data-comm]').querySelector('[data-comm-compte]');
+        if (n) n.textContent = `${Array.from(t.value).length}/300`;
+    });
+    // Commentaires encore en attente (page rechargée hors ligne) : on affiche le texte local.
+    miens().then((items) => {
+        aEnvoyer(items).filter((i) => i.type === 'commentaire' && String(i.mission) === String(mission)).forEach((i) => {
+            const z = zone(i.tache);
+            if (z) z.querySelector('[data-comm-texte]').value = i.texte;
+            signeCommentaire(racine, i.tache, i.texte);
+        });
+    });
+}
+// Page « Problème » ouverte depuis un commentaire : le texte est repris une fois, si la description est vide.
+function reprendreTexteProbleme() {
+    let texte = '';
+    try { texte = sessionStorage.getItem('dp-probleme-texte') || ''; sessionStorage.removeItem('dp-probleme-texte'); } catch (err) { return; }
+    const champ = document.querySelector('textarea[name$="[description]"]');
+    if (texte && champ && champ.value.trim() === '') champ.value = texte;
 }
 
 // ---------------------------------------------------------------- photos
@@ -820,6 +910,7 @@ async function demarrer() {
     document.querySelectorAll('[data-terminer] [data-reessayer]').forEach((b) => b.addEventListener('click', () => { etat.probleme = null; envoyer(); }));
     document.querySelectorAll('.mission-sheet').forEach(initFiche);
     document.querySelectorAll('[data-assistant]').forEach(initAssistant);
+    reprendreTexteProbleme();
     initDeconnexion();
     window.addEventListener('online', envoyer);
     window.addEventListener('offline', majEtat);

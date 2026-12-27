@@ -19,6 +19,11 @@
     </div>
 
     <div class="form-card__body">
+        {# Partie 1 b : commentaires de l'agent sur les tâches, comptés en haut. Jamais montrés au propriétaire ni dans le rapport. #}
+        {% set nbComm = state.items|filter(i => i.comment)|length %}
+        {% if nbComm > 0 %}
+            <p class="msg msg--info controle-fin__nb-comm">{{ icon('note') }}<span><a href="#controle-checklist"><b>{{ nbComm }} commentaire{{ nbComm > 1 ? 's' : '' }} de l'agent</b></a> sur la checklist.</span></p>
+        {% endif %}
         <h3>Raison donnée par l'agent</h3>
         {% if reason %}
             <p class="msg msg--attention controle-fin__raison">{{ icon('alerte') }}<span><b>{{ reason }}</b>{% if mission.finishNote %} — {{ mission.finishNote }}{% endif %}</span></p>
@@ -28,13 +33,13 @@
             <p class="text-secondary">Aucune raison : toutes les tâches et photos demandées sont là.</p>
         {% endif %}
 
-        <h3>Checklist ({{ state.done }} / {{ state.total }})</h3>
+        <h3 id="controle-checklist">Checklist ({{ state.done }} / {{ state.total }})</h3>
         {% if state.total == 0 %}
             <p class="text-secondary">Pas de checklist pour cette mission.</p>
         {% else %}
             <ul class="controle-fin__taches">
                 {% for i in state.items %}
-                    <li class="{{ i.done ? 'ok' : 'manque' }}">{{ icon(i.done ? 'coche' : 'croix') }}<span>{{ i.room }} : {{ i.label }}</span><span class="text-secondary">{{ i.done ? 'faite' : 'non cochée' }}</span></li>
+                    <li class="{{ i.done ? 'ok' : 'manque' }}">{{ icon(i.done ? 'coche' : 'croix') }}<span>{{ i.room }} : {{ i.label }}</span><span class="text-secondary">{{ i.done ? 'faite' : 'non cochée' }}</span>{% if i.comment %}<p class="controle-fin__comm">{{ icon('note') }}<span><span class="sr-only">Commentaire de l'agent : </span>{{ i.comment }}</span></p>{% endif %}</li>
                 {% endfor %}
             </ul>
         {% endif %}

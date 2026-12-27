@@ -80,3 +80,31 @@ input[type="checkbox"], input[type="radio"] { inline-size: 24px; block-size: 24p
 /* LOT 10 : erreur sous un champ (thème de formulaire commun) : icône + texte, jamais sous 14 px. */
 .champ-erreur { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; color: #b91c1c; font-size: 14px; font-weight: 700; }
 .champ-erreur .i { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+
+/* Partie 1 b (28/12/2026) : commentaire sur une tâche. Bouton discret de 44 px à droite de la tâche,
+   zone d'écriture juste dessous. Texte à 16 px : le clavier de l'iPhone ne zoome pas. */
+.tache-rang { display: flex; align-items: stretch; gap: 6px; }
+.tache-rang .tache { flex: 1; min-width: 0; }
+.tache-comm { position: relative; flex: none; inline-size: 44px; min-block-size: 44px; align-self: center; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--texte-2, #4b5563); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tache-comm .i { width: 22px; height: 22px; }
+.tache-comm:hover { background: var(--surface); border-color: var(--ligne); }
+.tache-comm:focus-visible { outline: 3px solid var(--or, #c9a227); outline-offset: 2px; }
+.tache-comm[aria-expanded="true"] { background: var(--surface); border-color: var(--ligne-champ); }
+.tache-comm:disabled { opacity: .45; cursor: default; }
+.tache-comm__point { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--or, #c9a227); box-shadow: 0 0 0 2px var(--fond, #fff); display: none; }
+.tache-comm.a-comm { color: var(--vert-texte, #1f5e44); }
+.tache-comm.a-comm .tache-comm__point { display: block; }
+.comm { display: grid; gap: 8px; margin: 6px 0 4px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--ligne); }
+.comm[hidden] { display: none; }
+.comm label { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; font-size: 16px; }
+.comm textarea { inline-size: 100%; min-block-size: 72px; padding: 10px 12px; font: 16px/1.4 var(--police-texte); border: 1px solid var(--ligne-champ); border-radius: 10px; resize: vertical; background: #fff; color: inherit; }
+.comm textarea:focus-visible { outline: 3px solid var(--or, #c9a227); outline-offset: 1px; }
+.comm__aide { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-size: 14px; color: var(--texte-2, #4b5563); }
+.comm__aide .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.comm__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.comm__actions .btn { min-block-size: 44px; }
+.comm--lu { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.comm--lu .i { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+@media (prefers-reduced-motion: no-preference) { .tache-comm { transition: background .15s, border-color .15s; } }
+.controle-fin__comm { grid-column: 2 / -1; display: flex; gap: 6px; align-items: flex-start; margin: 0 0 4px; padding: 8px 10px; border-radius: 10px; background: #fff8e1; border-left: 3px solid var(--or, #c9a227); font-size: 15px; color: #3d3200; }
+.controle-fin__comm .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }

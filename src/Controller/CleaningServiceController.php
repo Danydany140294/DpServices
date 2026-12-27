@@ -31,10 +31,18 @@ class CleaningServiceController extends AbstractController
     public function new(Request $request, EntityManagerInterface $em): Response
     {
         $service = new CleaningService();
+        // Partie 1 a : une nouvelle prestation part du modèle par défaut, modifiable avant d'enregistrer.
+        $service->setChecklistTemplate(\App\Service\Checklist\ChecklistDefaut::texte(null));
         $form = $this->createForm(CleaningServiceType::class, $service);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // Modèle par défaut laissé tel quel pour une prestation « Ménage + linge » : on ajoute le linge.
+            if (\App\Service\Checklist\ChecklistDefaut::texte(null) === str_replace('
+', '
+', (string) $service->getChecklistTemplate()) && \App\Service\Checklist\ChecklistDefaut::avecLinge($service->getName())) {
+                $service->setChecklistTemplate(\App\Service\Checklist\ChecklistDefaut::texte($service->getName()));
+            }
             $em->persist($service);
             $em->flush();
             $this->addFlash('success', 'Prestation créée.');

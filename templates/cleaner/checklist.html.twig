@@ -30,10 +30,30 @@
             <div class="titre-section"><h2 id="piece-{{ loop.index }}">{{ room }}</h2><span data-piece-compte>{{ items|filter(i => i.done)|length }}/{{ items|length }}</span></div>
             <ul class="pile pile--serre liste-nue">
                 {% for item in items %}
-                    <li>
-                        <button type="button" class="tache{{ item.done ? ' ok' : '' }}" aria-pressed="{{ item.done ? 'true' : 'false' }}" data-tache="{{ item.id }}" data-url="{{ path('app_cleaner_checklist_tick', {id: mission.id, item: item.id}) }}" {{ canAct ? '' : 'disabled' }}>
-                            <span class="case-v">{{ icon('coche') }}</span><span class="tache__txt">{{ item.label }}</span>
-                        </button>
+                    <li class="tache-ligne">
+                        <div class="tache-rang">
+                            <button type="button" class="tache{{ item.done ? ' ok' : '' }}" aria-pressed="{{ item.done ? 'true' : 'false' }}" data-tache="{{ item.id }}" data-url="{{ path('app_cleaner_checklist_tick', {id: mission.id, item: item.id}) }}" {{ canAct ? '' : 'disabled' }}>
+                                <span class="case-v">{{ icon('coche') }}</span><span class="tache__txt">{{ item.label }}</span>
+                            </button>
+                            {# Partie 1 b : bouton à part, il ne coche jamais la tâche. Le point doré signale un commentaire. #}
+                            {% set libelle = 'Commentaire sur « ' ~ item.label ~ ' »' %}
+                            <button type="button" class="tache-comm{{ item.comment ? ' a-comm' : '' }}" data-comm-ouvrir="{{ item.id }}" data-libelle="{{ libelle }}" aria-label="{{ libelle }}{{ item.comment ? ' (un commentaire existe)' : '' }}" aria-expanded="false" aria-controls="comm-{{ item.id }}" {{ canAct ? '' : 'disabled' }}>{{ icon('note') }}<span class="tache-comm__point" aria-hidden="true"></span></button>
+                        </div>
+                        {% if canAct %}
+                            <div class="comm" id="comm-{{ item.id }}" data-comm="{{ item.id }}" data-url="{{ path('app_cleaner_checklist_comment', {id: mission.id, item: item.id}) }}" hidden>
+                                <label for="comm-t-{{ item.id }}">Commentaire pour l’équipe <span class="texte-2" data-comm-compte>{{ (item.comment ?? '')|length }}/300</span></label>
+                                <textarea id="comm-t-{{ item.id }}" data-comm-texte maxlength="300" rows="2" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" spellcheck="true" aria-describedby="comm-a-{{ item.id }}">{{ item.comment }}</textarea>
+                                <p class="comm__aide" id="comm-a-{{ item.id }}">{{ icon('cadenas') }}<span>N’écrivez jamais de code d’accès ici. Un problème urgent passe toujours par « Signaler un problème ».</span></p>
+                                <div class="comm__actions">
+                                    <button type="button" class="btn btn--secondaire btn--petit" data-comm-enregistrer>{{ icon('enregistrer') }}Enregistrer</button>
+                                    <button type="button" class="btn btn--discret btn--petit" data-comm-effacer>{{ icon('poubelle') }}Effacer</button>
+                                    <a class="btn btn--discret btn--petit" href="{{ path('app_cleaner_problem', {mission: mission.id}) }}" data-comm-probleme>{{ icon('alerte') }}Signaler un problème</a>
+                                </div>
+                                <p class="texte-2 agent-petit" data-comm-etat aria-live="polite"></p>
+                            </div>
+                        {% elseif item.comment %}
+                            <p class="comm comm--lu">{{ icon('note') }}<span>{{ item.comment }}</span></p>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>

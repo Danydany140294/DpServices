@@ -161,6 +161,32 @@ class AgentMissionController extends AbstractController
         return $this->json(['ok' => true, 'task' => $task->getId(), 'done' => $task->isDone(), 'total' => $state['total'], 'checked' => $state['done']]);
     }
 
+    /**
+     * Partie 1 b : commentaire court sur une tâche. Texte fixé (vide = effacé), jamais ajouté : un renvoi
+     * depuis la file hors ligne donne le même résultat. Mêmes garde-fous que la coche (agent de la mission,
+     * jeton, jusqu'à l'envoi de la fin). Ne coche ni ne décoche jamais la tâche.
+     */
+    #[Route('/cleaner/mission/{id}/checklist/{item}/commentaire', name: 'app_cleaner_checklist_comment', requirements: ['id' => '\d+', 'item' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_CLEANER')]
+    public function comment(CleaningRequest $mission, int $item, Request $request): Response
+    {
+        if (null !== ($refus = $this->guard($mission, $request))) {
+            return $refus;
+        }
+        $task = $this->items->find($item);
+        if (!$task instanceof MissionChecklistItem || $task->getMission()->getId() !== $mission->getId()) {
+            return $this->json(['ok' => false, 'final' => true, 'message' => 'Tâche introuvable.'], 404);
+        }
+        $texte = (string) $request->request->get('comment', '');
+        if (mb_strlen(trim($texte)) > MissionChecklistItem::COMMENT_MAX) {
+            return $this->json(['ok' => false, 'final' => true, 'message' => sprintf('Commentaire trop long (%d caractères au plus).', MissionChecklistItem::COMMENT_MAX)], 422);
+        }
+        $task->setComment($texte, $this->time->now());
+        $this->em->flush();
+
+        return $this->json(['ok' => true, 'task' => $task->getId(), 'comment' => $task->getComment() ?? '']);
+    }
+
     #[Route('/cleaner/mission/{id}/photos', name: 'app_cleaner_photo_upload', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_CLEANER')]
     public function upload(CleaningRequest $mission, Request $request, MissionPhotoStorage $storage): Response

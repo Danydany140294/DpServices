@@ -100,6 +100,10 @@ final class TarifMiseAJour
                 if (str_starts_with((string) $l['quoi'], 'Prestation à planifier : ')) {
                     $s = $l['service'] ?? (new CleaningService())->setName(substr((string) $l['quoi'], \strlen('Prestation à planifier : ')));
                     $s->setDureeAFixer(null === $l['duree'])->setDuration($l['duree'] ?? 0);
+                    // Partie 1 a : une prestation ajoutée reçoit le modèle par défaut si elle n'en a pas.
+                    if (\App\Service\Checklist\ChecklistDefaut::estVide($s->getChecklistTemplate())) {
+                        $s->setChecklistTemplate(\App\Service\Checklist\ChecklistDefaut::texte($s->getName()));
+                    }
                     $this->em->persist($s);
                     continue;
                 }
@@ -125,7 +129,7 @@ final class TarifMiseAJour
     private static function texte(mixed $v): string
     {
         return match (true) {
-            null === $v || '' === $v => 'vide', true === $v => 'oui', false === $v => 'non', default => (string) $v
+            null === $v || '' === $v => 'vide', true === $v => 'oui', false === $v => 'non', default => (string) $v,
         };
     }
 

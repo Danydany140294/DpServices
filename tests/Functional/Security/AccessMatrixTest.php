@@ -92,6 +92,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_cleaner_finish' => ['GET', [self::CLEANER]],
             'app_cleaner_mission_token' => ['GET', [self::CLEANER]],
             'app_cleaner_checklist_tick' => ['POST', [self::CLEANER]],
+            'app_cleaner_checklist_comment' => ['POST', [self::CLEANER]], // partie 1 b : mêmes garde-fous que la coche, voir ChecklistPartie1Test
             'app_cleaner_photo_upload' => ['POST', [self::CLEANER]],
             'app_cleaner_photo_delete' => ['POST', [self::CLEANER]],
             'app_cleaner_problem' => ['GET', [self::CLEANER]],
@@ -311,7 +312,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_request_validate', 'app_request_accept_modification', 'app_request_reject_modification',
             'app_request_complete', 'app_request_cancel', 'app_request_reject_completion', 'app_request_times' => ['id' => $ids['mission']],
             'app_cleaner_incident', 'app_cleaner_mission', 'app_cleaner_checklist', 'app_cleaner_photos', 'app_cleaner_finish', 'app_cleaner_photo_upload', 'app_cleaner_mission_token' => ['id' => $ids['validated']],
-            'app_cleaner_checklist_tick' => ['id' => $ids['validated'], 'item' => 1],
+            'app_cleaner_checklist_tick', 'app_cleaner_checklist_comment' => ['id' => $ids['validated'], 'item' => 1],
             'app_cleaner_photo_delete' => ['id' => $ids['validated'], 'photo' => $ids['photo']],
             'app_mission_photo' => ['id' => $ids['photo']],
             'app_request_control' => ['id' => $ids['mission']],

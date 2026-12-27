@@ -38,6 +38,15 @@ class MissionChecklistItem
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $doneAt = null;
 
+    /** Partie 1 b (28/12/2026) : commentaire court de l'agent sur la tâche. Vu seulement par l'admin (Contrôler). */
+    public const COMMENT_MAX = 300;
+
+    #[ORM\Column(length: 300, nullable: true)]
+    private ?string $comment = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $commentedAt = null;
+
     public function __construct(CleaningRequest $mission, string $room, string $label, int $position)
     {
         $this->mission = $mission;
@@ -87,6 +96,29 @@ class MissionChecklistItem
         if ($done !== $this->done) {
             $this->done = $done;
             $this->doneAt = $done ? $now : null;
+        }
+
+        return $this;
+    }
+
+    public function getComment(): ?string
+    {
+        return $this->comment;
+    }
+
+    public function getCommentedAt(): ?\DateTimeImmutable
+    {
+        return $this->commentedAt;
+    }
+
+    /** Fixe le texte (vide = effacé). Même texte renvoyé deux fois : rien ne change (file hors ligne). */
+    public function setComment(?string $comment, \DateTimeImmutable $now): static
+    {
+        $comment = null === $comment ? null : trim(preg_replace('/\s+/u', ' ', $comment) ?? '');
+        $comment = (null === $comment || '' === $comment) ? null : mb_substr($comment, 0, self::COMMENT_MAX);
+        if ($comment !== $this->comment) {
+            $this->comment = $comment;
+            $this->commentedAt = null === $comment ? null : $now;
         }
 
         return $this;
