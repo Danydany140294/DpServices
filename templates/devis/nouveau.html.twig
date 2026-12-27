@@ -75,7 +75,7 @@
                     {% else %}
                         <span class="tarif-row__price">{% include 'tarif/_prix.html.twig' with {t: tarif} only %}</span>
                     {% endif %}
-                    <input type="number" name="quantite[]" value="1" min="1" max="99"
+                    <input type="number" name="quantite[{{ tarif.id }}]" value="1" min="1" max="99"
                            class="quantite-input tarif-row__qty-input"
                            {% if tarif.surDevis %}disabled{% endif %}>
                 </div>

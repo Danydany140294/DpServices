@@ -11,6 +11,8 @@ set -eu
 
 PROJECT="${1:?projet compose}"
 ENVFILE="${2:?fichier d'environnement}"
+# Lot 11, partie 6 : sauvegardes hors du dossier du projet (/srv/backups par défaut).
+BACKUP_ROOT="${BACKUP_ROOT:-/srv/backups}"
 TAG="$(git rev-parse --short HEAD)"
 export APP_TAG="$TAG" APP_ENV_FILE="$ENVFILE"
 COMPOSE="docker compose -f compose.prod.yaml --env-file $ENVFILE -p $PROJECT"
@@ -29,8 +31,8 @@ echo "Version en service : ${PREVIOUS:-aucune} → nouvelle version : $TAG"
 
 if [ -n "$PREVIOUS" ]; then
   echo "1/5 Sauvegarde avant mise à jour…"
-  ENV_FILE="$ENVFILE" sh bin/ops/backup.sh "$PROJECT" "./backups/$PROJECT"
-  echo "$PREVIOUS" > "./backups/$PROJECT/previous-tag"
+  ENV_FILE="$ENVFILE" sh bin/ops/backup.sh "$PROJECT" "$BACKUP_ROOT/$PROJECT"
+  echo "$PREVIOUS" > "$BACKUP_ROOT/$PROJECT/previous-tag"
 fi
 
 # Session 4, point B12 : la démo et le vrai site partagent les images d'un même

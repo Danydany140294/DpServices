@@ -53,19 +53,22 @@ final class ServerValidationTest extends AppWebTestCase
 
         // Remise supérieure au total : refusée, aucun devis créé.
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
-            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [2], 'discount' => '500',
+            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 2], 'discount' => '500',
         ]);
         self::assertCount(0, $this->em->getRepository(Devis::class)->findBy(['lead' => $lead->getId()]));
 
         // Quantité négative ou démesurée : ignorée ; devis vide refusé.
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
-            '_token' => $token, 'tarif_id' => [$tarif->getId(), $tarif->getId()], 'quantite' => [-3, 100000],
+            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => -3],
+        ]);
+        $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
+            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 100000],
         ]);
         self::assertCount(0, $this->em->getRepository(Devis::class)->findBy(['lead' => $lead->getId()]));
 
         // Cas valide.
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
-            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [2], 'discount' => '10',
+            '_token' => $token, 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 2], 'discount' => '10',
         ]);
         $devis = $this->em->getRepository(Devis::class)->findBy(['lead' => $lead->getId()]);
         self::assertCount(1, $devis);

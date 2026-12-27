@@ -126,7 +126,7 @@ final class GrilleTarifaireTest extends AppWebTestCase
         $lead = $this->createLead();
         $tarif = $this->createTarif(35.0);
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
-            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [1],
+            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 1],
         ]);
         $devis = $this->em->getRepository(Devis::class)->findOneBy(['lead' => $lead->getId()]);
         self::assertNotNull($devis);
@@ -152,7 +152,7 @@ final class GrilleTarifaireTest extends AppWebTestCase
         $crawler = $this->client->request('GET', '/acquisition/devis/nouveau/'.$lead->getId());
         self::assertNotContains('Tarif à désactiver', $crawler->filter('.tarif-row__name')->each(fn ($n) => $n->text()));
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), [
-            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [1],
+            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 1],
         ]);
         self::assertCount(0, $this->em->getRepository(Devis::class)->findBy(['lead' => $lead->getId()]), 'refusé même si le formulaire est modifié');
     }

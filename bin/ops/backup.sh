@@ -25,7 +25,11 @@
 set -eu
 
 PROJECT="${1:-dpservices}"
-OUT="${2:-./backups/$PROJECT}"
+# Lot 11, partie 6 : jamais dans le dossier du projet. Par défaut $BACKUP_ROOT/<projet>, /srv/backups sinon.
+OUT="${2:-${BACKUP_ROOT:-/srv/backups}/$PROJECT}"
+case "$(realpath -m "$OUT")/" in
+  "$(realpath -m "$(pwd)")"/*) echo "Refusé : la sauvegarde ($OUT) serait dans le dossier du projet. Choisir un dossier en dehors, par exemple /srv/backups/$PROJECT."; exit 1 ;;
+esac
 KEEP_DAYS="${KEEP_DAYS:-30}"
 MIN_FREE_MB="${MIN_FREE_MB:-2048}"
 # Seul « exec » est utilisé : la version d'image n'importe pas ici.

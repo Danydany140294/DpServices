@@ -10,7 +10,7 @@ set -eu
 
 PROJECT="${1:?projet compose}"
 ENVFILE="${2:?fichier d'environnement}"
-TAG="${3:-$(cat "./backups/$PROJECT/previous-tag" 2>/dev/null || true)}"
+TAG="${3:-$(cat "${BACKUP_ROOT:-/srv/backups}/$PROJECT/previous-tag" 2>/dev/null || true)}"
 [ -n "$TAG" ] || { echo "Aucune version précédente connue : indiquez le tag."; exit 1; }
 docker image inspect "dpservices:$TAG" > /dev/null || { echo "Image dpservices:$TAG introuvable."; exit 1; }
 

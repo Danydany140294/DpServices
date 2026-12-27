@@ -58,7 +58,7 @@ final class DevisContenuTest extends AppWebTestCase
     {
         $tarif = $this->createTarif(45.0);
         $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), array_merge([
-            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [2],
+            '_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 2],
         ], $plus));
         $reponse = $this->client->getResponse();
         $this->em->clear();
@@ -134,7 +134,7 @@ final class DevisContenuTest extends AppWebTestCase
         $lead = $this->createLead();
         $tarif = $this->createTarif(45.0);
         foreach ([['logement_surface' => '-3'], ['logement_surface' => 'grand'], ['date_prevue' => '2027-02-31']] as $mauvais) {
-            $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), array_merge(['_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [1]], $mauvais));
+            $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), array_merge(['_token' => $this->csrf('devis_nouveau'.$lead->getId()), 'tarif_id' => [$tarif->getId()], 'quantite' => [$tarif->getId() => 1]], $mauvais));
         }
         self::assertCount(0, $this->em->getRepository(Devis::class)->findBy(['lead' => $lead->getId()]));
     }

@@ -32,6 +32,8 @@ final class PurgeEssais
         'google_unmatched_event' => 'événements Google non reliés',
         'owner_report_dispatch' => 'envois de rapports',
         'scheduled_task_run' => 'journaux des tâches planifiées',
+        // Lot 11, partie 6 : messages en attente (e-mails d'essai pas encore partis), à vider aussi.
+        'messenger_messages' => 'messages en attente d’envoi',
     ];
 
     public function __construct(

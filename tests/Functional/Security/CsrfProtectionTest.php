@@ -77,7 +77,7 @@ final class CsrfProtectionTest extends AppWebTestCase
             $this->client->request('POST', "/acquisition/devis/$action/".$devis->getId());
             self::assertResponseStatusCodeSame(403, "devis $action doit exiger un jeton CSRF");
         }
-        $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), ['tarif_id' => [$this->createTarif()->getId()], 'quantite' => [1]]);
+        $this->client->request('POST', '/acquisition/devis/nouveau/'.$lead->getId(), ['tarif_id' => [$t = $this->createTarif()->getId()], 'quantite' => [$t => 1]]);
         $this->assertRefused();
         self::assertSame('brouillon', $this->reload($devis)->getStatus());
     }

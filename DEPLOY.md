@@ -150,6 +150,8 @@ Photos de problèmes orphelines (session 3, point 32) : `php bin/console app:inc
 ENV_FILE=.env.prod.local sh bin/ops/backup.sh dpservices /srv/backups/dpservices
 ```
 
+Sans dossier donné, la sauvegarde va dans `$BACKUP_ROOT/<projet>` (par défaut `/srv/backups/<projet>`). Un dossier situé dans le projet est **refusé** : une sauvegarde contient des données personnelles et ne doit jamais se retrouver dans Git. `deploy.sh` et `rollback.sh` utilisent le même `BACKUP_ROOT`.
+
 - base : `pg_dump` au format personnalisé, vérifié par `pg_restore --list` avant d'être gardé ;
 - photos des logements : archive `uploads.tar.gz` ;
 - photos des problèmes signalés (partie 2 f) et photos de fin de ménage (lot 3, `var/uploads/missions`), rangées hors de la partie publique, volume `private_uploads` : archive `private-uploads.tar.gz` ;
@@ -295,7 +297,7 @@ sh bin/ops/rollback.sh dpservices .env.prod.local <tag>    # version précise
 Si la version annulée contenait des **migrations**, l'ancien code peut ne pas fonctionner avec la nouvelle structure. Dans ce cas :
 
 1. arrêter `php`, `cron` et `web` ;
-2. restaurer la sauvegarde prise par `deploy.sh` (dernier fichier de `backups/dpservices`, section 6) ;
+2. restaurer la sauvegarde prise par `deploy.sh` (dernier fichier de `/srv/backups/dpservices`, ou de `$BACKUP_ROOT/dpservices`, section 6) ;
 3. lancer `rollback.sh`.
 
 Les données saisies entre la mise à jour et le retour arrière sont alors perdues : noter l'heure de la sauvegarde.

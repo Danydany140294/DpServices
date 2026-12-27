@@ -168,6 +168,7 @@ final class TransfertTest extends AppWebTestCase
         $this->em->persist(new ProspectOpposition(hash('sha256', 'opposant@exemple.test'), 'email', 'test'));
         $this->em->flush();
         $oppositions = $this->em->getRepository(ProspectOpposition::class)->count([]);
+        $this->em->getConnection()->executeStatement("INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES ('essai', '[]', 'default', NOW(), NOW())");
 
         $sim = $this->commande('app:transfert:purger-essais', []);
         self::assertStringContainsString('Simulation', $sim->getDisplay());
@@ -185,6 +186,7 @@ final class TransfertTest extends AppWebTestCase
         $this->em->clear();
         self::assertSame(0, $this->em->getRepository(CleaningRequest::class)->count([]));
         self::assertSame(0, $this->em->getRepository(Lead::class)->count([]));
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM messenger_messages'), 'messages en attente vidés');
         self::assertNotNull($this->em->find(User::class, $owner->getId()), 'personnes gardées');
         self::assertNotNull($this->em->find(Property::class, $p->getId()), 'logements gardés');
         self::assertSame($oppositions, $this->em->getRepository(ProspectOpposition::class)->count([]), 'liste d\'opposition gardée');

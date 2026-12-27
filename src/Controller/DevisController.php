@@ -64,10 +64,12 @@ class DevisController extends AbstractController
 
             // Calcul en centimes (E25) : prix toujours lu dans le tarif, jamais dans le navigateur.
             $paires = [];
-            foreach ($tarifIds as $i => $tarifId) {
+            foreach ($tarifIds as $tarifId) {
                 // Tarif désactivé (ou inconnu) : jamais retenu, même si le formulaire a été modifié.
                 $tarif = $tarifRepo->find((int) $tarifId);
-                $paires[] = [$tarif?->isActif() ? $tarif : null, $quantites[$i] ?? null];
+                // Lot 11, partie 6 : quantité lue par tarif (quantite[ID]). Chaque ligne du formulaire envoie
+                // sa quantité, cochée ou non : les apparier par position décalait les quantités.
+                $paires[] = [$tarif?->isActif() ? $tarif : null, $quantites[(int) $tarifId] ?? null];
             }
             $calcul = $calculator->calculer($paires, $request->request->get('discount', '0'));
 
