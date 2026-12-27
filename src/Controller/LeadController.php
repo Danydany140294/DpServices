@@ -59,7 +59,7 @@ class LeadController extends AbstractController
     }
 
     #[Route('/new', name: 'app_lead_new')]
-    public function new(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger): Response
+    public function new(Request $request, EntityManagerInterface $em, LeadCategoryRepository $categoryRepo, ActivityLogService $logger, \App\Service\Acquisition\Doublons $doublons): Response
     {
         $lead = new Lead();
         $form = $this->createForm(LeadType::class, $lead, [
@@ -67,6 +67,11 @@ class LeadController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // SUITE B4 : doublon probable (e-mail, téléphone, site, nom proche) : on le montre, et on ne crée qu'après « Créer quand même ».
+        $trouves = $form->isSubmitted() && $form->isValid() ? $doublons->pourLead($lead) : [];
+        if ([] !== $trouves && !$request->request->getBoolean('doublon_confirme')) {
+            return $this->render('lead/new.html.twig', ['form' => $form, 'doublons' => $trouves], new Response(null, 422));
+        }
         if ($form->isSubmitted() && $form->isValid()) {
             $em->persist($lead);
             $em->flush();
@@ -80,7 +85,7 @@ class LeadController extends AbstractController
     }
 
     #[Route('/search', name: 'app_lead_search')]
-    public function search(Request $request, GooglePlacesService $places, LeadRepository $repo): Response
+    public function search(Request $request, GooglePlacesService $places, \App\Service\Acquisition\Doublons $doublons): Response
     {
         $query = $request->query->get('query', '');
         $city = $request->query->get('city', '');
@@ -93,25 +98,19 @@ class LeadController extends AbstractController
         if ($query && $city) {
             $raw = $places->searchPlaces($query, $city);
 
-            // J27 — Récupère tous les noms existants en base (normalisés)
-            $existingLeads = $repo->findAll();
-            $existingNames = array_map(
-                fn (Lead $l) => $this->normalizeName($l->getCompanyName()),
-                $existingLeads
-            );
-
+            // SUITE B4 : prospect déjà connu (même nom nettoyé, même site, ou nom proche), sans charger toutes les fiches.
             $results = [];
             foreach ($raw as $place) {
-                $normalized = $this->normalizeName($place['name']);
-                $isDuplicate = in_array($normalized, $existingNames);
+                $connus = $doublons->chercher(['nom' => $place['name'], 'site' => $place['website'] ?? null, 'telephone' => $place['phone'] ?? null]);
+                $isDuplicate = [] !== $connus;
 
                 // J27 — Marque le doublon
                 $place['duplicate'] = $isDuplicate;
+                $place['connu'] = $connus[0] ?? null;
 
                 // J25 — Filtres
                 if ($isDuplicate) {
-                    $lead = $this->findLeadByName($existingLeads, $normalized);
-                    $status = $lead?->getStatus();
+                    $status = $connus[0]['statut'];
 
                     $skip = false;
                     if ($ignoreKnown) {
@@ -143,22 +142,6 @@ class LeadController extends AbstractController
             'ignoreClients' => $ignoreClients,
             'ignoreLost' => $ignoreLost,
         ]);
-    }
-
-    private function normalizeName(string $name): string
-    {
-        return strtolower(trim(preg_replace('/\s+/', ' ', $name)));
-    }
-
-    private function findLeadByName(array $leads, string $normalized): ?Lead
-    {
-        foreach ($leads as $lead) {
-            if ($this->normalizeName($lead->getCompanyName()) === $normalized) {
-                return $lead;
-            }
-        }
-
-        return null;
     }
 
     #[Route('/import', name: 'app_lead_import', methods: ['POST'])]

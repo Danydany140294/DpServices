@@ -164,6 +164,9 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_score_reglages' => ['GET', $a],
             'app_score_reglages_save' => ['POST', $a],
             'app_score_apercu' => ['GET', $a],
+            'app_lead_doublons' => ['GET', $a],
+            'app_lead_fusion_apercu' => ['GET', $a],
+            'app_lead_fusion' => ['POST', $a],
             'app_leads' => ['GET', $a],
             'app_lead_new' => ['GET', $a],
             'app_lead_search' => ['GET', $a],
@@ -241,6 +244,7 @@ final class AccessMatrixTest extends AppWebTestCase
         $property = $this->createProperty($owner);
         $mission = $this->createMission($property, $cleaner, CleaningRequest::STATUS_PENDING, new \DateTime('+3 days'));
         $lead = $this->createLead();
+        $lead2 = $this->createLead();
         $devis = $this->createDevis($lead);
         $service = $this->createService();
         $activity = (new LeadActivity())->setType('CALL')->setActivityDate(new \DateTimeImmutable())->setLead($lead);
@@ -270,7 +274,7 @@ final class AccessMatrixTest extends AppWebTestCase
         $this->em->flush();
 
         $ids = [
-            'mission' => $mission->getId(), 'lead' => $lead->getId(), 'devis' => $devis->getId(),
+            'mission' => $mission->getId(), 'lead' => $lead->getId(), 'lead2' => $lead2->getId(), 'devis' => $devis->getId(),
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
             'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(), 'photo' => $finPhoto->getId(),
             'sector' => $this->em->getRepository(\App\Entity\Sector::class)->findOneBy(['name' => 'Nimes'])?->getId(),
@@ -336,7 +340,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_activation', 'app_reset_password' => ['token' => str_repeat('a', 43)],
             'app_prospect_unsubscribe' => ['id' => 1, 'sig' => str_repeat('0', 16)],
             'app_lead_show', 'app_lead_edit', 'app_lead_summarize', 'app_lead_ai_suggest', 'app_lead_convert',
-            'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms', 'app_lead_do_not_contact' => ['id' => $ids['lead']],
+            'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms', 'app_lead_do_not_contact', 'app_lead_doublons' => ['id' => $ids['lead']],
+            'app_lead_fusion_apercu', 'app_lead_fusion' => ['id' => $ids['lead'], 'autre' => $ids['lead2']],
             'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],
             'app_lead_activity_delete' => ['id' => $ids['lead'], 'activityId' => $ids['activity']],
             'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],

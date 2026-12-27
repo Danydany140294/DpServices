@@ -7,6 +7,13 @@
     <div>
         {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
             {% if demo_mode or demo_site() %}{% include '_interface/_demo_coordonnees.html.twig' only %}{% endif %}
+            {% if doublons is defined and doublons is not empty %}
+                <div class="msg msg--attention" data-doublons role="alert">
+                    <p>Ce prospect existe peut-être déjà :</p>
+                    <ul>{% for d in doublons %}<li><a href="{{ path('app_lead_show', {id: d.id}) }}">{{ d.nom }}</a> : {{ d.raisons|join(', ') }}</li>{% endfor %}</ul>
+                    <label><input type="checkbox" name="doublon_confirme" value="1"> Ce n'est pas le même : créer quand même</label>
+                </div>
+            {% endif %}
             {{ form_row(form.companyName) }}
             {{ form_row(form.contactName) }}
             {{ form_row(form.phone) }}

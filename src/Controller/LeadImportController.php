@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Lead;
 use App\Repository\LeadCategoryRepository;
 use App\Repository\LeadRepository;
+use App\Service\Acquisition\Doublons;
 use App\Service\ActivityLogService;
 use App\Service\Import\ImportException;
 use App\Service\Import\SpreadsheetRowReader;
@@ -28,6 +29,10 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 class LeadImportController extends AbstractController
 {
     use CsrfGuardTrait;
+
+    public function __construct(private readonly Doublons $doublons)
+    {
+    }
 
     private const SESSION_KEY = 'lead_import_preview';
 
@@ -82,12 +87,12 @@ class LeadImportController extends AbstractController
         }
 
         // Nouvelle vérification : un prospect a pu être créé entre l'aperçu et la confirmation.
-        $existing = $this->existingNames($repo);
+        $this->doublons->oublier();
         $imported = 0;
         $skipped = 0;
+        $vus = [];
         foreach ($analysis['toImport'] as $row) {
-            $key = mb_strtolower($row['companyName']);
-            if (isset($existing[$key])) {
+            if ($this->doublonSur($row, $vus)) {
                 ++$skipped;
                 continue;
             }
@@ -98,13 +103,15 @@ class LeadImportController extends AbstractController
             }
             $lead->setScore($scoring->calculate($lead));
             $em->persist($lead);
-            $existing[$key] = true;
             ++$imported;
         }
         $em->flush();
 
         $request->getSession()->set(self::SESSION_KEY, ['rejected' => $analysis['rejected']]);
         $summary = sprintf('%d prospect(s) importé(s), %d doublon(s) ignoré(s), %d ligne(s) rejetée(s).', $imported, count($analysis['duplicates']) + $skipped, count($analysis['rejected']));
+        if ([] !== ($analysis['possibles'] ?? [])) {
+            $summary .= sprintf(' %d nom(s) proche(s) d’un prospect existant, à vérifier.', count($analysis['possibles']));
+        }
         $logger->log('Import fichier', $summary);
         $this->addFlash('success', $summary);
 
@@ -139,20 +146,14 @@ class LeadImportController extends AbstractController
      */
     private function analyse(array $rows, LeadRepository $repo, LeadCategoryRepository $categoryRepo, ValidatorInterface $validator): array
     {
-        $existing = $this->existingNames($repo);
-        $seenInFile = [];
-        $result = ['toImport' => [], 'duplicates' => [], 'rejected' => []];
+        $vus = [];
+        $result = ['toImport' => [], 'duplicates' => [], 'rejected' => [], 'possibles' => []];
 
         foreach ($rows as $index => $data) {
             $line = $index + 2; // +1 pour l'en-tête, +1 car les tableurs commencent à 1
             $name = trim($data['entreprise'] ?? $data['nom'] ?? $data['companyname'] ?? '');
             if ('' === $name) {
                 $result['rejected'][] = ['line' => $line, 'name' => '', 'reason' => 'Nom d\'entreprise manquant'];
-                continue;
-            }
-            $key = mb_strtolower($name);
-            if (isset($existing[$key]) || isset($seenInFile[$key])) {
-                $result['duplicates'][] = ['line' => $line, 'name' => $name];
                 continue;
             }
 
@@ -186,7 +187,18 @@ class LeadImportController extends AbstractController
                 continue;
             }
 
-            $seenInFile[$key] = true;
+            // SUITE B4 : doublon sûr (même nom nettoyé, e-mail ou téléphone, en base ou plus haut dans le fichier) : ignoré.
+            // Nom seulement proche : importé, et signalé pour vérification.
+            if ($this->doublonSur($row, $vus)) {
+                $result['duplicates'][] = ['line' => $line, 'name' => $name];
+                continue;
+            }
+            foreach ($this->doublons->chercher(['nom' => $name]) as $d) {
+                if (Doublons::POSSIBLE === $d['niveau']) {
+                    $result['possibles'][] = ['line' => $line, 'name' => $name, 'existant' => $d['nom']];
+                    break;
+                }
+            }
             $result['toImport'][] = $row;
         }
 
@@ -210,13 +222,22 @@ class LeadImportController extends AbstractController
     }
 
     /** @return array<string, true> */
-    private function existingNames(LeadRepository $repo): array
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, true>  $vus clés déjà vues dans le fichier
+     */
+    private function doublonSur(array $row, array &$vus): bool
     {
-        $names = [];
-        foreach ($repo->createQueryBuilder('l')->select('l.companyName')->getQuery()->getSingleColumnResult() as $existing) {
-            $names[mb_strtolower(trim((string) $existing))] = true;
+        $cles = array_filter(['n:'.Doublons::cleNom((string) $row['companyName']), 'e:'.Doublons::email($row['email'] ?? null), 't:'.Doublons::telephone($row['phone'] ?? null)],
+            static fn (string $k) => strlen($k) > 2);
+        $sur = [] !== array_intersect_key($vus, array_flip($cles));
+        foreach ($this->doublons->chercher(['nom' => $row['companyName'], 'email' => $row['email'] ?? null, 'telephone' => $row['phone'] ?? null]) as $d) {
+            $sur = $sur || Doublons::SUR === $d['niveau'];
+        }
+        foreach ($cles as $k) {
+            $vus[$k] = true;
         }
 
-        return $names;
+        return $sur;
     }
 }
