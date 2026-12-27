@@ -33,14 +33,17 @@
     </div>
 {% endif %}
 
+{% set libelle_connexion = demo_site() ? 'Essayer la démo' : 'Connexion' %}
 <header class="vt-haut">
     <a class="vt-haut__logo" href="#contenu" aria-label="{{ entreprise.name }}, haut de page"><span class="logo__ovale" role="img" aria-label="{{ entreprise.name }}"></span></a>
     <nav class="vt-haut__nav" aria-label="Sections de la page">
         <a href="#prestations">{{ v.prestations is not empty ? 'Prestations' : 'Fonctionnement' }}</a>
         {% if paire %}<a href="#avant-apres">Avant / après</a>{% endif %}
         <a href="#contact">Contact</a>
-        <a href="{{ path('app_login') }}">Espace client</a>
     </nav>
+    {# LOT 12 (retouche 6) : connexion toujours visible, plus discrète que « Devis » (qui reste le bouton principal).
+       Écran étroit : icône seule sur le vrai site (le nom reste lu), « Démo » sur la démonstration. #}
+    <a class="btn vt-haut__connexion{{ demo_site() ? ' vt-haut__connexion--demo' }}" href="{{ path('app_login') }}" data-vitrine-connexion>{{ icon('utilisateur') }}<span class="vt-haut__connexion-long">{{ libelle_connexion }}</span>{% if demo_site() %}<span class="vt-haut__connexion-court" aria-hidden="true">Démo</span>{% endif %}</a>
     <a class="btn btn--contour vt-haut__devis" href="#devis">{{ icon('document') }}Devis</a>
 </header>
 
@@ -242,7 +245,7 @@
             <h2>Informations</h2>
             <a href="#mentions">Mentions légales</a>
             <a href="#confidentialite">Confidentialité</a>
-            <a href="{{ path('app_login') }}">Espace client</a>
+            <a href="{{ path('app_login') }}" data-pied-connexion>{{ libelle_connexion }}</a>
         </div>
     </div>
 

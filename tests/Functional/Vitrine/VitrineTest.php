@@ -265,6 +265,41 @@ final class VitrineTest extends AppWebTestCase
         return json_decode((string) $this->em->getConnection()->fetchOne('SELECT pourquoi FROM vitrine WHERE id = 1'), true, 512, \JSON_THROW_ON_ERROR);
     }
 
+    /** LOT 12 (retouche 6) : connexion toujours dans l'en-tête, même libellé dans le pied, retour au site depuis la connexion. */
+    public function testConnexionDansLEnTeteEtRetourAuSite(): void
+    {
+        // Vitrine non publiée : pas de lien « Retour au site » (« / » ramènerait à la connexion).
+        $crawler = $this->client->request('GET', '/login');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-retour-site]'));
+
+        $this->publier();
+        $crawler = $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        $bouton = $crawler->filter('.vt-haut [data-vitrine-connexion]');
+        self::assertCount(1, $bouton, 'un seul bouton de connexion dans l’en-tête, hors du menu masqué');
+        self::assertSame('/login', $bouton->attr('href'));
+        self::assertSame('Connexion', trim($bouton->filter('.vt-haut__connexion-long')->text()));
+        self::assertCount(1, $bouton->filter('svg'), 'icône de personne');
+        self::assertCount(0, $bouton->filter('.vt-haut__connexion-court'), 'pas de « Démo » sur le vrai site');
+        self::assertCount(0, $crawler->filter('.vt-haut__nav a[href="/login"]'), 'plus de doublon « Espace client » dans le menu');
+        self::assertSame('Connexion', trim($crawler->filter('[data-pied-connexion]')->text()), 'même libellé dans le pied de page');
+        self::assertStringNotContainsString('Espace client', (string) $this->client->getResponse()->getContent());
+
+        $crawler = $this->client->request('GET', '/login');
+        self::assertSame('/', $crawler->filter('[data-retour-site]')->attr('href'));
+        self::assertStringContainsString('Retour au site', $crawler->filter('[data-retour-site]')->text());
+
+        // Démonstration : « Essayer la démo », et « Démo » pour les écrans étroits (nom lu : « Essayer la démo »).
+        (new \ReflectionProperty(\App\Service\Demo\DemoSite::class, 'actif'))->setValue(static::getContainer()->get(\App\Service\Demo\DemoSite::class), true);
+        $crawler = $this->client->request('GET', '/');
+        $bouton = $crawler->filter('.vt-haut [data-vitrine-connexion]');
+        self::assertSame('Essayer la démo', trim($bouton->filter('.vt-haut__connexion-long')->text()));
+        self::assertSame('Démo', trim($bouton->filter('.vt-haut__connexion-court')->text()));
+        self::assertSame('true', $bouton->filter('.vt-haut__connexion-court')->attr('aria-hidden'));
+        self::assertSame('Essayer la démo', trim($crawler->filter('[data-pied-connexion]')->text()));
+    }
+
     private function publier(array $o = []): void
     {
         $c = $this->entreprise();

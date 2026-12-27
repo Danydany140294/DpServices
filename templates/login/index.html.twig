@@ -3,6 +3,8 @@
 {% block title %}Connexion{% endblock %}
 
 {% block formulaire %}
+    {# LOT 12 (retouche 6) : retour vers la vitrine, seulement si elle est publiée (sinon « / » ramène ici). #}
+    {% if vitrine_publiee %}<p class="cx-liens cx-retour"><a href="{{ path('app_home') }}" data-retour-site>{{ icon('gauche') }}Retour au site</a></p>{% endif %}
     {% if demo_site() %}
         {# Partie 4 : démonstration seulement, entrer en un clic dans un rôle (aucun mot de passe à connaître). #}
         <div class="cx-demo" data-demo-roles>

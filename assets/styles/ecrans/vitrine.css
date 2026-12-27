@@ -25,8 +25,23 @@
 .vt-haut__nav { display: none; margin-left: auto; gap: 4px; }
 .vt-haut__nav a { color: #F5F2E8; text-decoration: none; font-weight: 800; min-height: 44px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 12px; }
 .vt-haut__nav a:hover { background: rgba(245, 242, 232, .1); }
-.vt-haut__devis { margin-left: auto; }
-@media (min-width: 1024px) { .vt-haut { padding-inline: 40px; } .vt-haut__nav { display: flex; } .vt-haut__devis { margin-left: 8px; } }
+/* LOT 12 (retouche 6) : « Connexion » (ou « Essayer la démo ») toujours visible, sans contour : « Devis » reste le principal. */
+/* Fond sombre propre (.65) : texte à 5,3:1 au moins, même sur une photo blanche (le dégradé du haut s’efface vers le bas). */
+.vt-haut__connexion { --b-f: rgba(6, 20, 15, .65); --b-t: #F5F2E8; --b-l: transparent; margin-left: auto; min-height: 44px; min-width: 44px; padding-inline: 12px; gap: 6px; justify-content: center; white-space: nowrap; }
+.vt-haut__connexion:hover { background: rgba(6, 20, 15, .8); }
+.vt-haut__connexion .i { width: 20px; height: 20px; flex: none; }
+.vt-haut__connexion-court { display: none; }
+/* Vrai site, sous 380 px : icône seule, « Connexion » reste le nom lu. Démo, sous 440 px : « Démo » (nom lu : « Essayer la démo »). */
+@media (max-width: 379.98px) {
+  .vt-haut { gap: 8px; }
+  .vt-haut__connexion { padding-inline: 10px; }
+  .vt-haut__connexion:not(.vt-haut__connexion--demo) .vt-haut__connexion-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 439.98px) {
+  .vt-haut__connexion--demo .vt-haut__connexion-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .vt-haut__connexion--demo .vt-haut__connexion-court { display: inline; }
+}
+@media (min-width: 1024px) { .vt-haut { padding-inline: 40px; } .vt-haut__nav { display: flex; } .vt-haut__connexion { margin-left: 8px; } }
 
 /* Grande photo d'accueil */
 .vt-heros { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
