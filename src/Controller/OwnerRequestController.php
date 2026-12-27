@@ -74,7 +74,7 @@ class OwnerRequestController extends AbstractController
         foreach ([1, 2, 3, 7] as $n) {
             $d = $time->today($zone)->modify('+'.$n.' days');
             $jours[] = ['date' => $d->format('Y-m-d'), 'libelle' => match ($n) {
-                1 => 'Demain', 2 => 'Après-demain', default => $d->format('d/m')
+                1 => 'Demain', 2 => 'Après-demain', default => $d->format('d/m'),
             }];
         }
 
