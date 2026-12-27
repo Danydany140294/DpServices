@@ -84,6 +84,15 @@ final class DemoSiteTest extends AppWebTestCase
             self::assertStringNotContainsString($faux, $html);
         }
         self::assertSelectorTextContains('[data-lien-infos]', 'À propos de cette démo');
+        // LOT 12 (A3) : nom « DP Services Sud », aucun « (exemple) » ni « fictive » sur la page (hors message de démo qu’on ferme).
+        $crawler = $this->client->getCrawler();
+        $page = $crawler->filter('main')->text().' '.$crawler->filter('footer')->text().' '.$crawler->filter('title')->text();
+        self::assertStringContainsString('DP Services Sud', $page);
+        foreach (['Conciergerie Exemple', '(exemple)', 'Exemple de prestation', 'fictive', 'fictif', '(démonstration)'] as $mot) {
+            self::assertStringNotContainsStringIgnoringCase($mot, $page);
+        }
+        self::assertCount(0, $crawler->filter('main .vt-exemple'));
+
         $this->client->request('GET', '/?cp=34000');
         self::assertSelectorExists('.vt-accord a[href="/a-propos-de-la-demo#confidentialite"]');
 

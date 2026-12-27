@@ -50,7 +50,8 @@ final class DemoDataSeeder
     public const CLEANER_EMAIL = 'menage1@'.self::DEFAULT_DOMAIN;
 
     /** Nom affiché partout dans la démo : jamais celui de la vraie entreprise. */
-    public const NOM_FICTIF = 'Conciergerie Exemple (démonstration)';
+    // LOT 12 (A3) : le nom affiché au visiteur de la démo. Que c'est une démo reste dit par le message et la page « À propos ».
+    public const NOM_FICTIF = 'DP Services Sud';
 
     private const CHECKLIST = "Entrée : Sol aspiré et lavé\nCuisine : Plan de travail et évier\nCuisine : Électroménager essuyé\nSalle de bain : Douche et robinetterie\nSalle de bain : Serviettes propres\nChambre : Lits faits avec draps propres\nSéjour : Poussière et coussins";
 
@@ -308,16 +309,17 @@ final class DemoDataSeeder
             ++$devis;
         }
 
-        // Vitrine publiée, aux informations clairement fictives.
+        // Vitrine publiée. LOT 12 (A3) : textes courts et neutres, sans « (exemple) » ni promesse inventée ; les mentions
+        // (fictives, nécessaires pour publier) ne sont plus affichées sur la démo (page « À propos de cette démo »).
         $vitrine = (new Vitrine())->setTitre(self::NOM_FICTIF)
-            ->setAccroche('Entreprise fictive de démonstration : ménage et conciergerie pour locations de courte durée.')
+            ->setAccroche('Ménage et conciergerie pour locations de courte durée.')
             ->setPrestations([
-                ['nom' => 'Ménage entre deux séjours', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 35 €'],
-                ['nom' => 'Linge de maison', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 40 €'],
-                ['nom' => 'Petites interventions', 'texte' => 'Exemple de prestation (démonstration).', 'prix' => 'à partir de 25 €'],
+                ['nom' => 'Ménage entre deux séjours', 'texte' => 'Le logement nettoyé entre le départ et l’arrivée des voyageurs.', 'prix' => 'à partir de 35 €'],
+                ['nom' => 'Linge de maison', 'texte' => 'Draps et serviettes changés.', 'prix' => 'à partir de 40 €'],
+                ['nom' => 'Petites interventions', 'texte' => 'Petits services sur place, sur demande.', 'prix' => 'à partir de 25 €'],
             ])
-            ->setZoneCodesPostaux('34000, 34070, 30000')->setZoneTexte('Zone fictive de démonstration')
-            ->setHoraires('Du lundi au samedi, 8 h – 19 h (exemple)')->setDelaiReponse('Réponse sous 24 h (exemple)')->setPourquoi(Vitrine::POURQUOI_PROPOSES)
+            ->setZoneCodesPostaux('34000, 34070, 30000')->setZoneTexte('Montpellier et Nîmes')
+            ->setHoraires('Du lundi au samedi, 8 h – 19 h')->setDelaiReponse('sous 24 h')->setPourquoi(Vitrine::POURQUOI_PROPOSES)
             ->setEditeur(self::NOM_FICTIF.', société fictive')->setFormeCapital('Société fictive, sans capital')
             ->setRcs('Aucune immatriculation (démonstration)')->setDirecteurPublication('Alex Démo (personnage fictif)')
             ->setHebergeurNom('Hébergeur fictif')->setHebergeurAdresse('1 rue de l’Exemple, 00000 Démoville')->setHebergeurTelephone('06 39 98 01 99')

@@ -139,19 +139,20 @@
                     <p class="vt-intro">Chaque propriétaire a son espace : ses demandes, le suivi du ménage et les photos de fin.</p>
                 </div>
             {% endif %}
-            <figure class="vt-tel revele" aria-label="Exemple d’écran de l’espace propriétaire, données inventées">
-                <span class="vt-exemple">{{ icon('info') }}Exemple</span>
+            {# LOT 12 (A3) : sur la démo, tout est inventé et le visiteur le sait : pas de marque « Exemple » en plus. #}
+            <figure class="vt-tel revele" aria-label="{{ demo_site() ? 'Écran de l’espace propriétaire' : 'Exemple d’écran de l’espace propriétaire, données inventées' }}">
+                {% if not demo_site() %}<span class="vt-exemple">{{ icon('info') }}Exemple</span>{% endif %}
                 <div class="vt-tel__cadre" aria-hidden="true">
                     <div class="vt-tel__ecran">
                         <small>Espace propriétaire</small>
                         <b>Votre logement est prêt</b>
                         <span class="vt-tel__pastille">{{ icon('terminee') }}Terminée</span>
                         <img src="{{ photos[2].petite }}" alt="" loading="lazy" decoding="async">
-                        <span>Logement exemple · photos disponibles</span>
+                        <span>{{ demo_site() ? 'Studio Écusson' : 'Logement exemple' }} · photos disponibles</span>
                         <span class="vt-tel__btn">Voir les photos</span>
                     </div>
                 </div>
-                <figcaption>Ce que voit le propriétaire quand le ménage est contrôlé (exemple, données inventées).</figcaption>
+                <figcaption>Ce que voit le propriétaire quand le ménage est contrôlé{{ demo_site() ? '' : ' (exemple, données inventées)' }}.</figcaption>
             </figure>
         </div>
     </section>
