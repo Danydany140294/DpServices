@@ -79,13 +79,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const newStatus = this.dataset.status;
             const leadId = draggedCard.dataset.id;
+            // SUITE B2 : « Perdu » demande une raison ; sans raison, rien ne change.
+            let raison = '';
+            if (newStatus === 'LOST') {
+                raison = (window.prompt('Pourquoi ce prospect est-il perdu ?') || '').trim();
+                if (raison === '') { draggedCard = null; return; }
+            }
 
             this.querySelector('.kanban-cards').appendChild(draggedCard);
 
             fetch(`/acquisition/leads/${leadId}/kanban-status`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '{{ csrf_token('lead_kanban') }}' },
-                body: JSON.stringify({ status: newStatus })
+                body: JSON.stringify({ status: newStatus, raison: raison })
             })
             .then(res => res.json())
             .then(data => {

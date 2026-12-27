@@ -102,6 +102,14 @@ class Lead
     #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
     private ?\DateTime $nextFollowUp = null;
 
+    /** SUITE B2 : libellé de la prochaine action (« Rappeler », « Envoyer un devis »…), avec la date nextFollowUp. */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $nextAction = null;
+
+    /** SUITE B2 : raison obligatoire quand le prospect passe « Perdu ». */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $lostReason = null;
+
     #[ORM\ManyToOne(inversedBy: 'leads')]
     private ?LeadCategory $category = null;
 
@@ -404,6 +412,30 @@ class Lead
                 $devi->setLead(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getNextAction(): ?string
+    {
+        return $this->nextAction;
+    }
+
+    public function setNextAction(?string $nextAction): static
+    {
+        $this->nextAction = null !== $nextAction && '' !== trim($nextAction) ? mb_substr(trim($nextAction), 0, 120) : null;
+
+        return $this;
+    }
+
+    public function getLostReason(): ?string
+    {
+        return $this->lostReason;
+    }
+
+    public function setLostReason(?string $lostReason): static
+    {
+        $this->lostReason = null !== $lostReason && '' !== trim($lostReason) ? mb_substr(trim($lostReason), 0, 255) : null;
 
         return $this;
     }

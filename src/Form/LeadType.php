@@ -17,6 +17,9 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -93,6 +96,11 @@ class LeadType extends AbstractType
                     'À relancer' => 'TO_FOLLOW_UP',
                 ],
             ])
+            // SUITE B2 : raison obligatoire quand le prospect passe « Perdu » (contrôlée plus bas).
+            ->add('lostReason', TextType::class, [
+                'label' => 'Raison de la perte (si « Perdu »)',
+                'required' => false,
+            ])
             ->add('notes', TextareaType::class, [
                 'label' => 'Notes',
                 'required' => false,
@@ -103,7 +111,25 @@ class LeadType extends AbstractType
                 'required' => false,
                 'widget' => 'single_text',
             ])
+            ->add('nextAction', TextType::class, [
+                'label' => 'Prochaine action',
+                'required' => false,
+                'attr' => ['placeholder' => 'Rappeler, envoyer un devis…'],
+            ])
         ;
+
+        // Passage à « Perdu » : une raison est demandée (un prospect déjà perdu peut être modifié sans la retaper).
+        $avant = null;
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $e) use (&$avant): void {
+            $lead = $e->getForm()->getData();
+            $avant = $lead instanceof Lead ? $lead->getStatus() : null;
+        });
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $e) use (&$avant): void {
+            $lead = $e->getData();
+            if ($lead instanceof Lead && 'LOST' === $lead->getStatus() && 'LOST' !== $avant && null === $lead->getLostReason()) {
+                $e->getForm()->get('lostReason')->addError(new FormError('Indiquez pourquoi ce prospect est perdu.'));
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

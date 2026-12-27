@@ -360,6 +360,15 @@ class LeadController extends AbstractController
             return $this->json(['success' => false, 'error' => 'Statut inconnu.'], 400);
         }
 
+        // SUITE B2 : raison obligatoire pour « Perdu ».
+        $raison = trim((string) ($data['raison'] ?? ''));
+        if ('LOST' === $newStatus && 'LOST' !== $lead->getStatus() && '' === $raison) {
+            return $this->json(['success' => false, 'error' => 'Indiquez pourquoi ce prospect est perdu.'], 400);
+        }
+        if ('LOST' === $newStatus && '' !== $raison) {
+            $lead->setLostReason($raison)->setNextFollowUp(null)->setNextAction(null);
+        }
+
         if ($newStatus) {
             $oldStatus = $lead->getStatus();
             $lead->setStatus($newStatus);
@@ -424,6 +433,16 @@ class LeadController extends AbstractController
 
             return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
+        // SUITE B2 : raison obligatoire pour « Perdu ».
+        $raison = trim((string) $request->request->get('raison'));
+        if ('LOST' === $status && 'LOST' !== $lead->getStatus() && '' === $raison) {
+            $this->addFlash('error', 'Indiquez pourquoi ce prospect est perdu.');
+
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
+        }
+        if ('LOST' === $status && '' !== $raison) {
+            $lead->setLostReason($raison)->setNextFollowUp(null)->setNextAction(null);
+        }
         $oldStatus = $lead->getStatus();
         $lead->setStatus($status);
         $em->flush();
@@ -435,7 +454,7 @@ class LeadController extends AbstractController
     }
 
     #[Route('/{id}/activity/new', name: 'app_lead_activity_new', methods: ['GET', 'POST'])]
-    public function newActivity(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger): Response
+    public function newActivity(Lead $lead, Request $request, EntityManagerInterface $em, ActivityLogService $logger, \App\Service\Acquisition\ProchaineAction $prochaine): Response
     {
         $activity = new \App\Entity\LeadActivity();
         $activity->setLead($lead);
@@ -443,6 +462,10 @@ class LeadController extends AbstractController
         $form = $this->createForm(\App\Form\LeadActivityType::class, $activity);
         $form->handleRequest($request);
 
+        // SUITE B2 : un résultat « Négatif » rend le prospect perdu : la note sert de raison, elle est obligatoire.
+        if ($form->isSubmitted() && 'NEGATIVE' === $activity->getResult() && '' === trim((string) $activity->getNote())) {
+            $form->get('note')->addError(new \Symfony\Component\Form\FormError('Indiquez pourquoi ce prospect est perdu.'));
+        }
         if ($form->isSubmitted() && $form->isValid()) {
             // Changement de statut automatique (J12)
             $result = $activity->getResult();
@@ -458,9 +481,16 @@ class LeadController extends AbstractController
                 $lead->setStatus('CONTACTED');
             }
 
-            // Mise à jour de la date de relance
-            if ($activity->getFollowUpDate()) {
-                $lead->setNextFollowUp($activity->getFollowUpDate());
+            // SUITE B2 : prochaine action. La date saisie passe toujours avant ; sinon une action est proposée,
+            // modifiable sur la fiche. Perdu : aucune action, raison gardée.
+            $suggestion = $prochaine->suggerer((string) $activity->getType(), $result);
+            if ('LOST' === $lead->getStatus()) {
+                $lead->setLostReason($activity->getNote())->setNextFollowUp(null)->setNextAction(null);
+            } elseif ($activity->getFollowUpDate()) {
+                $lead->setNextFollowUp($activity->getFollowUpDate())->setNextAction($suggestion['libelle'] ?? 'Relancer');
+            } elseif (null !== $suggestion && !in_array($lead->getStatus(), ['CLIENT', Lead::STATUS_HORS_ZONE], true)) {
+                $lead->setNextFollowUp(\DateTime::createFromImmutable($suggestion['date']))->setNextAction($suggestion['libelle']);
+                $this->addFlash('info', sprintf('Prochaine action proposée : %s le %s. Vous pouvez la changer sur la fiche.', $suggestion['libelle'], $suggestion['date']->format('d/m/Y')));
             }
 
             $em->persist($activity);
