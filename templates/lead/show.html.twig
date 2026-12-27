@@ -142,7 +142,7 @@
                     <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">{{ icon('document') }}Nouveau devis</a>
                     <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">{{ icon('liste') }}Voir les devis</a>
                     {% if lead.status != 'CLIENT' %}
-                    <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire sera créé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
+                    <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire et son logement seront créés (ou repris s’ils existent). Aucun accès ne sera envoyé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
                         <input type="hidden" name="_token" value="{{ csrf_token('lead_convert' ~ lead.id) }}">
                         <button type="submit" class="btn btn--block btn--confirm">
                             {{ icon('coche') }}Convertir en client

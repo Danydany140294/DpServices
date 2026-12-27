@@ -271,51 +271,31 @@ class LeadController extends AbstractController
         return $this->redirectToRoute('devis_nouveau', ['leadId' => $lead->getId()]);
     }
 
+    /** SUITE B6 : aperçu de la conversion (propriétaire, logement, doublons évités), sans rien enregistrer. */
+    #[Route('/{id}/convert/apercu', name: 'app_lead_convert_apercu', methods: ['GET'])]
+    public function convertApercu(Lead $lead, Request $request, \App\Service\Acquisition\ConversionClient $conversion): Response
+    {
+        return $this->json($conversion->apercu($lead, $request->query->all()));
+    }
+
+    /**
+     * SUITE B6 : conversion guidée. Les champs envoyés (prenom, nom, email, telephone, logement_nom, logement_adresse,
+     * logement_ville) remplacent ceux pré-remplis. Aucun accès n'est envoyé : le lien part depuis Utilisateurs.
+     */
     #[Route('/{id}/convert', name: 'app_lead_convert', methods: ['POST'])]
-    public function convert(
-        Lead $lead,
-        Request $request,
-        EntityManagerInterface $em,
-        ActivityLogService $logger,
-        \App\Service\AccountActivationService $activation,
-    ): Response {
+    public function convert(Lead $lead, Request $request, \App\Service\Acquisition\ConversionClient $conversion): Response
+    {
         $this->denyUnlessCsrf('lead_convert'.$lead->getId(), $request);
-        if (!$lead->getEmail()) {
-            $this->addFlash('error', 'Impossible de convertir : ce prospect n\'a pas d\'email.');
-
-            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-        }
-
-        $existingUser = $em->getRepository(\App\Entity\User::class)->findOneBy(['email' => $lead->getEmail()]);
-        if ($existingUser) {
-            $this->addFlash('error', 'Un compte existe déjà avec cet email.');
-
-            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
-        }
-
-        $user = new \App\Entity\User();
-        $user->setEmail($lead->getEmail());
-        $user->setRoles(['ROLE_OWNER']);
-
-        $nameParts = explode(' ', $lead->getContactName() ?? $lead->getCompanyName(), 2);
-        $user->setFirstname($nameParts[0] ?? $lead->getCompanyName());
-        $user->setLastname($nameParts[1] ?? '');
-        $user->setPhone($lead->getPhone());
-
-        // Décision 7 : pas de mot de passe temporaire, un lien d'activation est envoyé.
-        $activation->createToken($user);
-        $em->persist($user);
-
-        $lead->setStatus('CLIENT');
-        $em->flush();
-
-        $logger->log('Prospect converti en client', $lead->getCompanyName().' → '.$lead->getEmail());
+        $saisie = array_intersect_key($request->request->all(), array_flip(['prenom', 'nom', 'email', 'telephone', 'logement_nom', 'logement_adresse', 'logement_ville']));
         try {
-            $activation->sendActivationLink($user);
-            $this->addFlash('success', $lead->getCompanyName().' converti en client. Un lien d\'activation valable 48 h a été envoyé à '.$user->getEmail().'.');
-        } catch (\Throwable) {
-            $this->addFlash('error', $lead->getCompanyName().' converti en client, mais le lien d\'activation n\'a pas pu être envoyé : utilisez « Renvoyer le lien » dans Utilisateurs.');
+            $r = $conversion->convertir($lead, $saisie);
+        } catch (\DomainException $e) {
+            $this->addFlash('error', 'Conversion impossible : '.$e->getMessage());
+
+            return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
         }
+        $this->addFlash('success', sprintf('%s converti en client (%s, logement « %s »). Aucun lien d\'activation n\'a été envoyé : envoyez-le depuis Utilisateurs quand vous le décidez.',
+            $lead->getCompanyName(), $r['cree'] ? 'compte créé' : 'compte existant repris', $r['logement']->getName()));
 
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }

@@ -129,14 +129,14 @@ final class AccountActivationTest extends AppWebTestCase
         self::assertEmailCount(0);
     }
 
-    public function testLeadConversionSendsActivationLinkAndShowsNoPassword(): void
+    /** SUITE B6 : la conversion ne donne plus aucun accès ; le lien part seulement depuis Utilisateurs. */
+    public function testLeadConversionSendsNoAccessAndShowsNoPassword(): void
     {
         $lead = $this->createLead(['email' => 'client.converti@example.test']);
         $this->login($this->createUser('ROLE_ADMIN'));
         $this->client->request('POST', '/acquisition/leads/'.$lead->getId().'/convert', ['_token' => $this->csrf('lead_convert'.$lead->getId())]);
         self::assertResponseRedirects();
-        self::assertEmailCount(1);
-        $this->activationUrlFromEmail();
+        self::assertEmailCount(0);
 
         $this->client->followRedirect();
         self::assertSelectorTextNotContains('body', 'Mot de passe temporaire');
