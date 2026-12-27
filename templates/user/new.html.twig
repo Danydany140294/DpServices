@@ -17,6 +17,7 @@
         </div>
 
         {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'form-card__body', 'data-garde': ''}}) }}
+            {% if demo_mode or demo_site() %}{% include '_interface/_demo_coordonnees.html.twig' only %}{% endif %}
             <div class="form-grid-2">
                 {{ form_row(form.firstname) }}
                 {{ form_row(form.lastname) }}

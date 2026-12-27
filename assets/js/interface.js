@@ -320,3 +320,15 @@ document.querySelectorAll('[data-reprendre-proposes]').forEach((bouton) => {
     (premier ?? zone.querySelector('input[data-propose]'))?.focus();
   });
 });
+
+// LOT 12 : message de la démo fermé d'un geste. Cookie de session (aucune date d'expiration) : il reste fermé
+// sur toutes les pages jusqu'à la fin de la visite, et le serveur ne l'envoie plus (rien ne clignote au chargement).
+document.addEventListener('click', (e) => {
+    const bouton = e.target.closest('[data-demo-bandeau-fermer]');
+    if (!bouton) return;
+    const sur = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `dp_demo_bandeau=ferme; path=/; SameSite=Lax${sur}`;
+    bouton.closest('[data-demo-bandeau]')?.remove();
+    // Le focus ne se perd pas : il passe au contenu de la page.
+    document.getElementById('contenu')?.focus({ preventScroll: true });
+});

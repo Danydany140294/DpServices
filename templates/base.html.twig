@@ -90,8 +90,11 @@
                 {% if external_simulation and not demo_mode and nav.espace == 'admin' %}
                     <p class="bandeau-mode simulation-banner" role="status">{{ icon('info') }}Mode simulation : aucun SMS, e-mail, appel Google ou Mistral réel n'est envoyé (EXTERNAL_SIMULATION=1).</p>
                 {% endif %}
-                {% if demo_mode %}
-                    <p class="bandeau-mode" role="status">{{ icon('info') }}Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé. N'y écrivez jamais de vraies coordonnées.</p>
+                {# LOT 12 : une ligne courte et une croix. Fermé, il n’est plus envoyé par le serveur jusqu’à la fin de la visite
+                   (cookie de session dp_demo_bandeau) : ni clignotement ni décalage au chargement des pages suivantes.
+                   Le rappel « pas de vraies coordonnées » est près des formulaires (_interface/_demo_coordonnees). #}
+                {% if (demo_mode or demo_site()) and app.request.cookies.get('dp_demo_bandeau') != 'ferme' %}
+                    <p class="bandeau-mode bandeau-mode--demo" data-demo-bandeau>{{ icon('info') }}<span>Démo : données fictives, remises à zéro toutes les 6 h.</span><button type="button" class="bandeau-mode__fermer" data-demo-bandeau-fermer aria-label="Fermer le message de démonstration">{{ icon('croix') }}</button></p>
                 {% endif %}
                 {% if demo_lecture_seule() %}<p class="alerte alerte--info" role="status" data-demo-lecture>{{ icon('oeil') }}<span>Démonstration : cette page se consulte, mais rien n’y est enregistré.</span></p>{% endif %}
                 {% include '_interface/_messages.html.twig' %}

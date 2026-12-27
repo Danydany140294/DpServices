@@ -18,6 +18,7 @@ use App\Service\Demo\DemoDataSeeder;
 use App\Service\Demo\DemoSite;
 use App\Tests\Support\AppWebTestCase;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -173,5 +174,27 @@ final class DemoProtectionsTest extends AppWebTestCase
         $this->em->getConnection()->executeStatement('UPDATE "user" SET created_at = created_at + INTERVAL \'1 hour\' WHERE email = ?', [DemoDataSeeder::ADMIN_EMAIL]);
         $this->client->request('POST', '/notifications/read-all', [], [], ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(401);
+    }
+
+    /** LOT 12 : message court avec une croix ; fermé, il n’est plus envoyé ; le rappel est près des formulaires. */
+    public function testMessageDeLaDemoCourtFermableEtRappelPresDesFormulaires(): void
+    {
+        $this->login($this->admin());
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertSelectorTextSame('[data-demo-bandeau] span', 'Démo : données fictives, remises à zéro toutes les 6 h.');
+        self::assertSame('Fermer le message de démonstration', $crawler->filter('[data-demo-bandeau-fermer]')->attr('aria-label'));
+        self::assertSame('button', $crawler->filter('[data-demo-bandeau-fermer]')->attr('type'));
+
+        $this->client->getCookieJar()->set(new Cookie('dp_demo_bandeau', 'ferme'));
+        foreach (['/admin', '/admin/properties', '/admin/users/new'] as $page) {
+            $this->client->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            self::assertSelectorNotExists('[data-demo-bandeau]', $page);
+        }
+        // Rappel des coordonnées : création de compte, puis nouveau prospect.
+        self::assertSelectorExists('form [data-demo-coordonnees]');
+        $this->client->request('GET', '/acquisition/leads/new');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form [data-demo-coordonnees]');
     }
 }
