@@ -131,6 +131,22 @@
 .dem-plus__menu .dem-plus__danger { color: var(--danger); }
 .espace-admin .contenu .dem-barre .filters.dem-filtres { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; flex: 1 1 420px; }
 .espace-admin .contenu .dem-barre .dem-filtres .filters__form { display: flex; flex-wrap: nowrap; gap: 6px; padding: 0; background: none; border: 0; box-shadow: none; }
-.espace-admin .contenu .dem-barre .dem-filtres select { flex: 1 1 160px; min-width: 0; }
-.espace-admin .contenu .dem-barre .dem-filtres input[type="date"] { flex: 0 1 170px; min-width: 0; }
-@media (max-width: 700px) { .espace-admin .contenu .dem-barre .dem-filtres .filters__form { flex-wrap: wrap; } }
+/* LOT 12 (A2) : ces largeurs ne valent que sur grand écran. Sur téléphone, le formulaire passe en colonne (listes.css) :
+   « flex: 1 1 160px » y devenait une HAUTEUR (champs de 160 à 170 px). En colonne, la règle commune « flex: none » s'applique. */
+@media (min-width: 769px) {
+  .espace-admin .contenu .dem-barre .dem-filtres select { flex: 1 1 160px; min-width: 0; }
+  .espace-admin .contenu .dem-barre .dem-filtres input[type="date"] { flex: 0 1 170px; min-width: 0; }
+  .dem-date { display: contents; }
+  .dem-date > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 768px) {
+  .espace-admin .contenu .dem-barre .dem-filtres .filters__form { flex-wrap: wrap; position: relative; }
+  /* Libellé « Statut » lu seulement : gardé dans le formulaire (sinon la page défilait de côté). */
+  .dem-filtres .filters__form > .sr-only { top: 0; left: 0; }
+  .dem-filtres select, .dem-filtres input[type="date"] { min-height: 48px; max-width: 100%; min-width: 0; }
+  /* Le champ date d'iOS est vide tant qu'on n'y touche pas : libellé « Date » et icône toujours visibles. */
+  .dem-date { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+  .dem-date > label { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 700; font-size: 16px; color: var(--texte); }
+  .dem-date > label .i { width: 22px; height: 22px; }
+  .dem-date > input[type="date"] { flex: 1 1 auto; width: auto; }
+}

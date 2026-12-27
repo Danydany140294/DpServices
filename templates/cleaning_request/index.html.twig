@@ -27,8 +27,8 @@
                     <option value="{{ code }}" {{ currentStatus == code ? 'selected' : '' }}>{{ label }}</option>
                 {% endfor %}
             </select>
-            <label class="sr-only" for="dem-date">Date</label>
-            <input type="date" name="date" id="dem-date" value="{{ currentDate }}">
+            {# LOT 12 (A2) : sur téléphone, libellé « Date » et icône visibles (le champ d'iOS est vide sans valeur). #}
+            <span class="dem-date"><label for="dem-date">{{ icon('calendrier') }}<span>Date</span></label><input type="date" name="date" id="dem-date" value="{{ currentDate }}"></span>
             {% for k in ['overdue', 'unassigned', 'pastPending', 'inactiveOwner'] %}{% if app.request.query.getBoolean(k) %}<input type="hidden" name="{{ k }}" value="1">{% endif %}{% endfor %}
             <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('filtre') }}Filtrer</button>
             <a href="{{ path('app_requests') }}" class="filters__reset btn btn--discret btn--petit">Réinitialiser</a>

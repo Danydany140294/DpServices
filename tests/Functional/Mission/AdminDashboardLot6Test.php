@@ -21,6 +21,19 @@ final class AdminDashboardLot6Test extends AppWebTestCase
         $this->em->flush();
     }
 
+    /** LOT 12 (A2) : filtres de la page Demandes, le champ date a un libellé visible et une icône (vide sur iOS sinon). */
+    public function testFiltreDateAvecLibelleVisible(): void
+    {
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $crawler = $this->client->request('GET', '/admin/requests');
+        self::assertResponseIsSuccessful();
+        $libelle = $crawler->filter('.dem-filtres .dem-date > label[for="dem-date"]');
+        self::assertCount(1, $libelle);
+        self::assertSame('Date', trim($libelle->text()));
+        self::assertCount(1, $libelle->filter('svg'), 'icône de calendrier');
+        self::assertCount(1, $crawler->filter('.dem-date > input[type="date"]#dem-date'));
+    }
+
     public function testProposesFreeAgentOfSameSectorAndValidatesWithIt(): void
     {
         $admin = $this->createUser('ROLE_ADMIN');

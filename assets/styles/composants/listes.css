@@ -48,7 +48,8 @@
 .filters__reset:hover { background: var(--vert-doux); }
 /* Téléphone (dernière retouche du lot 2) : les filtres prennent toute la largeur, l'un sous l'autre. */
 .filters:has(> .filters__form) { display: block; }
-@media (max-width: 767px) {
+/* LOT 12 (A2) : 768 px compris, comme ajustements-ecrans.css (sinon, à 768 px pile, la base « 260px » devenait une hauteur). */
+@media (max-width: 768px) {
   .filters__form { flex-direction: column; align-items: stretch; margin: 0; }
   .filters__form > * { width: 100%; max-width: none; margin: 0; }
   .filters__form select, .filters__form input[type="date"], .filters__form input[type="text"], .filters__form input[type="search"], .filters__form input[type="month"], .filters__form input[type="week"] { flex: none; width: 100%; min-width: 0; }
