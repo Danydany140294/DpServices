@@ -83,6 +83,10 @@ class CompanySettings
     private bool $monthlyReportAutoSend = false;
 
     /** Session 4, point A2 : relances automatiques des devis. Désactivées par défaut. */
+    /** SUITE B3 : réglages du score (villes de la zone, points). Lus par App\Service\Acquisition\ReglagesScore. */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $scoreReglages = null;
+
     #[ORM\Column(options: ['default' => false])]
     private bool $quoteReminderEnabled = false;
 
@@ -388,6 +392,20 @@ class CompanySettings
     {
         $v = null === $v ? null : trim($v);
         $this->quoteConditions = '' === $v ? null : $v;
+
+        return $this;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getScoreReglages(): ?array
+    {
+        return $this->scoreReglages;
+    }
+
+    /** @param array<string, mixed>|null $reglages */
+    public function setScoreReglages(?array $reglages): static
+    {
+        $this->scoreReglages = $reglages;
 
         return $this;
     }

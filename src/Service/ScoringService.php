@@ -3,68 +3,68 @@
 namespace App\Service;
 
 use App\Entity\Lead;
+use App\Service\Acquisition\ReglagesScore;
+use App\Service\Company\CompanySettingsProvider;
 
 use function Symfony\Component\String\u;
 
 /**
  * Score d'un prospect, sur 100 (critères documentés dans docs/SCORE_PROSPECTS.md).
  *
- * Point E29 : les points n'ont PAS été changés. Seules corrections :
- *  - la ville est comparée sans accents, sans majuscules et sans espaces autour
- *    (« Nîmes », « Nimes », « NÎMES » et « nimes » donnent le même score ;
- *    avant, il fallait l'accent : « Nimes » ou « NÎMES » ne comptaient pas) ;
- *  - le détail du calcul est disponible (explain) pour la fiche prospect.
- *
- * À DÉCIDER : LeadCategory::scoreBonus (en base, modifiable) n'est pas utilisé ;
- * les points de catégorie sont ceux, fixes, de CATEGORY_POINTS.
+ * SUITE B3 : les points et les villes de la zone viennent de Paramètres (ReglagesScore), aucune ville n'est
+ * plus écrite ici. Points par défaut inchangés ; la migration a recopié les 5 villes d'avant.
+ * Décision sur LeadCategory::scoreBonus : il n'est PAS utilisé (deux réglages pour la même chose seraient
+ * source d'erreur) ; les points par catégorie se règlent dans Paramètres. La colonne est gardée en base
+ * (aucune suppression de données).
  */
 class ScoringService
 {
-    /** Mot cherché dans le nom de la catégorie => points (premier trouvé). */
-    public const CATEGORY_POINTS = [
-        'Airbnb' => 50,
-        'locative' => 30,
-        'immobilière' => 20,
-        'saisonnière' => 20,
-        'Hôtellerie' => 20,
-        'professionnel' => 15,
-        'particulier' => 10,
-    ];
-
-    /** Villes prioritaires, écrites sans accents ni majuscules. */
-    public const PRIORITY_CITIES = ['montpellier', 'nimes', 'sete', 'beziers', 'perpignan'];
-
-    public function calculate(Lead $lead): int
+    public function __construct(private readonly ?CompanySettingsProvider $company = null)
     {
-        return min(100, array_sum(array_column($this->explain($lead), 'points')));
+    }
+
+    public function reglages(): ReglagesScore
+    {
+        return ReglagesScore::depuis($this->company?->get()->getScoreReglages());
+    }
+
+    public function calculate(Lead $lead, ?ReglagesScore $reglages = null): int
+    {
+        return min(100, array_sum(array_column($this->explain($lead, $reglages), 'points')));
     }
 
     /**
-     * Détail du calcul : une ligne par critère, rempli ou non.
+     * Détail du calcul, en français : une ligne par critère, rempli ou non.
      *
      * @return list<array{critere: string, valeur: string, points: int}>
      */
-    public function explain(Lead $lead): array
+    public function explain(Lead $lead, ?ReglagesScore $reglages = null): array
     {
+        $r = ($reglages ?? $this->reglages())->valeurs;
         $category = (string) $lead->getCategory()?->getName();
         $categoryPoints = 0;
-        foreach (self::CATEGORY_POINTS as $word => $points) {
-            if (str_contains($category, $word)) {
+        foreach ($r['categories'] as $word => $points) {
+            if (str_contains($category, (string) $word)) {
                 $categoryPoints = $points;
                 break;
             }
         }
 
         $rating = $lead->getGoogleRating();
-        $reviews = $lead->getGoogleReviews();
+        $reviews = (int) $lead->getGoogleReviews();
         $city = (string) $lead->getCity();
+        $villes = array_map(self::normalizeCity(...), $r['villes']);
+        $note = number_format($r['note_min'], 1, ',', '');
 
         return [
             ['critere' => 'Catégorie', 'valeur' => '' !== $category ? $category : 'aucune', 'points' => $categoryPoints],
-            ['critere' => 'Note Google ≥ 4,5', 'valeur' => null !== $rating ? number_format((float) $rating, 1, ',', '') : 'inconnue', 'points' => $rating >= 4.5 ? 10 : 0],
-            ['critere' => 'Avis Google (50 et plus : 10, 100 et plus : 20)', 'valeur' => null !== $reviews ? (string) $reviews : 'inconnu', 'points' => $reviews >= 100 ? 20 : ($reviews >= 50 ? 10 : 0)],
-            ['critere' => 'Site web renseigné', 'valeur' => $lead->getWebsite() ? 'oui' : 'non', 'points' => $lead->getWebsite() ? 10 : 0],
-            ['critere' => 'Ville prioritaire', 'valeur' => '' !== $city ? $city : 'inconnue', 'points' => in_array(self::normalizeCity($city), self::PRIORITY_CITIES, true) ? 10 : 0],
+            ['critere' => 'Note Google ≥ '.$note, 'valeur' => null !== $rating ? number_format((float) $rating, 1, ',', '') : 'inconnue', 'points' => null !== $rating && $rating >= $r['note_min'] ? $r['points_note'] : 0],
+            ['critere' => sprintf('Avis Google (%d et plus : %d, %d et plus : %d)', $r['avis_palier_1'], $r['points_avis_1'], $r['avis_palier_2'], $r['points_avis_2']),
+                'valeur' => null !== $lead->getGoogleReviews() ? (string) $reviews : 'inconnu',
+                'points' => null === $lead->getGoogleReviews() ? 0 : ($reviews >= $r['avis_palier_2'] ? $r['points_avis_2'] : ($reviews >= $r['avis_palier_1'] ? $r['points_avis_1'] : 0))],
+            ['critere' => 'Site web renseigné', 'valeur' => $lead->getWebsite() ? 'oui' : 'non', 'points' => $lead->getWebsite() ? $r['points_site'] : 0],
+            ['critere' => [] === $villes ? 'Ville de la zone (aucune ville réglée dans Paramètres)' : 'Ville de la zone', 'valeur' => '' !== $city ? $city : 'inconnue',
+                'points' => in_array(self::normalizeCity($city), $villes, true) ? $r['points_ville'] : 0],
         ];
     }
 

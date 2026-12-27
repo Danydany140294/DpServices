@@ -10,9 +10,13 @@ Calcul : `src/Service/ScoringService.php`. Le détail apparaît sur la fiche du 
 | Avis Google : 50 à 99 | +10 |
 | Avis Google : 100 et plus | +20 |
 | Site web renseigné | +10 |
-| Ville prioritaire : Montpellier, Nîmes, Sète, Béziers, Perpignan | +10 |
+| Ville de la zone (liste réglée dans Paramètres) | +10 |
 
 Le total est plafonné à 100.
+
+**Depuis décembre 2026 (SUITE B3)**, les points ci-dessus sont les valeurs par défaut : ils se règlent dans Paramètres (`company_settings.score_reglages`, route `/acquisition/score/reglages`), de 0 à 100 chacun. Aucune ville n'est écrite dans le code : la migration `Version20261230100000` a recopié Montpellier, Nîmes, Sète, Béziers et Perpignan, pour que rien ne change tout seul. Sans aucune ville réglée, le critère vaut 0 et la fiche le dit.
+
+`LeadCategory::scoreBonus` n'est pas utilisé (décision B3 : un seul endroit pour régler les points). La colonne reste en base.
 
 Points de catégorie : le nom de la catégorie est lu dans l'ordre du tableau, et le premier mot trouvé l'emporte.
 
@@ -34,7 +38,7 @@ Avant la correction de décembre 2026 (point E29), il fallait l'accent : « Nîm
 
 ## Recalculer
 
-Le score est enregistré au moment de l'import ou de la recherche automatique. Après un changement de règle, utiliser le bouton « Recalculer tous les scores » dans la liste des prospects.
+Le score est enregistré au moment de l'import ou de la recherche automatique. Après un changement de règle, utiliser le bouton « Recalculer tous les scores » dans la liste des prospects. Avant, `/acquisition/score/apercu-recalcul` dit combien de scores changeraient, avec les plus gros écarts, sans rien enregistrer.
 La fiche signale quand le score enregistré diffère du calcul actuel.
 
 ## À décider

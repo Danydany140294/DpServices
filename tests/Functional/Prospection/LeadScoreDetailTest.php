@@ -13,7 +13,7 @@ final class LeadScoreDetailTest extends AppWebTestCase
         $lead = $this->createLead(['city' => 'Nimes', 'score' => 0, 'setters' => ['setWebsite' => 'https://exemple.fr']]);
         $this->client->request('GET', '/acquisition/leads/'.$lead->getId());
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.score-detail', 'Ville prioritaire');
+        self::assertSelectorTextContains('.score-detail', 'Ville de la zone');
         self::assertSelectorTextContains('.score-detail', 'Site web renseigné');
         self::assertSelectorTextContains('.score-detail', '20');
         self::assertSelectorTextContains('.score-detail__stale', 'Score enregistré : 0');

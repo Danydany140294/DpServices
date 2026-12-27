@@ -213,11 +213,14 @@ class LeadController extends AbstractController
     public function rescoreAll(Request $request, LeadRepository $repo, EntityManagerInterface $em, ScoringService $scoring, ActivityLogService $logger): Response
     {
         $this->denyUnlessCsrf('lead_rescore_all', $request);
-        $leads = $repo->findAll();
+        // SUITE B3 : mêmes réglages pour tous, parcours par paquets (2 000 prospects sans tout garder en mémoire).
+        $reglages = $scoring->reglages();
         $count = 0;
-        foreach ($leads as $lead) {
-            $lead->setScore($scoring->calculate($lead));
-            ++$count;
+        foreach ($em->createQuery('SELECT l FROM '.Lead::class.' l ORDER BY l.id')->toIterable() as $lead) {
+            $lead->setScore($scoring->calculate($lead, $reglages));
+            if (0 === ++$count % 200) {
+                $em->flush();
+            }
         }
         $em->flush();
         $logger->log('Recalcul global scores', $count.' prospects mis à jour');
