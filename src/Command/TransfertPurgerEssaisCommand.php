@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Service\Demo\DemoSite;
 use App\Service\Transfert\PurgeEssais;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:transfert:purger-essais', description: 'Efface les essais avant l\'ouverture (simulation, puis --appliquer avec une sauvegarde).')]
 final class TransfertPurgerEssaisCommand extends Command
 {
-    public function __construct(private readonly PurgeEssais $purge)
+    public function __construct(private readonly PurgeEssais $purge, private readonly DemoSite $demo)
     {
         parent::__construct();
     }
@@ -32,6 +33,12 @@ final class TransfertPurgerEssaisCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        // Lot 11, partie 5 : jamais sur la base de démonstration (elle se remplace avec app:demo:reset).
+        if ($this->demo->actif()) {
+            $io->error(DemoSite::REFUS_COMMANDE);
+
+            return Command::FAILURE;
+        }
         $comptes = $this->purge->compter();
         $io->title('Essais à effacer');
         $io->table(['Élément', 'Nombre'], array_map(fn ($k, $v) => [$k, $v], array_keys($comptes), $comptes));

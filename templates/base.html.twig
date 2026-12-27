@@ -91,8 +91,9 @@
                     <p class="bandeau-mode simulation-banner" role="status">{{ icon('info') }}Mode simulation : aucun SMS, e-mail, appel Google ou Mistral réel n'est envoyé (EXTERNAL_SIMULATION=1).</p>
                 {% endif %}
                 {% if demo_mode %}
-                    <p class="bandeau-mode" role="status">{{ icon('info') }}Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé.</p>
+                    <p class="bandeau-mode" role="status">{{ icon('info') }}Démonstration : données inventées, remises à zéro toutes les 6 heures. Aucun SMS, e-mail ni appel Google n'est réellement envoyé. N'y écrivez jamais de vraies coordonnées.</p>
                 {% endif %}
+                {% if demo_lecture_seule() %}<p class="alerte alerte--info" role="status" data-demo-lecture>{{ icon('oeil') }}<span>Démonstration : cette page se consulte, mais rien n’y est enregistré.</span></p>{% endif %}
                 {% include '_interface/_messages.html.twig' %}
                 {% block body %}{% endblock %}
             </main>

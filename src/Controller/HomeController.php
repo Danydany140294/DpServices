@@ -34,6 +34,8 @@ class HomeController extends AbstractController
     }
 
     private const DELAI_MIN_SECONDES = 3;
+    /** Lot 11, partie 5 : nom enregistré à la place de celui du visiteur, en démonstration seulement. */
+    public const NOM_DEMO = 'Visiteur de la démonstration';
 
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function index(Request $request, VitrineProvider $vitrine, SitePhotoLibrary $photos, AmbiancePhotos $ambiance): Response
@@ -65,6 +67,7 @@ class HomeController extends AbstractController
         ScoringService $scoring,
         NotificationService $notifications,
         \App\Service\Vitrine\VitrineAlerteAdmins $alerte,
+        \App\Service\Demo\DemoSite $demo,
         #[Autowire(service: 'limiter.vitrine_devis_ip')] RateLimiterFactory $limiteIp,
     ): Response {
         // Pas de formulaire public tant que la vitrine n'est pas publiée ; et une personne connectée n'en a pas besoin.
@@ -139,12 +142,18 @@ class HomeController extends AbstractController
         if ([] !== $erreurs) {
             return $this->page($request, $vitrine, $photos, $ambiance, false, $valeurs, $erreurs, new Response(null, 422));
         }
+        // Lot 11, partie 5 : en démonstration, ni coordonnées ni message ne sont gardés (seul le code postal,
+        // pour montrer la demande dans l'acquisition). Le visiteur en est prévenu sur le formulaire.
+        $enDemo = $demo->actif();
+        if ($enDemo) {
+            $valeurs = ['cp' => $cp, 'nom' => self::NOM_DEMO, 'telephone' => '', 'email' => '', 'besoin' => ''];
+        }
 
         // Pas de doublon : même e-mail ou même téléphone déjà reçu de la vitrine dans les 24 dernières heures.
         $source = $horsZone ? 'vitrine-hors-zone' : 'vitrine';
         if (!$this->dejaRecu($em, $valeurs['email'], $valeurs['telephone'])) {
             $lead = new Lead();
-            $nom = $horsZone ? ($valeurs['email']) : $valeurs['nom'];
+            $nom = $horsZone && !$enDemo ? $valeurs['email'] : $valeurs['nom'];
             $lead->setCompanyName(mb_substr($nom, 0, 255));
             $lead->setContactName($horsZone ? null : mb_substr($valeurs['nom'], 0, 255));
             $lead->setEmail('' !== $valeurs['email'] ? $valeurs['email'] : null);
@@ -167,7 +176,7 @@ class HomeController extends AbstractController
             // Partie 5 : e-mail aux administrateurs en plus de la notification (réglable dans Paramètres).
             $alerte->envoyer($lead, $horsZone);
         }
-        $this->addFlash('vitrine_ok', $horsZone ? 'Merci, nous vous écrirons si nous intervenons un jour dans votre secteur.' : $this->merci($vitrine));
+        $this->addFlash('vitrine_ok', ($horsZone ? 'Merci, nous vous écrirons si nous intervenons un jour dans votre secteur.' : $this->merci($vitrine)).($enDemo ? ' Démonstration : seul le code postal a été gardé.' : ''));
 
         return $retour;
     }

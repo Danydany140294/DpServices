@@ -20,6 +20,11 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '1 hour'
+        # Lot 11, partie 5 : démonstration seulement, envois (POST) répétés depuis une même connexion.
+        demo_envois_ip:
+            policy: sliding_window
+            limit: 120
+            interval: '10 minutes'
 
 # En test : compteur dans un cache à part, vidé au début de chaque test de HealthTest.
 when@test:
@@ -29,6 +34,8 @@ when@test:
                 cache.health_limiter_test:
                     adapter: cache.adapter.filesystem
                 cache.vitrine_limiter_test:
+                    adapter: cache.adapter.filesystem
+                cache.demo_limiter_test:
                     adapter: cache.adapter.filesystem
         rate_limiter:
             health_ip:
@@ -41,3 +48,8 @@ when@test:
                 limit: 5
                 interval: '1 hour'
                 cache_pool: cache.vitrine_limiter_test
+            demo_envois_ip:
+                policy: sliding_window
+                limit: 120
+                interval: '10 minutes'
+                cache_pool: cache.demo_limiter_test

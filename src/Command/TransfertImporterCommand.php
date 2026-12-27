@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\Service\Demo\DemoSite;
 use App\Service\Transfert\Transfert;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -19,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:transfert:importer', description: 'Importe un export (simulation, puis --appliquer) sur un site neuf.')]
 final class TransfertImporterCommand extends Command
 {
-    public function __construct(private readonly Transfert $transfert)
+    public function __construct(private readonly Transfert $transfert, private readonly DemoSite $demo)
     {
         parent::__construct();
     }
@@ -33,6 +34,12 @@ final class TransfertImporterCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        // Lot 11, partie 5 : jamais sur la base de démonstration (elle se remplace avec app:demo:reset).
+        if ($this->demo->actif()) {
+            $io->error(DemoSite::REFUS_COMMANDE);
+
+            return Command::FAILURE;
+        }
         $dossier = (string) $input->getArgument('dossier');
         try {
             $plan = $this->transfert->planImport($dossier);

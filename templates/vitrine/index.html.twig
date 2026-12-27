@@ -188,6 +188,7 @@
                     <h3>Être prévenu si nous venons dans votre secteur</h3>
                     <p>Facultatif. Sans votre accord, nous ne gardons rien.</p>
                     {{ _self.securite(cp, t) }}
+                    {% if demo_site() %}<p class="alerte alerte--info" data-demo-coordonnees>{{ icon('info') }}<span>Démonstration : n’écrivez pas vos vraies coordonnées. Ni votre nom, ni votre téléphone, ni votre e-mail, ni votre message ne sont gardés.</span></p>{% endif %}
                     <div class="champ">
                         <label for="vt-hz-email">E-mail</label>
                         <input id="vt-hz-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="180" value="{{ valeurs.email ?? '' }}"{% if erreurs.email is defined %} aria-invalid="true" aria-describedby="vt-hz-email-e"{% endif %}>
@@ -200,6 +201,7 @@
                 <form class="vt-carte vt-form" method="post" action="{{ path('app_vitrine_quote') }}" novalidate>
                     {% if erreurs is not empty %}<p class="alerte alerte--erreur" role="alert" tabindex="-1" data-vitrine-message>{{ icon('alerte') }}<span>Merci de corriger {{ erreurs|length > 1 ? 'les ' ~ erreurs|length ~ ' champs indiqués' : 'le champ indiqué' }}.</span></p>{% endif %}
                     {{ _self.securite(zone_vide ? null : cp, t) }}
+                    {% if demo_site() %}<p class="alerte alerte--info" data-demo-coordonnees>{{ icon('info') }}<span>Démonstration : n’écrivez pas vos vraies coordonnées. Ni votre nom, ni votre téléphone, ni votre e-mail, ni votre message ne sont gardés.</span></p>{% endif %}
                     {% if zone_vide %}
                         {{ _self.champ('cp', 'Code postal du logement', 'text', valeurs.cp ?? cp, erreurs, 'postal-code', 'numeric', 5) }}
                     {% endif %}
