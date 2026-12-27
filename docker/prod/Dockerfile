@@ -22,8 +22,9 @@ RUN npm run build
 # --- 3. Image finale PHP-FPM ---
 FROM php:8.4-fpm-alpine AS app
 # tzdata : sans lui, TZ=Europe/Paris est ignoré et crond tourne en UTC (vu au point D23).
+# Lot 12 : icu-data-full, sinon Alpine n’a que l’anglais et les dates (« lundi 30 décembre ») sortent en anglais.
 # Session 4, point B8 : extension gd (exigée par phpoffice/phpspreadsheet, ajoutée à la main sur l'ancien serveur).
-RUN apk add --no-cache icu-libs libzip libpq fcgi tzdata libpng libjpeg-turbo freetype \
+RUN apk add --no-cache icu-libs icu-data-full libzip libpq fcgi tzdata libpng libjpeg-turbo freetype \
  && apk add --no-cache --virtual .build icu-dev libzip-dev postgresql-dev oniguruma-dev libpng-dev libjpeg-turbo-dev freetype-dev $PHPIZE_DEPS \
  && docker-php-ext-configure gd --with-freetype --with-jpeg \
  && docker-php-ext-install pdo_pgsql intl zip opcache gd \
