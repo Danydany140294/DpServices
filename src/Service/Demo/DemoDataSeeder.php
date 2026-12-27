@@ -116,7 +116,9 @@ final class DemoDataSeeder
 
         $settings = (new CompanySettings())->setName(self::NOM_FICTIF)->setPhone('06 39 98 01 00')->setEmail('contact'.$at)
             ->setAddress('1 rue de l’Exemple, 34000 Montpellier (adresse fictive)')->setTagline('Démonstration — entreprise fictive')
-            ->setEmailSignature('L’équipe de démonstration')->setDefaultService($linge)->setTempsTrajetMinutes(15);
+            ->setEmailSignature('L’équipe de démonstration')
+            // LOT 12 : SIRET clairement fictif (que des zéros). Sans lui, la vitrine de la démo n’était pas publiée.
+            ->setSiret('00000000000000')->setDefaultService($linge)->setTempsTrajetMinutes(15);
         $this->em->persist($settings);
 
         $admin = $this->user('admin'.$at, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');

@@ -14,9 +14,11 @@ use App\Entity\User;
 use App\Entity\Vitrine;
 use App\EventSubscriber\DemoGuardSubscriber;
 use App\Service\AppMode;
+use App\Service\Company\CompanySettingsProvider;
 use App\Service\Demo\DemoDataSeeder;
 use App\Service\Demo\DemoSite;
 use App\Service\Owner\OwnerReady;
+use App\Service\Site\VitrineProvider;
 use App\Tests\Support\AppWebTestCase;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -54,6 +56,27 @@ final class DemoSiteTest extends AppWebTestCase
         // DEMO_MODE seul ne suffit pas : il faut aussi une base dont le nom contient « demo ».
         $c = static::getContainer();
         self::assertFalse((new DemoSite(new AppMode(true, true), $c->get(Connection::class), 'prod', ''))->actif());
+    }
+
+    /**
+     * LOT 12 (vu en ligne) : sur la démo, « / » renvoyait vers /login, faute de SIRET dans les données fictives.
+     * La règle « pas de vitrine sans mentions légales complètes » ne change pas : la démo les a toutes.
+     */
+    public function testLaVitrineDeLaDemoEstVisibleDUnVisiteurNonConnecte(): void
+    {
+        $this->activerDemo();
+        $this->seed();
+        $c = static::getContainer();
+        (new \ReflectionProperty(CompanySettingsProvider::class, 'cached'))->setValue($c->get(CompanySettingsProvider::class), null);
+        $vitrines = $c->get(VitrineProvider::class);
+        $vitrines->reset();
+        self::assertSame([], $vitrines->mentionsManquantes($vitrines->get()), 'mentions légales de la démo complètes');
+        self::assertTrue($vitrines->estPubliee());
+
+        $this->client->request('GET', '/');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSelectorTextContains('body', DemoDataSeeder::NOM_FICTIF);
+        self::assertSelectorTextContains('body', 'SIRET');
     }
 
     public function testDemoVivantePourLesTroisRoles(): void
