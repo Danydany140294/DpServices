@@ -135,7 +135,9 @@ class LeadCampaignController extends AbstractController
         ActivityLogService $logger,
         EntityManagerInterface $em,
     ): Response {
-        $leads = $repo->findAll();
+        // SUITE B5 : les demandes reçues par la vitrine ne sont jamais proposées dans un envoi groupé.
+        $leads = $repo->createQueryBuilder('l')->andWhere('l.source IS NULL OR l.source NOT LIKE :vitrine')->setParameter('vitrine', 'vitrine%')
+            ->orderBy('l.companyName')->getQuery()->getResult();
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrf('campaign_group', $request);

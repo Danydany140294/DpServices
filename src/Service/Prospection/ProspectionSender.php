@@ -64,7 +64,7 @@ class ProspectionSender
     public function sendEmail(Lead $lead, string $subject, string $body, string $origin = 'manual'): ProspectionSend
     {
         // Contrôles AVANT d'enregistrer la tentative (elle compterait sinon dans le plafond).
-        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, $subject, $body);
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, $subject, $body, $origin);
         $send = $this->start($lead, ProspectionSend::CHANNEL_EMAIL, $origin)->setSubject($subject);
         if (null !== $blocked) {
             return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
@@ -77,6 +77,10 @@ class ProspectionSender
             $lead->getCity() ? ' à '.$lead->getCity() : '',
             $url,
         );
+        if (self::estDemandeVitrine($lead)) {
+            // SUITE B5 : réponse à une demande de la vitrine, pas de la prospection.
+            $fullBody = rtrim($body)."\n\n--\n".sprintf("Vous recevez ce message en réponse à votre demande sur notre site. Expéditeur : DP Services.\nPour ne plus recevoir de messages de notre part : %s", $url);
+        }
 
         if ($this->isSimulation()) {
             return $this->finish($send, ProspectionSend::STATUS_SIMULATED, 'Mode simulation : rien n\'est parti');
@@ -94,7 +98,7 @@ class ProspectionSender
 
     public function sendSms(Lead $lead, string $message, string $origin = 'manual'): ProspectionSend
     {
-        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_SMS, null, $message);
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_SMS, null, $message, $origin);
         $send = $this->start($lead, ProspectionSend::CHANNEL_SMS, $origin);
         if (null !== $blocked) {
             return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
@@ -120,13 +124,19 @@ class ProspectionSender
     /**
      * Raison du blocage, ou null si l'envoi est autorisé.
      */
-    public function blockReason(Lead $lead, string $channel, ?string $subject = null, ?string $body = null): ?string
+    public function blockReason(Lead $lead, string $channel, ?string $subject = null, ?string $body = null, string $origin = 'manual'): ?string
     {
         // Partie 5 : une demande hors zone n'entre jamais dans la prospection.
         if (Lead::STATUS_HORS_ZONE === $lead->getStatus()) {
             return 'Demande hors zone reçue par la vitrine : jamais prospectée';
         }
-        if (Lead::TYPE_PROFESSIONAL !== $lead->getProspectType()) {
+        // SUITE B5 : une demande reçue par la vitrine n'est jamais une cible de prospection. Seule la réponse un par un
+        // (origine « manual ») est permise, même à un particulier ; jamais de campagne, d'envoi groupé ou automatique.
+        $vitrine = self::estDemandeVitrine($lead);
+        if ($vitrine && self::ORIGINE_REPONSE !== $origin) {
+            return 'Demande reçue par la vitrine : jamais dans une campagne ni un envoi automatique (réponse un par un seulement)';
+        }
+        if (!$vitrine && Lead::TYPE_PROFESSIONAL !== $lead->getProspectType()) {
             return Lead::TYPE_INDIVIDUAL === $lead->getProspectType()
                 ? 'Particulier : la prospection n\'est autorisée qu\'envers les professionnels'
                 : 'Type de prospect inconnu : indiquez « professionnel » dans la fiche avant tout envoi';
@@ -157,6 +167,14 @@ class ProspectionSender
         }
 
         return null;
+    }
+
+    /** SUITE B5 : la seule origine permise pour une demande de la vitrine, la réponse un par un. */
+    public const ORIGINE_REPONSE = 'manual';
+
+    public static function estDemandeVitrine(Lead $lead): bool
+    {
+        return str_starts_with((string) $lead->getSource(), 'vitrine');
     }
 
     public static function emailHash(?string $email): ?string
