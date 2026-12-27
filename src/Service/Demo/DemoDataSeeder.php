@@ -18,8 +18,10 @@ use App\Entity\Sector;
 use App\Entity\User;
 use App\Entity\Vitrine;
 use App\Service\GoogleSyncService;
+use App\Service\Mission\OverlapDetector;
 use App\Service\Tarif\TarifCatalog;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -57,6 +59,14 @@ final class DemoDataSeeder
         return 1 === preg_match('/^(?=.{3,100}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/', $domain);
     }
 
+    /** Secteurs de la démo et leur fuseau (La Réunion : heure de l'île). */
+    private const FUSEAUX = ['montpellier' => 'Europe/Paris', 'nimes' => 'Europe/Paris', 'la reunion' => 'Indian/Reunion'];
+
+    /** @var array<string, list<array{int, int}>> créneaux réservés par agent : [début, fin[ en secondes */
+    private array $occupe = [];
+
+    private int $trajet = 0;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly UserPasswordHasherInterface $hasher,
@@ -66,6 +76,7 @@ final class DemoDataSeeder
         private readonly string $propertyDir,
         #[Autowire('%app.mission_photos_dir%')]
         private readonly string $missionDir,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -77,7 +88,9 @@ final class DemoDataSeeder
         $at = '@'.$domain;
         // Les tables viennent d'être vidées (identifiants réutilisés) : on oublie les objets en mémoire.
         $this->em->clear();
-        $maintenant = new \DateTimeImmutable();
+        // LOT 12 (partie 3) : l'horloge de l'application (fixée dans les tests), jamais l'heure système directement.
+        $maintenant = $this->clock->now()->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        $this->occupe = [];
 
         $categories = [];
         foreach (['Conciergerie Airbnb' => 50, 'Gestion locative' => 30, 'Agence immobilière' => 20, 'Location saisonnière' => 25, 'Hôtellerie' => 35, 'Services immobiliers' => 15, 'Ménage professionnel' => 40, 'Ménage particulier' => 20] as $name => $bonus) {
@@ -92,7 +105,7 @@ final class DemoDataSeeder
             $tarifs[(string) $t->getCode()] = $t;
         }
 
-        foreach ([['montpellier', 'Europe/Paris'], ['nimes', 'Europe/Paris'], ['la reunion', 'Indian/Reunion']] as [$nom, $fuseau]) {
+        foreach (self::FUSEAUX as $nom => $fuseau) {
             $this->em->persist(new Sector($nom, $fuseau));
         }
 
@@ -120,6 +133,7 @@ final class DemoDataSeeder
             // LOT 12 : SIRET clairement fictif (que des zéros). Sans lui, la vitrine de la démo n’était pas publiée.
             ->setSiret('00000000000000')->setDefaultService($linge)->setTempsTrajetMinutes(15);
         $this->em->persist($settings);
+        $this->trajet = 15;
 
         $admin = $this->user('admin'.$at, 'Alex', 'Démo', 'ROLE_ADMIN', null, $password, '0639980100');
         $owners = [
@@ -154,57 +168,99 @@ final class DemoDataSeeder
             $properties[] = ['p' => $p, 'service' => $service];
         }
 
-        // Missions de J-24 à J+20 : passées terminées (photos et checklist), deux à valider, celles du jour
-        // (une terminée, une en cours, une à faire), futures validées ou en attente.
+        // LOT 12 (partie 3) : dates recalculées à chaque remise à zéro, à l'heure du logement (fuseau de son secteur).
+        // - Ménage non terminé : toujours à venir, jamais « en retard » (voir plusTot()). Seule exception, en journée :
+        //   un ménage « en cours » pour Léa, commencé juste avant la remise à zéro.
+        // - Léa a toujours un ménage à commencer dans la journée, sauf après 20 h (il est alors le lendemain à 11 h).
+        // - Historique terminé et validé : dans le passé. Un seul « Contrôle en cours », fini dans les dernières heures.
+        // - Jamais deux missions qui se gênent pour un même agent : durée et temps de trajet compris (placer()).
         $photosFin = $this->copierPhotos($this->missionDir, 'demo-fin-');
         $nFin = 0;
         $missions = 0;
+        $paris = new \DateTimeZone('Europe/Paris');
+        $n = $maintenant->setTimezone($paris);
+        $h = (int) $n->format('G');
+        $lea = $cleaners['montpellier'];
+        [$studio, $t2, $villa, $loft] = [$properties[0]['p'], $properties[1]['p'], $properties[2]['p'], $properties[4]['p']];
+
+        // Les ménages du jour d'abord : leurs heures sont fixées, les autres se rangent autour.
+        $journee = $h >= 8 && $h < 20;
+        $debutEnCours = $this->arrondi($n->modify('-30 minutes'));
+        // Fait (« Votre logement est prêt ») : fini avant la remise à zéro, en journée (la veille si on est la nuit).
+        $debutFaite = match (true) {
+            $h >= 20 => $n->setTime(16, 0),
+            $h < 11 => $n->modify('-1 day')->setTime(16, 0),
+            default => $this->arrondi($debutEnCours->modify(sprintf('-%d minutes', $this->duree($petit) + $this->trajet + 15))),
+        };
+        $faite = $this->mission($studio, $petit, $this->placer($lea, $petit, $debutFaite, true), CleaningRequest::STATUS_COMPLETED, $cleaners, $maintenant);
+        $finFaite = min($maintenant, $debutFaite->modify('+45 minutes'));
+        $faite->setStartedAt($this->app($debutFaite))->setFinishedAt($this->app($finFaite))->setCompletedAt($this->app(min($maintenant, $finFaite->modify('+5 minutes'))));
+        $this->checklist($faite, true);
+        $this->photosFin($faite, $photosFin, 0, $nFin++);
+        // Camille verra « Votre logement est prêt » pour ce ménage (et seulement celui-là).
+        $faite->setOwnerReadyShownAt(null)->setOwnerPhotosSeenAt(null);
+        ++$missions;
+        if ($journee) {
+            $enCours = $this->mission($t2, $linge, $this->placer($lea, $linge, $debutEnCours, true), CleaningRequest::STATUS_VALIDATED, $cleaners, $maintenant);
+            $this->checklist($enCours, false, 3);
+            $enCours->setStartedAt($this->app(min($maintenant, $debutEnCours->modify('+5 minutes'))));
+            ++$missions;
+        }
+        // « Contrôle en cours » : un seul ménage, fini par Yanis dans les dernières heures, que l'admin doit valider.
+        $debutControle = match (true) {
+            $h >= 20 => $n->setTime(16, 30),
+            $h < 11 => $n->modify('-1 day')->setTime(16, 30),
+            default => $this->arrondi($n->modify(sprintf('-%d minutes', $this->duree($grand) + 45))),
+        };
+        $controle = $this->mission($villa, $grand, $this->placer($cleaners['nimes'], $grand, $debutControle, true), CleaningRequest::STATUS_AWAITING_VALIDATION, $cleaners, $maintenant);
+        $finControle = min($maintenant->modify('-15 minutes'), $debutControle->modify(sprintf('+%d minutes', $this->duree($grand))));
+        $controle->setStartedAt($this->app($debutControle))->setFinishedAt($this->app($finControle));
+        $this->checklist($controle, true);
+        $this->photosFin($controle, $photosFin, 0, $nFin++);
+        ++$missions;
+        // À commencer : dans la journée de Léa (le lendemain à 11 h après 20 h), après le ménage en cours et le trajet.
+        $aFaire = $this->mission($loft, $seul, $this->placer($lea, $seul, $this->plusTot($maintenant, $paris)), CleaningRequest::STATUS_VALIDATED, $cleaners, $maintenant);
+        $this->checklist($aFaire, false);
+        $aFaire->setUrgent(true);
+        ++$missions;
+
+        // Missions de J-24 à J+20 : passées terminées (photos et checklist), futures validées ou en attente.
         $terminees = [];
         for ($day = -24; $day <= 20; $day += 2) {
             foreach ([0, 1] as $slot) {
                 $l = $properties[(intdiv($day + 24, 2) + $slot * 3) % \count($properties)];
                 $status = match (true) {
-                    $day < -2 => CleaningRequest::STATUS_COMPLETED,
-                    $day < 0 => CleaningRequest::STATUS_AWAITING_VALIDATION,
+                    $day < 0 => CleaningRequest::STATUS_COMPLETED,
                     $day > 10 && $slot => CleaningRequest::STATUS_PENDING,
                     default => CleaningRequest::STATUS_VALIDATED,
                 };
-                $m = $this->mission($l['p'], 0 === $day % 8 && $day < 0 ? $approfondi : $l['service'], $day, $slot ? '14:00' : '10:30', $status, $cleaners);
+                $service = 0 === $day % 8 && $day < 0 ? $approfondi : $l['service'];
+                $zone = new \DateTimeZone(self::FUSEAUX[(string) $l['p']->getSector()] ?? 'Europe/Paris');
+                if ($day < 0) {
+                    $souhait = $maintenant->setTimezone($zone)->setTime(0, 0)->modify(sprintf('%+d days', $day));
+                } else {
+                    $tot = $this->plusTot($maintenant, $zone);
+                    $souhait = $tot->setTime(0, 0)->modify(sprintf('+%d days', $day));
+                }
+                $souhait = $souhait->setTime($slot ? 14 : 10, $slot ? 0 : 30);
+                if ($day >= 0) {
+                    $souhait = max($souhait, $tot);
+                }
+                $agent = CleaningRequest::STATUS_PENDING === $status ? null : ($cleaners[(string) $l['p']->getSector()] ?? null);
+                $m = $this->mission($l['p'], $service, $this->placer($agent, $service, $souhait), $status, $cleaners, $maintenant);
                 if (CleaningRequest::STATUS_COMPLETED === $status) {
                     $terminees[] = $m;
-                }
-                if (\in_array($status, [CleaningRequest::STATUS_COMPLETED, CleaningRequest::STATUS_AWAITING_VALIDATION], true)) {
                     $this->checklist($m, true);
                     $this->photosFin($m, $photosFin, $day, $nFin++);
                 }
                 ++$missions;
             }
         }
-        // Aujourd'hui pour Léa : une faite (photos), une en cours, une à faire.
-        [$studio, $t2, $loft] = [$properties[0]['p'], $properties[1]['p'], $properties[4]['p']];
-        // Heures du jour calées sur le moment de la remise à zéro (toutes les 6 heures, nuit comprise) :
-        // jamais une mission « faite » ou « en cours » dans le futur, jamais une heure d'hier.
-        $minuit = $maintenant->setTime(0, 0);
-        $borne = static fn (\DateTimeImmutable $d): \DateTimeImmutable => max($minuit, min($d, $minuit->setTime(23, 30)));
-        $debutFaite = $borne($maintenant->modify('-150 minutes'));
-        $finFaite = min($maintenant, $debutFaite->modify('+45 minutes'));
-        $debutEnCours = $borne($maintenant->modify('-30 minutes'));
-        $aFaireA = $borne($maintenant->modify('+3 hours'));
-        $faite = $this->mission($studio, $petit, 0, $debutFaite->format('H:i'), CleaningRequest::STATUS_COMPLETED, $cleaners);
-        $this->checklist($faite, true);
-        $this->photosFin($faite, $photosFin, 0, $nFin++);
-        $faite->setStartedAt($debutFaite)->setFinishedAt($finFaite)->setCompletedAt(min($maintenant, $finFaite->modify('+5 minutes')));
-        // Camille verra « Votre logement est prêt » pour ce ménage (et seulement celui-là).
-        $faite->setOwnerReadyShownAt(null)->setOwnerPhotosSeenAt(null);
-        $enCours = $this->mission($t2, $linge, 0, $debutEnCours->format('H:i'), CleaningRequest::STATUS_VALIDATED, $cleaners);
-        $this->checklist($enCours, false, 3);
-        $enCours->setStartedAt(max($debutEnCours, $borne($maintenant->modify('-25 minutes'))));
-        $aFaire = $this->mission($loft, $seul, 0, $aFaireA->format('H:i'), CleaningRequest::STATUS_VALIDATED, $cleaners);
-        $this->checklist($aFaire, false);
-        $aFaire->setUrgent(true);
         // Ménage de plus de 90 m² à venir : durée fixée par l'admin pour cette mission.
-        $this->mission($properties[5]['p'], $services['Ménage + linge — plus de 90 m²'], 6, '09:00', CleaningRequest::STATUS_VALIDATED, $cleaners)->setDureeMinutes(210);
-        $missions += 4;
+        $grandeMaison = $services['Ménage + linge — plus de 90 m²'];
+        $tot = $this->plusTot($maintenant, $paris);
+        $this->mission($properties[5]['p'], $grandeMaison, $this->placer($cleaners['nimes'], $grandeMaison, $tot->setTime(0, 0)->modify('+6 days')->setTime(9, 0), false, 210), CleaningRequest::STATUS_VALIDATED, $cleaners, $maintenant)->setDureeMinutes(210);
+        ++$missions;
 
         // Un problème signalé par l'agent, en cours de traitement, et un autre réglé.
         $incident = (new Incident())->setMission($terminees[\count($terminees) - 1] ?? $faite)->setReporter($cleaners['nimes'])
@@ -269,7 +325,7 @@ final class DemoDataSeeder
         $this->em->persist($vitrine);
 
         foreach ([
-            [$admin, Notification::TYPE_MISSION_AWAITING_VALIDATION, 'Deux missions attendent votre validation (démo).'],
+            [$admin, Notification::TYPE_MISSION_AWAITING_VALIDATION, 'Villa des Pins : un ménage attend votre validation (démo).'],
             [$admin, Notification::TYPE_INCIDENT_REPORTED, 'Yanis a signalé un problème : linge manquant (démo).'],
             [$cleaners['montpellier'], Notification::TYPE_MISSION_ASSIGNED, 'Nouvelle mission assignée : Loft Port Marianne (démo).'],
             [$owners[0], Notification::TYPE_MISSION_COMPLETED, 'Studio Écusson : votre logement est prêt (démo).'],
@@ -284,22 +340,26 @@ final class DemoDataSeeder
         return ['utilisateurs' => 1 + \count($owners) + \count($cleaners), 'logements' => \count($properties), 'missions' => $missions, 'prospects' => \count($leads), 'devis' => $devis];
     }
 
-    /** @param array<string, User> $cleaners */
-    private function mission(Property $p, CleaningService $service, int $day, string $heure, string $status, array $cleaners): CleaningRequest
+    /**
+     * @param \DateTimeImmutable  $debut    heure prévue, dans le fuseau du logement
+     * @param array<string, User> $cleaners
+     */
+    private function mission(Property $p, CleaningService $service, \DateTimeImmutable $debut, string $status, array $cleaners, \DateTimeImmutable $maintenant): CleaningRequest
     {
         $m = new CleaningRequest();
         $m->setProperty($p)->setService($service)
-            ->setScheduledDate(new \DateTime(sprintf('%+d days', $day)))
-            ->setScheduledTime(new \DateTime($heure))
+            ->setScheduledDate(new \DateTime($debut->format('Y-m-d')))
+            ->setScheduledTime(new \DateTime($debut->format('H:i')))
             ->setStatus($status);
         if ($service->isDureeAFixer()) {
             $m->setDureeMinutes(240);
         }
         if (CleaningRequest::STATUS_PENDING !== $status) {
-            $m->setAssignedCleaner($cleaners[(string) $p->getSector()] ?? null)->setAssignedAt(new \DateTime(sprintf('%+d days', $day - 5)));
+            $m->setAssignedCleaner($cleaners[(string) $p->getSector()] ?? null)
+                ->setAssignedAt(\DateTime::createFromImmutable($this->app(min($maintenant->modify('-1 hour'), $debut->modify('-5 days')))));
         }
         if (CleaningRequest::STATUS_COMPLETED === $status) {
-            $fin = (new \DateTimeImmutable(sprintf('%+d days', $day)))->setTime((int) substr($heure, 0, 2) + 2, 0);
+            $fin = $this->app($debut)->modify('+2 hours');
             // Ménages passés : l'ouverture « prêt » et les photos sont déjà vues (sinon tout s'afficherait d'un coup).
             $m->setStartedAt($fin->modify('-2 hours'))->setFinishedAt($fin)->setCompletedAt($fin->modify('+20 minutes'))
                 ->setOwnerReadyShownAt($fin->modify('+1 hour'))->setOwnerPhotosSeenAt($fin->modify('+1 hour'));
@@ -309,14 +369,82 @@ final class DemoDataSeeder
         return $m;
     }
 
+    /**
+     * LOT 12 : heure la plus tôt d'un ménage non terminé, dans le fuseau du logement. Le jour même, au plus tôt
+     * dans une demi-heure (jamais avant 11 h : la nuit, à 0 h ou 6 h, c'est donc 11 h) ; après 20 h, le lendemain à 11 h.
+     */
+    private function plusTot(\DateTimeImmutable $maintenant, \DateTimeZone $zone): \DateTimeImmutable
+    {
+        $n = $maintenant->setTimezone($zone);
+        $demain = $n->modify('+1 day')->setTime(11, 0);
+        if ((int) $n->format('G') >= 20) {
+            return $demain;
+        }
+        $tot = max($n->setTime(11, 0), $this->arrondi($n->modify('+44 minutes')));
+
+        return $tot > $n->setTime(20, 30) ? $demain : $tot;
+    }
+
+    /** Arrondi au quart d'heure inférieur (même fuseau). */
+    private function arrondi(\DateTimeImmutable $d): \DateTimeImmutable
+    {
+        return $d->setTime((int) $d->format('G'), intdiv((int) $d->format('i'), 15) * 15);
+    }
+
+    /** Durée prévue au planning, comme OverlapDetector (prestation, 240 min à fixer, 60 par défaut). */
+    private function duree(CleaningService $s, ?int $duree = null): int
+    {
+        return $duree ?? ($s->isDureeAFixer() ? 240 : ($s->getDuration() ?: OverlapDetector::DEFAULT_MINUTES));
+    }
+
+    /**
+     * LOT 12 : première heure libre pour l'agent à partir de l'heure souhaitée (pas de 30 min, au plus tard 20 h 30,
+     * sinon le lendemain 10 h 30), réservée avec la durée et le temps de trajet. $fixe : heure imposée, juste réservée.
+     */
+    private function placer(?User $agent, CleaningService $s, \DateTimeImmutable $souhait, bool $fixe = false, ?int $duree = null): \DateTimeImmutable
+    {
+        $d = 60 * $this->duree($s, $duree);
+        $t = 60 * $this->trajet;
+        $debut = $souhait;
+        $cle = null === $agent ? null : (string) $agent->getEmail();
+        for ($essai = 0; null !== $cle && !$fixe && $essai < 500; ++$essai) {
+            $a = $debut->getTimestamp();
+            $libre = true;
+            foreach ($this->occupe[$cle] ?? [] as [$x, $y]) {
+                if ($a < $y + $t && $x < $a + $d + $t) {
+                    $libre = false;
+                    break;
+                }
+            }
+            if ($libre) {
+                break;
+            }
+            $debut = $debut->modify('+30 minutes');
+            if ($debut > $debut->setTime(20, 30)) {
+                $debut = $debut->modify('+1 day')->setTime(10, 30);
+            }
+        }
+        if (null !== $cle) {
+            $this->occupe[$cle][] = [$debut->getTimestamp(), $debut->getTimestamp() + $d];
+        }
+
+        return $debut;
+    }
+
+    /** Un instant dans le fuseau de l'application (Doctrine enregistre l'heure affichée, sans fuseau). */
+    private function app(\DateTimeImmutable $d): \DateTimeImmutable
+    {
+        return $d->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+    }
+
     private function checklist(CleaningRequest $m, bool $tout, int $faits = 0): void
     {
-        $m->setChecklistCopiedAt(new \DateTimeImmutable());
+        $m->setChecklistCopiedAt($this->clock->now());
         foreach (explode("\n", self::CHECKLIST) as $i => $ligne) {
             [$piece, $tache] = array_map('trim', explode(':', $ligne, 2));
             $item = new MissionChecklistItem($m, $piece, $tache, $i);
             if ($tout || $i < $faits) {
-                $item->setDone(true, new \DateTimeImmutable());
+                $item->setDone(true, $m->getFinishedAt() ?? $this->clock->now());
             }
             $this->em->persist($item);
         }
@@ -346,7 +474,7 @@ final class DemoDataSeeder
             $cle = $noms[($n + $k) % \count($noms)];
             $serie = $pieces[$cle];
             $ph = $serie[intdiv($n, \count($noms)) % \count($serie)];
-            $this->em->persist(new MissionPhoto($m, $m->getAssignedCleaner(), $libelles[$cle] ?? ucfirst($cle), $ph['nom'], bin2hex(random_bytes(8)), $ph['w'], $ph['h'], $ph['taille'], new \DateTimeImmutable(sprintf('%+d days', $day))));
+            $this->em->persist(new MissionPhoto($m, $m->getAssignedCleaner(), $libelles[$cle] ?? ucfirst($cle), $ph['nom'], bin2hex(random_bytes(8)), $ph['w'], $ph['h'], $ph['taille'], $m->getFinishedAt() ?? $this->app($this->clock->now()->modify(sprintf('%+d days', $day)))));
         }
     }
 

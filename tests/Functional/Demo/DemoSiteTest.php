@@ -21,6 +21,7 @@ use App\Service\Owner\OwnerReady;
 use App\Service\Site\VitrineProvider;
 use App\Tests\Support\AppWebTestCase;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -29,6 +30,8 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class DemoSiteTest extends AppWebTestCase
 {
+    use ClockSensitiveTrait;
+
     private function activerDemo(): void
     {
         // Le service est déjà créé par le noyau : on force son état (équivaut à DEMO_MODE=1 et une base « demo »).
@@ -116,6 +119,8 @@ final class DemoSiteTest extends AppWebTestCase
 
     public function testDemoVivantePourLesTroisRoles(): void
     {
+        // Remise à zéro de midi (LOT 12 : la nuit et après 20 h, Léa n’a pas de ménage « en cours », voir DemoDatesTest).
+        self::mockTime('2027-03-10 12:00:00 Europe/Paris');
         $this->seed();
         $missions = $this->em->getRepository(CleaningRequest::class);
         self::assertNotEmpty($missions->findBy(['status' => CleaningRequest::STATUS_COMPLETED]));
@@ -131,7 +136,7 @@ final class DemoSiteTest extends AppWebTestCase
 
         // Missions du jour pour Léa : une terminée, une en cours, une à faire.
         $lea = $this->em->getRepository(User::class)->findOneBy(['email' => DemoDataSeeder::CLEANER_EMAIL]);
-        $jour = $missions->findBy(['assignedCleaner' => $lea, 'scheduledDate' => new \DateTime('today')]);
+        $jour = $missions->findBy(['assignedCleaner' => $lea, 'scheduledDate' => new \DateTime('2027-03-10')]);
         self::assertGreaterThanOrEqual(3, \count($jour));
         self::assertNotEmpty(array_filter($jour, fn (CleaningRequest $m) => null !== $m->getStartedAt() && CleaningRequest::STATUS_VALIDATED === $m->getStatus()), 'une mission en cours');
 
