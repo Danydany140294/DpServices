@@ -75,6 +75,32 @@ final class DevisContenuTest extends AppWebTestCase
         return static::getContainer()->get(Environment::class)->render('devis/pdf.html.twig', $pdf->variables($d));
     }
 
+    /** Devis B : mise en page réservée au bas de page, en-tête de tableau répété, total et signature d'un seul bloc, aperçu identique. */
+    public function testDevisBMiseEnPageEtApercuIdentique(): void
+    {
+        $this->login($this->createUser('ROLE_ADMIN'));
+        $d = $this->creer($this->createLead());
+        $html = $this->html($d);
+        self::assertStringContainsString('@page { margin: 12mm 14mm 22mm; }', $html, 'marge basse réservée au bas de page');
+        self::assertMatchesRegularExpression('#<body>\s*(\{\#.*?\#\}\s*)?(<!--.*?-->\s*)?<div class="dv-pied" style="position: fixed;#s', $html, 'bas de page directement dans la page (répété par Dompdf)');
+        self::assertStringContainsString('<thead>', $html);
+        self::assertStringContainsString('.dv .dv-lignes tr { page-break-inside: avoid; }', $html);
+        self::assertStringContainsString('.dv .dv-fin { page-break-inside: avoid; }', $html);
+        $fin = mb_substr($html, (int) mb_strpos($html, '<div class="dv-fin">'));
+        self::assertStringContainsString('Bon pour accord', $fin, 'signature dans le même bloc que le total');
+        self::assertStringContainsString('Total', $fin);
+
+        $crawler = $this->client->request('GET', '/acquisition/devis/apercu/'.$d->getId());
+        self::assertResponseIsSuccessful();
+        $cadre = $crawler->filter('iframe.dv-cadre');
+        self::assertCount(1, $cadre);
+        self::assertSame('allow-same-origin', $cadre->attr('sandbox'), 'aucun script dans le document');
+        $doc = (string) $cadre->attr('srcdoc');
+        foreach ([(string) $d->getNumero(), 'Bon pour accord', '90,00 €', 'class="dv-lignes"', 'class="dv-bandeau"'] as $attendu) {
+            self::assertStringContainsString($attendu, $doc, $attendu);
+        }
+    }
+
     public function testNumeroSuiviParAnneeEtJamaisDeuxFois(): void
     {
         $this->login($this->createUser('ROLE_ADMIN'));

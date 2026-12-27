@@ -1,0 +1,137 @@
+{# Devis, proposition B « Bandeau » (choisie par le gérant). Un seul gabarit pour le PDF (Dompdf) et l'aperçu à l'écran :
+   mêmes textes, mêmes couleurs, même mise en page (styles limités à .dv).
+   Dompdf ne connaît ni flex ni grid : tout est en tableaux. Polices DejaVu (fournies avec Dompdf ; Fraunces et Mulish
+   n'existent dans le projet qu'en woff, que Dompdf ne lit pas).
+   Pages : la place du bas de page est réservée (marge basse de la page), l'en-tête du tableau se répète,
+   une ligne, le bloc du total et la zone de signature ne sont jamais coupés.
+   Variables : devis, company, logo (chemin du fichier ou null), logo_web (adresse pour l'écran), tva_applicable,
+   valable_jusqu_au, ecran (vrai pour l'aperçu). #}
+{% set ht = tva_applicable ? ' HT' : '' %}
+{% set c = devis.lead %}
+{% set eur = '€' %}
+<style>
+    .dv { font-family: 'DejaVu Sans', sans-serif; font-size: 9pt; line-height: 1.45; color: #0B1F1A; }
+    .dv table { border-collapse: collapse; }
+    .dv .dv-bandeau { width: 210mm; margin: -12mm -14mm 0; background: #0D2B30; color: #FFFFFF; }
+    .dv .dv-bandeau td { padding: 7mm 14mm 6mm; vertical-align: middle; }
+    .dv .dv-logo { background: #FFFFFF; padding: 1.2mm 2.5mm; display: inline-block; border-radius: 2mm; margin-right: 4mm; vertical-align: middle; }
+    .dv .dv-logo img { height: 12mm; }
+    .dv .dv-nom { font-family: 'DejaVu Serif', serif; font-size: 13pt; font-weight: bold; vertical-align: middle; }
+    .dv .dv-titre { text-align: right; font-size: 8.5pt; line-height: 1.6; color: #E3EEEC; }
+    .dv .dv-titre h1 { margin: 0; font-family: 'DejaVu Serif', serif; font-size: 22pt; font-weight: bold; color: #CDA349; }
+    .dv .dv-titre b { font-size: 10.5pt; color: #FFFFFF; }
+    .dv .dv-or { width: 210mm; height: 1.4mm; background: #CDA349; margin: 0 -14mm 6mm; }
+    .dv .dv-cartes { width: 100%; table-layout: fixed; margin: 0 0 6mm; }
+    .dv .dv-cartes td.dv-vide, .dv .dv-accord td.dv-vide { width: 3%; padding: 0; background: none; border: 0; }
+    .dv .dv-cartes > tbody > tr > td, .dv .dv-cartes > tr > td { vertical-align: top; background: #ECF4EF; border: 0.3mm solid #AFC5BC; padding: 3mm; font-size: 8.5pt; word-wrap: break-word; }
+    .dv h2 { margin: 0 0 1.5mm; font-size: 7pt; letter-spacing: 0.8pt; text-transform: uppercase; color: #0E4A50; }
+    .dv .dv-lignes { width: 100%; margin-bottom: 5mm; border: 0.3mm solid #6A857B; }
+    .dv .dv-lignes th { background: #0E4A50; color: #FFFFFF; font-size: 7.5pt; text-transform: uppercase; letter-spacing: 0.5pt; text-align: left; padding: 2.4mm 3mm; }
+    .dv .dv-lignes td { padding: 2.4mm 3mm; border-top: 0.2mm solid #CFDFD8; vertical-align: top; word-wrap: break-word; }
+    .dv .dv-lignes tr { page-break-inside: avoid; }
+    .dv .dv-lignes tr.dv-paire td { background: #F3F8F5; }
+    .dv .dv-n { text-align: right; white-space: nowrap; }
+    .dv .dv-desc { display: block; color: #2F4741; font-size: 7.8pt; }
+    .dv .dv-unite { color: #2F4741; font-size: 7.8pt; }
+    .dv .dv-fin { page-break-inside: avoid; }
+    .dv .dv-bas { width: 100%; table-layout: fixed; }
+    .dv .dv-bas td { vertical-align: top; }
+    .dv .dv-textes { padding-right: 6mm; font-size: 8.2pt; color: #2F4741; word-wrap: break-word; }
+    .dv .dv-textes p { margin: 0 0 3mm; }
+    .dv .dv-total { width: 68mm; background: #0E4A50; color: #FFFFFF; padding: 4mm; }
+    .dv .dv-total table { width: 100%; }
+    .dv .dv-total td { padding: 0.6mm 0; color: #E3EEEC; font-size: 8.5pt; }
+    .dv .dv-total .dv-final td { padding-top: 2mm; color: #FFFFFF; }
+    .dv .dv-total .dv-final .dv-n { font-family: 'DejaVu Serif', serif; font-size: 17pt; font-weight: bold; }
+    .dv .dv-mention { margin-top: 1.5mm; font-size: 7.5pt; color: #E3EEEC; }
+    .dv .dv-accord { width: 100%; table-layout: fixed; margin: 6mm 0 0; }
+    .dv .dv-accord td { border: 0.3mm dashed #0E4A50; height: 22mm; padding: 2.5mm; vertical-align: top; font-size: 7.5pt; font-weight: bold; color: #0E4A50; }
+    .dv-pied { background: #ECF4EF; border-top: 0.3mm solid #AFC5BC; padding: 2.5mm 14mm; font-size: 7.2pt; color: #2F4741; }
+    .dv-pied table { width: 100%; }
+    .dv-pied td { padding: 0; font-family: 'DejaVu Sans', sans-serif; font-size: 7.2pt; color: #2F4741; }
+    .dv-pied .dv-n { text-align: right; white-space: nowrap; }
+    .dv-page:after { content: counter(page); }
+</style>
+<div class="dv">
+
+{% set pied = [company.name, company.siret ? 'SIRET ' ~ company.siret : null, company.phone, company.email]|filter(v => v)|join(' · ') %}
+{# PDF : le bas de page est posé par pdf.html.twig (Dompdf ne le répète que s'il est directement dans la page). #}
+
+<table class="dv-bandeau">
+    <tr>
+        <td style="width: 55%;">
+            {% if logo %}<span class="dv-logo"><img src="{{ ecran ? logo_web : logo }}" alt=""></span>{% endif %}
+            <span class="dv-nom">{{ company.name }}</span>
+        </td>
+        <td class="dv-titre">
+            <h1>Devis</h1>
+            <b>{{ devis.numeroAffiche }}</b><br>
+            du {{ devis.createdAt|date('d/m/Y') }} · Valable jusqu’au {{ valable_jusqu_au|date('d/m/Y') }}
+        </td>
+    </tr>
+</table>
+<div class="dv-or"></div>
+
+{% set emetteur = [company.address, company.phone, company.email, company.siret ? 'SIRET ' ~ company.siret : null]|filter(v => v) %}
+{% set client = [c.companyName, c.contactName and c.contactName != c.companyName ? c.contactName : null, c.phone, c.email, c.city]|filter(v => v) %}
+{% set logement = [devis.logementAdresse, devis.logementSurface ? devis.logementSurface ~ ' m²' : null, devis.datePrevue ? 'Date prévue : ' ~ devis.datePrevue|date('d/m/Y') : null]|filter(v => v) %}
+<table class="dv-cartes">
+    <tr>
+        <td style="width: {{ logement ? 32 : 48.5 }}%;"><h2>De</h2><b>{{ company.name }}</b>{% for v in emetteur %}<br>{{ v }}{% endfor %}</td>
+        <td class="dv-vide"></td>
+        <td><h2>Pour</h2>{% for v in client %}{% if loop.first %}<b>{{ v }}</b>{% else %}<br>{{ v }}{% endif %}{% endfor %}</td>
+        {% if logement %}<td class="dv-vide"></td><td><h2>Logement</h2>{% for v in logement %}{% if not loop.first %}<br>{% endif %}{{ v }}{% endfor %}</td>{% endif %}
+    </tr>
+</table>
+
+<table class="dv-lignes">
+    <thead>
+        <tr><th style="width: 50%;">Prestation</th><th class="dv-n" style="width: 18%;">Quantité</th><th class="dv-n">Prix unitaire{{ ht }}</th><th class="dv-n">Total{{ ht }}</th></tr>
+    </thead>
+    <tbody>
+        {% for ligne in devis.devisLignes %}
+        <tr{% if loop.index is even %} class="dv-paire"{% endif %}>
+            <td><b>{{ ligne.libelle }}</b>{% if ligne.description %}<span class="dv-desc">{{ ligne.description }}</span>{% endif %}</td>
+            <td class="dv-n">{{ ligne.quantite }}{% if ligne.unite %} <span class="dv-unite">{{ ligne.unite }}</span>{% endif %}</td>
+            <td class="dv-n">{{ ligne.prixUnitaire|number_format(2, ',', ' ') }} {{ eur }}</td>
+            <td class="dv-n">{{ (ligne.prixUnitaire * ligne.quantite)|number_format(2, ',', ' ') }} {{ eur }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Aucune ligne dans ce devis.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{# Total, textes et signature : un seul bloc, jamais coupé entre deux pages. #}
+<div class="dv-fin">
+    <table class="dv-bas">
+        <tr>
+            <td class="dv-textes">
+                {% if devis.notes %}<h2>Précisions</h2><p>{{ devis.notes|nl2br }}</p>{% endif %}
+                {% if devis.conditions %}<h2>Conditions</h2><p>{{ devis.conditions|nl2br }}</p>{% endif %}
+            </td>
+            <td class="dv-total">
+                <table>
+                    {% if devis.discount %}
+                        <tr><td>Sous-total{{ ht }}</td><td class="dv-n">{{ devis.total|number_format(2, ',', ' ') }} {{ eur }}</td></tr>
+                        <tr><td>Remise</td><td class="dv-n">− {{ devis.discount|number_format(2, ',', ' ') }} {{ eur }}</td></tr>
+                    {% endif %}
+                    <tr class="dv-final"><td>Total{{ ht }}</td><td class="dv-n">{{ (devis.total - (devis.discount ?? 0))|number_format(2, ',', ' ') }} {{ eur }}</td></tr>
+                </table>
+                {% if company.vatMention %}<div class="dv-mention">{{ company.vatMention }}</div>{% endif %}
+            </td>
+        </tr>
+    </table>
+    <table class="dv-accord">
+        <tr>
+            <td style="width: 33%;">Date</td>
+            <td class="dv-vide"></td>
+            <td>Signature du client, précédée de la mention « Bon pour accord »</td>
+        </tr>
+    </table>
+</div>
+
+{% if ecran %}
+    <div class="dv-pied" style="margin: 8mm -14mm -12mm;"><table><tr><td>{{ pied }}</td><td class="dv-n">{{ devis.numeroAffiche }}</td></tr></table></div>
+{% endif %}
+</div>

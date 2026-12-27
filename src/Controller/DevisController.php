@@ -183,10 +183,11 @@ class DevisController extends AbstractController
     }
 
     #[Route('/apercu/{id}', name: 'devis_apercu')]
-    public function apercu(Devis $devis, \App\Service\Prospection\QuoteReminderService $reminders, \App\Service\Company\CompanySettingsProvider $company): Response
+    public function apercu(Devis $devis, \App\Service\Prospection\QuoteReminderService $reminders, \App\Service\Company\CompanySettingsProvider $company, DevisPdfService $pdfService): Response
     {
-        return $this->render('devis/apercu.html.twig', [
-            'devis' => $devis,
+        // Devis B : l'aperçu affiche le même gabarit que le PDF (templates/devis/_document.html.twig).
+        return $this->render('devis/apercu.html.twig', $pdfService->variables($devis) + [
+            'logo_web' => '/assets/images/logo-ovale-240.png',
             // Session 4, point A2 : dates des relances.
             'reminderDates' => $reminders->plannedDates($devis),
             'remindersEnabled' => $company->get()->isQuoteReminderEnabled(),

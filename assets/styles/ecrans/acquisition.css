@@ -727,3 +727,8 @@
 }
 .tarif-row__checkbox { width: 22px; height: 22px; flex: none; }
 .tarif-row__qty-input { min-height: 44px; }
+
+/* Devis B : aperçu du document à l'écran, dans un cadre isolé (même gabarit que le PDF), feuille A4 blanche.
+   Sur téléphone, la feuille garde sa largeur et défile de côté (jamais réduite au point d'être illisible). */
+.dv-apercu { overflow-x: auto; padding: 4px 0 12px; }
+.dv-cadre { display: block; width: 210mm; min-height: 297mm; margin: 0 auto; border: 0; border-radius: 4px; background: #FFFFFF; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }

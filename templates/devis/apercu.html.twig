@@ -98,61 +98,13 @@
         </div>
     {% endif %}
 
-    {# Lignes #}
-    <div class="devis-table-wrapper">
-        <table class="devis-table">
-            <thead>
-                <tr>
-                    <th>Prestation</th>
-                    <th class="th--center">Qté</th>
-                    <th class="th--right">Prix unit.</th>
-                    <th class="th--right">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for ligne in devis.devisLignes %}
-            <tr>
-                <td>
-                    <div class="devis-line__title">{{ ligne.libelle }}</div>
-                    {% if ligne.description %}
-                        <div class="devis-line__desc">{{ ligne.description }}</div>
-                    {% endif %}
-                </td>
-                <td class="td--center">{{ ligne.quantite }}</td>
-                <td class="td--right">{{ ligne.prixUnitaire|number_format(2, ',', ' ') }} €</td>
-                <td class="td--right td--bold">{{ (ligne.prixUnitaire * ligne.quantite)|number_format(2, ',', ' ') }} €</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="4" class="empty-state">Aucune ligne dans ce devis.</td></tr>
-            {% endfor %}
-            </tbody>
-            <tfoot>
-                {% if devis.discount %}
-                <tr>
-                    <td colspan="3" class="devis-total-label">Sous-total</td>
-                    <td class="td--right">{{ devis.total|number_format(2, ',', ' ') }} €</td>
-                </tr>
-                <tr>
-                    <td colspan="3" class="devis-total-label--discount">Remise</td>
-                    <td class="devis-total-value--discount">-{{ devis.discount|number_format(2, ',', ' ') }} €</td>
-                </tr>
-                {% endif %}
-                <tr>
-                    <td colspan="3" class="devis-grand-total-label">TOTAL</td>
-                    <td class="devis-grand-total-value">
-                        {{ (devis.total - (devis.discount ?? 0))|number_format(2, ',', ' ') }} €
-                    </td>
-                </tr>
-            </tfoot>
-        </table>
-    </div>
-
-    {% if devis.notes %}
-    <div class="card-lg">
-        <div class="notes-block__title">Notes</div>
-        <div class="notes-block__text">{{ devis.notes }}</div>
-    </div>
-    {% endif %}
+    {# Devis B : le document lui-même, avec le même gabarit que le PDF (mêmes textes, couleurs et mise en page). #}
+    {# Isolé dans un cadre sans script (srcdoc) : les styles de l'application ne touchent pas au document. #}
+    {% set document %}<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>html, body { margin: 0; background: #FFFFFF; } .dv-feuille { box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 12mm 14mm; overflow: hidden; }</style></head><body><div class="dv-feuille">{% include 'devis/_document.html.twig' with {ecran: true} %}</div></body></html>{% endset %}
+    {% if devis.devisLignes is empty %}<p class="msg msg--info" role="status" data-devis-vide>{{ icon('info') }}<span>Aucune ligne dans ce devis.</span></p>{% endif %}
+    <section class="dv-apercu" aria-label="Aperçu du document">
+        <iframe class="dv-cadre" title="Devis {{ devis.numeroAffiche }}" sandbox="allow-same-origin" srcdoc="{{ document|e('html') }}" onload="this.style.height = this.contentDocument.documentElement.scrollHeight + 'px'"></iframe>
+    </section>
 
 </div>
 {% endblock %}

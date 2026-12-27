@@ -32,6 +32,8 @@ final class EmptyStatesTest extends AppWebTestCase
         // Devis sans ligne.
         $devis = $this->createDevis($this->createLead());
         $crawler = $this->client->request('GET', '/acquisition/devis/apercu/'.$devis->getId());
-        self::assertStringContainsString('Aucune ligne', $crawler->filter('tbody')->text());
+        // Devis B : le document est dans un cadre isolé ; le message est aussi au-dessus, dans la page.
+        self::assertStringContainsString('Aucune ligne', $crawler->filter('[data-devis-vide]')->text());
+        self::assertStringContainsString('Aucune ligne dans ce devis.', (string) $crawler->filter('iframe.dv-cadre')->attr('srcdoc'));
     }
 }
