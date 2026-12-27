@@ -6,6 +6,7 @@ use App\Repository\LeadRepository;
 use App\Service\AppMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -18,6 +19,22 @@ class AcquisitionController extends AbstractController
     public function index(): Response
     {
         return $this->render('acquisition/index.html.twig');
+    }
+
+    /**
+     * SUITE B1 : « À faire aujourd'hui », en JSON pour le futur écran d'accueil de l'acquisition (le front reste
+     * en maquettes tant que le gérant n'a pas choisi). Une ligne : type, prospect, raison et UNE action.
+     */
+    #[Route('/a-faire.json', name: 'app_acquisition_a_faire', methods: ['GET'])]
+    public function aFaire(\App\Service\Acquisition\AFaireAujourdhui $aFaire): JsonResponse
+    {
+        return $this->json(array_map(fn (array $l): array => [
+            'type' => $l['type'],
+            'prospect' => ['id' => $l['lead']->getId(), 'nom' => $l['lead']->getCompanyName(), 'telephone' => $l['lead']->getPhone()],
+            'devis' => $l['devis']?->getId(),
+            'raison' => $l['raison'],
+            'action' => ['libelle' => $l['action']['libelle'], 'url' => $this->generateUrl($l['action']['route'], $l['action']['params'])],
+        ], $aFaire->lignes()));
     }
 
     #[Route('/dashboard', name: 'app_acquisition_dashboard')]

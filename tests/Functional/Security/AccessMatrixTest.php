@@ -160,6 +160,7 @@ final class AccessMatrixTest extends AppWebTestCase
             // Prospection et devis
             'app_acquisition' => ['GET', $a],
             'app_acquisition_dashboard' => ['GET', $a],
+            'app_acquisition_a_faire' => ['GET', $a],
             'app_leads' => ['GET', $a],
             'app_lead_new' => ['GET', $a],
             'app_lead_search' => ['GET', $a],
