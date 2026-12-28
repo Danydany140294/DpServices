@@ -7,6 +7,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: LeadActivityRepository::class)]
+#[ORM\Index(name: 'idx_lead_activity_date', columns: ['activity_date'])]
 class LeadActivity
 {
     #[ORM\Id]

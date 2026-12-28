@@ -10,6 +10,10 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: LeadRepository::class)]
+// SUITE B12 : index pour les listes, « À faire aujourd'hui » et les chiffres (2 000 prospects et plus).
+#[ORM\Index(name: 'idx_lead_status_suivi', columns: ['status', 'next_follow_up'])]
+#[ORM\Index(name: 'idx_lead_source_cree', columns: ['source', 'created_at'])]
+#[ORM\Index(name: 'idx_lead_score', columns: ['score'])]
 class Lead
 {
     /** Seuls statuts autorisés (liste blanche, validée côté serveur). */

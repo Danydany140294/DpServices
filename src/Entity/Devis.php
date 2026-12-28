@@ -11,6 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: DevisRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_devis_numero', columns: ['numero'])]
+#[ORM\Index(name: 'idx_devis_status_envoi', columns: ['status', 'sent_at'])]
 class Devis
 {
     #[ORM\Id]
