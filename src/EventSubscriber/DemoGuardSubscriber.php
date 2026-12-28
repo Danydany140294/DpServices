@@ -37,6 +37,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * Acquisition (28/12/2026) : réglages du score et modèles de messages en consultation seule ; effacement, fusion
  * et conversion d'un prospect refusés (les aperçus restent visibles) : personne ne vide la démo, et aucune
  * coordonnée tapée par un visiteur ne devient un compte. Un appel en arrière-plan reçoit la raison en JSON.
+ * Pages « Modèles de messages » et « Conservation des prospects » (28/12/2026) : consultation seule aussi.
  * - Remise à zéro pendant une visite : la session est fermée, message clair, retour au choix du rôle.
  */
 final class DemoGuardSubscriber implements EventSubscriberInterface
@@ -59,6 +60,8 @@ final class DemoGuardSubscriber implements EventSubscriberInterface
         'app_lead_import_file' => null, 'app_lead_import_confirm' => 'app_lead_import_file',
         'app_property_delete' => 'app_properties',
         'app_score_reglages_save' => 'app_score_reglages', 'app_modeles_enregistrer' => 'app_modeles', 'app_modeles_supprimer' => 'app_modeles',
+        'app_modeles' => null, 'app_modeles_nouveau' => null, 'app_modeles_modifier' => null,
+        'app_conservation_prospects' => null, 'app_conservation_prospects_save' => 'app_conservation_prospects',
         'app_lead_donnees_effacer' => self::PAGE_D_ORIGINE, 'app_lead_fusion' => self::PAGE_D_ORIGINE, 'app_lead_convert' => self::PAGE_D_ORIGINE,
     ];
 

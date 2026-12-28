@@ -87,6 +87,55 @@ final class DemoAcquisitionTest extends AppWebTestCase
         self::assertNotNull($this->em->find(ModeleMessage::class, $m->getId()));
     }
 
+    public function testPageDesModelesEnConsultationSeule(): void
+    {
+        $this->client->request('GET', '/acquisition/modeles');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-demo-lecture]');
+    }
+
+    public function testCreationDUnModeleParLaPageRefusee(): void
+    {
+        $n = $this->em->getRepository(ModeleMessage::class)->count([]);
+        $this->client->request('GET', '/acquisition/modeles/nouveau');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-demo-lecture]');
+        $this->client->request('POST', '/acquisition/modeles/nouveau', ['_token' => $this->csrf('modeles'), 'nom' => 'Visiteur', 'canal' => 'email', 'corps' => 'Bonjour']);
+        $this->lectureSeule();
+        self::assertSame($n, $this->em->getRepository(ModeleMessage::class)->count([]));
+    }
+
+    public function testModificationDUnModeleParLaPageRefusee(): void
+    {
+        $m = (new ModeleMessage())->setNom('Modèle de la démo (fictif)')->setCorps('Bonjour {prenom}');
+        $this->em->persist($m);
+        $this->em->flush();
+        $this->client->request('GET', '/acquisition/modeles/'.$m->getId().'/modifier');
+        self::assertResponseIsSuccessful();
+        $this->client->request('POST', '/acquisition/modeles/'.$m->getId().'/modifier', ['_token' => $this->csrf('modeles'), 'nom' => 'Changé', 'canal' => 'email', 'corps' => 'Autre']);
+        $this->lectureSeule();
+        $this->em->clear();
+        self::assertSame('Modèle de la démo (fictif)', $this->em->find(ModeleMessage::class, $m->getId())?->getNom());
+    }
+
+    public function testPageDeConservationSimulationSeulement(): void
+    {
+        $n = $this->em->getRepository(Lead::class)->count([]);
+        $this->client->request('GET', '/admin/parametres/conservation-prospects?mois=6');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-demo-lecture]');
+        self::assertSelectorExists('[data-cons-simulation]');
+        self::assertSame($n, $this->em->getRepository(Lead::class)->count([]));
+    }
+
+    public function testActivationDeLaConservationRefusee(): void
+    {
+        $this->client->request('POST', '/admin/parametres/conservation-prospects', ['_token' => $this->csrf('conservation_prospects'), 'mois' => 24]);
+        $this->lectureSeule();
+        $this->em->clear();
+        self::assertNull($this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID)?->getProspectConservationMois());
+    }
+
     public function testSimulationDeConservationSansEffacement(): void
     {
         $n = $this->em->getRepository(Lead::class)->count([]);
