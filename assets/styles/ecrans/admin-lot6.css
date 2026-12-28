@@ -150,3 +150,15 @@
   .dem-date > label .i { width: 22px; height: 22px; }
   .dem-date > input[type="date"] { flex: 1 1 auto; width: auto; }
 }
+
+/* Retouche B6 b « Grille de pastilles » (28/12/2026) : Demandes de l'administrateur, téléphone. Pastilles en grille de 3,
+   toutes visibles sans défilement caché ; statut et date côte à côte, icône seule devant la date (libellé lu seulement). */
+@media (max-width: 768px) {
+  .espace-admin .contenu .dem-barre .list-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .espace-admin .contenu .dem-barre .list-tabs__tab { justify-content: center; padding: 0 6px; font-size: 14px; border-radius: 12px; gap: 6px; }
+  .espace-admin .contenu .dem-barre .list-tabs__count { min-width: 22px; height: 22px; padding: 0 6px; font-size: 14px; }
+  .espace-admin .contenu .dem-barre .dem-filtres .filters__form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .espace-admin .contenu .dem-barre .dem-date { width: auto; gap: 4px; }
+  .espace-admin .contenu .dem-barre .dem-date > input { padding-inline: 8px; font-size: 15px; }
+  .espace-admin .contenu .dem-barre .dem-date > label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
