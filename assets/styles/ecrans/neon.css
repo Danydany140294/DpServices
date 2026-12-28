@@ -144,3 +144,12 @@ html:has(body.espace-agent) { scroll-padding-bottom: calc(var(--nav-bas-h) + var
 @media (min-width: 360px) and (max-width: 379.98px) { :is(.espace-agent, .espace-proprio) .nav-bas { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
 :is(.espace-agent, .espace-proprio) .nav-bas [aria-current="page"] { color: #FFF4CF; background: rgba(255, 240, 194, .12); box-shadow: inset 0 0 0 1.5px #FFF0C2; border-radius: 16px; }
 :is(.espace-agent, .espace-proprio) .nav-bas [aria-current="page"]::after { display: none; }
+
+/* Retouche du 28/12/2026 (soir) : le cadre de l'onglet actif (B9 c) était trop épais. Trait de 1 px, crème adouci, sans
+   ombre ni double trait. Au toucher (iPhone), ni surbrillance grise ni contour de focus ; au clavier, le contour de focus
+   reste visible (2 px, à l'intérieur de l'onglet). Couleurs, icônes et hauteur de la barre inchangées. */
+:is(.espace-agent, .espace-proprio) .nav-bas :is(a, button) { -webkit-tap-highlight-color: transparent; border: 1px solid transparent; }
+:is(.espace-agent, .espace-proprio) .nav-bas [aria-current="page"] { box-shadow: none; border-color: rgba(255, 240, 194, .45); }
+:is(.espace-agent, .espace-proprio) .nav-bas :is(a, button):focus:not(:focus-visible) { outline: none; }
+:is(.espace-agent, .espace-proprio) .nav-bas :is(a, button):active { box-shadow: none; }
+:is(.espace-agent, .espace-proprio) .nav-bas :is(a, button):focus-visible { outline: 2px solid var(--focus, #EBCB7C); outline-offset: -2px; border-radius: 16px; }
