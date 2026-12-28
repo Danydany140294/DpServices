@@ -121,6 +121,7 @@ final class NavigationExtension extends AbstractExtension
                 ]],
                 ['titre' => 'Réglages', 'liens' => [
                     self::lien('app_company_settings', 'Paramètres', 'reglages', ['app_company_settings', 'app_vitrine_'], 'Réglages'),
+                    self::lien('app_admin_mise_en_ligne_page', 'Mise en ligne', 'liste-coche'),
                     self::lien('app_sectors', 'Secteurs et fuseaux', 'lieu', ['app_sector'], 'Secteurs'),
                     self::lien('app_logs', 'Historique', 'historique'),
                     self::lien('app_sync_status', 'Synchronisation', 'rafraichir'),

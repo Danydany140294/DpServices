@@ -166,6 +166,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_donnees_effacer' => ['POST', $a],
             'app_donnees_conservation' => ['GET', $a],
             'app_admin_mise_en_ligne' => ['GET', $a],
+            'app_admin_mise_en_ligne_page' => ['GET', $a],
             'app_score_reglages' => ['GET', $a],
             'app_score_reglages_save' => ['POST', $a],
             'app_score_apercu' => ['GET', $a],

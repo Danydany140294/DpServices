@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{# Q7 b « Ce qui manque d'abord » (28/12/2026) : seules les lignes à faire sont montrées, chacune avec un lien vers son
+   réglage ; tout ce qui est prêt ou facultatif est replié dessous. Réservé à l'administrateur ; aucune valeur secrète
+   n'est affichée (une clé est seulement « renseignée » ou « absente »). #}
+{% block title %}Mise en ligne — DP Services{% endblock %}
+{% block page_title %}Mise en ligne{% endblock %}
+
+{% set REGLAGES = {
+    vitrine: path('app_vitrine_edit'), indexation: path('app_vitrine_edit'), mentions: path('app_vitrine_edit'),
+    coordonnees: path('app_company_settings'), admin: path('app_users'), tarifs: path('app_tarifs'), villes: path('app_score_reglages'),
+} %}
+{% set PASTILLES = {
+    ok: ['statut--terminee', 'coche', 'Prêt'], manque: ['statut--urgent', 'croix', 'Manque'],
+    attention: ['statut--retard', 'alerte', 'À vérifier'], facultatif: ['statut--attente', 'info', 'Facultatif'],
+} %}
+
+{% macro pastille(etat, P) %}{% set p = P[etat] %}<span class="statut {{ p[0] }}">{{ icon(p[1]) }}{{ p[2] }}</span>{% endmacro %}
+
+{% block body %}
+{% set tout = etat.en_attente|merge(etat.pour_ouvrir) %}
+{% set afaire = tout|filter(l => l.etat in ['manque', 'attention']) %}
+{% set reste = tout|filter(l => l.etat not in ['manque', 'attention']) %}
+{% set conservation = tout|filter(l => l.cle == 'conservation' and l.etat != 'ok')|first %}
+<div class="aq">
+    <section class="aq-carte{{ afaire is not empty ? ' aq-peche' }}" aria-labelledby="mel-titre">
+        <h2 class="aq-titre" id="mel-titre">À faire avant d’ouvrir · {{ afaire|length }}</h2>
+        <p class="aq-aide">Le site est installé et reste en attente : rien n’est publié ni envoyé tant que vous ne l’ouvrez pas.</p>
+        {% for l in afaire %}
+            <div class="aq-ligne" data-mel="{{ l.cle }}">
+                <div>
+                    <span class="aq-nom">{{ l.libelle }}</span>
+                    <span class="aq-aide">{{ l.detail }}</span>
+                    {{ _self.pastille(l.etat, PASTILLES) }}
+                </div>
+                {% if REGLAGES[l.cle] is defined %}
+                    <a class="btn btn--secondaire btn--petit" href="{{ REGLAGES[l.cle] }}">Régler{{ icon('droite') }}<span class="sr-only"> : {{ l.libelle }}</span></a>
+                {% else %}
+                    <span class="aq-aide">Se règle sur le serveur</span>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="aq-aide">{{ icon('coche') }} Rien ne manque.</p>
+        {% endfor %}
+        {% if conservation %}
+            <p class="aq-aide" data-mel-conservation>{{ icon('info') }} À savoir : {{ conservation.libelle|lower }}. {{ conservation.detail }}</p>
+        {% endif %}
+    </section>
+
+    <details class="aq-carte aq-replie">
+        <summary class="aq-sous">Prêt ou facultatif · {{ reste|length }}</summary>
+        {% for l in reste %}
+            <div class="aq-ligne" data-mel="{{ l.cle }}">
+                <div><span class="aq-nom">{{ l.libelle }}</span><span class="aq-aide">{{ l.detail }}</span></div>
+                {{ _self.pastille(l.etat, PASTILLES) }}
+            </div>
+        {% endfor %}
+    </details>
+
+    <div class="aq-actions"><a class="btn btn--principal" href="{{ path('app_company_settings') }}">{{ icon('reglages') }}Ouvrir les Paramètres</a></div>
+</div>
+{% endblock %}

@@ -95,7 +95,7 @@ final class EtatMiseEnLigne
             $this->ligne('mentions', 'Mentions légales de la vitrine', [] === $mentions ? self::OK : self::MANQUE,
                 [] === $mentions ? 'Complètes : la vitrine pourra être publiée.' : \count($mentions).' mention'.(\count($mentions) > 1 ? 's' : '').' à remplir : '.implode(' ; ', $mentions).'.'),
             $this->ligne('mailer', 'Envoi des e-mails configuré', $mailOk ? self::OK : self::MANQUE,
-                $mailOk ? 'Un service d’envoi est renseigné (MAILER_DSN).' : 'MAILER_DSN vaut null:// : aucun e-mail ne peut partir.'),
+                $mailOk ? 'Un service d’envoi est renseigné (MAILER_DSN).' : 'Aucun service d’envoi n’est renseigné (MAILER_DSN) : aucun e-mail ne peut partir.'),
             $this->ligne('brevo', 'Clé Brevo (SMS)', '' !== trim((string) $this->cleBrevo) ? self::OK : self::MANQUE,
                 '' !== trim((string) $this->cleBrevo) ? 'Renseignée.' : 'Absente : aucun SMS ne peut partir.'),
             $this->ligne('mistral', 'Clé Mistral (textes proposés par l’IA)', '' !== trim((string) $this->cleMistral) ? self::OK : self::FACULTATIF,

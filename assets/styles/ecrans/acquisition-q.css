@@ -153,3 +153,6 @@
 .aq-controle--non { color: var(--danger); font-weight: 700; }
 .aq-controle--non .i { color: currentColor; }
 .aq-controle[hidden], .aq-blocage[hidden] { display: none; }
+
+/* Q7 : mise en ligne (ce qui manque d'abord). */
+[data-mel] .statut { justify-self: start; width: fit-content; }
