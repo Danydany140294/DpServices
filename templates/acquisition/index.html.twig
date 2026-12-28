@@ -1,39 +1,50 @@
 {% extends 'base.html.twig' %}
 
+{# Q1 a « Le jour d'abord » (28/12/2026) : remplace l'ancien tableau de bord de l'acquisition. #}
 {% block title %}Acquisition — DP Services{% endblock %}
-{% block page_title %}Module Acquisition{% endblock %}
+{% block page_title %}Acquisition{% endblock %}
+
+{% set icones_type = {vitrine: 'message', relance_retard: 'horloge', relance_jour: 'calendrier', devis_sans_reponse: 'document', devis_expire: 'sablier', sans_action: 'drapeau'} %}
 
 {% block body %}
+<div class="aq">
+    {% if erreur %}
+        <div class="msg msg--erreur" role="alert">{{ icon('alerte') }}<span class="msg__texte">La liste n’a pas pu être chargée. Vérifiez la connexion, puis réessayez : rien n’a été perdu.</span></div>
+    {% endif %}
 
-    <div class="acq-hero">
-        <div class="acq-hero__icon"><i class="fa-solid fa-bullseye"></i></div>
-        <h2 class="acq-hero__title">Bienvenue dans le module Acquisition</h2>
-        <p class="acq-hero__subtitle">Trouvez, suivez et convertissez vos prospects en un seul endroit.</p>
-    </div>
+    <section class="aq-carte aq-peche" aria-labelledby="aq-jour">
+        <div class="aq-actions aq-actions--entre">
+            <h2 class="aq-titre" id="aq-jour">À faire aujourd’hui</h2>
+            <span class="aq-badge">{{ lignes|length }} chose{{ lignes|length > 1 ? 's' }}</span>
+        </div>
+        {% for l in lignes %}
+            {% set a = l.action.libelle %}
+            <div class="aq-ligne">
+                <div>
+                    <span class="aq-nom">{{ l.lead.companyName }}</span>
+                    <span class="aq-badge">{{ icon(icones_type[l.type] ?? 'drapeau') }}{{ l.raison }}</span>
+                </div>
+                <a class="btn btn--secondaire btn--petit" href="{{ path(l.action.route, l.action.params) }}">{{ icon(a starts with 'Appeler' or a starts with 'Rappeler' ? 'telephone' : (a starts with 'Relancer' ? 'envoi' : (a starts with 'Répondre' ? 'message' : 'calendrier'))) }}{{ a }}<span class="sr-only"> : {{ l.lead.companyName }}</span></a>
+            </div>
+        {% else %}
+            {% if not erreur %}<p class="aq-aide">{{ icon('coche') }} Rien à faire aujourd’hui : toutes les relances sont à jour.</p>{% endif %}
+        {% endfor %}
+    </section>
 
-    <div class="acq-grid">
+    <section aria-label="Chiffres des 30 derniers jours">
+        <div class="aq-chiffres">
+            {% set c = chiffres %}
+            <div class="aq-chiffre"><b>{{ c ? c.demandes_recues : '—' }}</b><span>demandes reçues</span></div>
+            <div class="aq-chiffre"><b>{{ c ? c.devis_envoyes : '—' }}</b><span>devis envoyés</span></div>
+            <div class="aq-chiffre"><b>{{ c and c.taux_acceptation is not null ? c.taux_acceptation|number_format(0, ',', ' ') ~ ' %' : '—' }}</b><span>acceptés</span></div>
+            <div class="aq-chiffre"><b>{{ c ? c.montant_en_attente|number_format(0, ',', ' ') ~ ' €' : '—' }}</b><span>en attente de réponse</span></div>
+        </div>
+    </section>
 
-        <a href="{{ path('app_leads') }}" class="acq-card">
-            <div class="acq-card__icon acq-card__icon--gold"><i class="fa-solid fa-users"></i></div>
-            <h3 class="acq-card__title">Prospects</h3>
-            <p class="acq-card__desc">Gérer vos leads</p>
-            <span class="acq-card__arrow"><i class="fa-solid fa-arrow-right"></i></span>
-        </a>
-
-        <a href="{{ path('app_lead_search') }}" class="acq-card">
-            <div class="acq-card__icon acq-card__icon--teal"><i class="fa-solid fa-magnifying-glass"></i></div>
-            <h3 class="acq-card__title">Recherche</h3>
-            <p class="acq-card__desc">Trouver des prospects</p>
-            <span class="acq-card__arrow"><i class="fa-solid fa-arrow-right"></i></span>
-        </a>
-
-        <a href="{{ path('app_acquisition_dashboard') }}" target="_blank" class="acq-card">
-            <div class="acq-card__icon acq-card__icon--purple"><i class="fa-solid fa-chart-line"></i></div>
-            <h3 class="acq-card__title">Dashboard</h3>
-            <p class="acq-card__desc">Statistiques</p>
-            <span class="acq-card__arrow"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-        </a>
-
-    </div>
-
+    <nav class="aq-actions" aria-label="Accès rapides">
+        <a class="btn btn--principal" href="{{ path('app_lead_new') }}">{{ icon('utilisateur-plus') }}Nouveau prospect</a>
+        <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_search') }}">{{ icon('recherche') }}Chercher des prospects</a>
+        <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_import_file') }}">{{ icon('exporter') }}Importer un fichier</a>
+    </nav>
+</div>
 {% endblock %}

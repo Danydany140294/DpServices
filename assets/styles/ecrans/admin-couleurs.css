@@ -27,6 +27,8 @@
    ===================================================================== */
 .espace-admin .contenu { font-size: 16px; color: var(--texte); }
 .espace-admin .barre-haut { background: color-mix(in srgb, var(--fond) 94%, transparent); border-bottom: 1px solid var(--ligne-carte); }
+/* Réponse au point 7 (28/12/2026) : le titre de la barre du haut ne se coupe plus au milieu d’un mot (« Acquisitio / n » à 1024 px) ; la recherche rétrécit à la place. */
+.espace-admin .barre-haut__titre { min-width: min-content; overflow-wrap: normal; word-break: normal; hyphens: none; }
 
 /* Blocs : couleur + contour visible + légère ombre */
 .espace-admin .contenu .card,

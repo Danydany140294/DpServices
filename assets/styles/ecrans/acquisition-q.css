@@ -1,0 +1,26 @@
+/* Écrans de l'acquisition Q1 à Q7 (choix du 28/12/2026), repris des maquettes var/maquettes/acquisition.
+   Préfixe .aq- ; couleurs et polices de l'admin (admin-couleurs.css). Texte jamais sous 14 px, cibles de 44 px. */
+.aq { display: grid; gap: 16px; max-width: 1180px; container-type: inline-size; }
+.aq * { box-sizing: border-box; }
+.aq :is(h2, h3) { margin: 0; }
+.aq-titre { font: 600 22px/1.2 var(--police-titre); }
+.aq-sous { font: 700 17px/1.3 var(--police-texte); }
+.aq-carte { background: var(--surface); border: 1px solid var(--ligne-carte, var(--ligne)); border-radius: var(--r-carte); padding: 16px; box-shadow: var(--ombre-carte, none); display: grid; gap: 12px; min-width: 0; container-type: inline-size; }
+.aq-peche { background: var(--pastel-f); color: var(--pastel-t); border-color: var(--pastel-ligne); }
+.aq-peche :is(.aq-aide, .aq-badge) { color: var(--pastel-t); }
+.aq-aide { color: var(--texte-2); font-size: 15px; line-height: 1.4; margin: 0; }
+.aq-aide .i, .aq-badge .i { width: 16px; height: 16px; flex: none; }
+.aq-nom { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.aq-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--ligne); }
+.aq-peche .aq-ligne { border-top-color: var(--pastel-ligne); }
+.aq-ligne:first-of-type { border-top: 0; }
+.aq-ligne > div { display: grid; gap: 4px; min-width: 0; }
+.aq-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.aq-chiffre { background: var(--surface); border: 1px solid var(--ligne-carte, var(--ligne)); border-radius: 16px; padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.aq-chiffre b { font: 600 28px/1.1 var(--police-titre); overflow-wrap: anywhere; }
+.aq-chiffre span { font-size: 15px; color: var(--texte-2); }
+.aq-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.aq-actions--entre { justify-content: space-between; }
+.aq-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--texte-2); overflow-wrap: anywhere; }
+.aq .btn { min-height: 44px; }
+@container (max-width: 480px) { .aq-ligne { grid-template-columns: 1fr; } .aq-ligne .btn { width: 100%; justify-content: center; } }

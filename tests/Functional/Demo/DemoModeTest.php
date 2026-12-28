@@ -89,9 +89,12 @@ final class DemoModeTest extends AppWebTestCase
     public function testFakeStatisticsOnlyInDemo(): void
     {
         $this->login($this->createUser('ROLE_ADMIN'));
+        // Q1 : l'ancien tableau de bord mène à l'accueil, qui ne montre que les vrais chiffres (jamais inventés).
         $this->client->request('GET', '/acquisition/dashboard');
+        self::assertResponseRedirects('/acquisition', 301);
+        $this->client->request('GET', '/acquisition');
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('.demo-banner', 'Sur le vrai site, jamais de chiffres inventés');
+        self::assertSelectorTextContains('.aq-chiffre b', '0');
     }
 
     public function testProspectSearchIsSimulatedWithoutExternalCall(): void

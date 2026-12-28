@@ -15,9 +15,6 @@
 }
     .requests-actions .btn { width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px; }
 
-    .acq-hero { padding: 2rem 1.25rem; }
-    .acq-hero__title { font-size: 1.2rem; }
-    .acq-grid { grid-template-columns: 1fr; }
 
     .content { padding: 1rem; }
 

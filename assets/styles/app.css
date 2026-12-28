@@ -17,7 +17,6 @@
 @import "./ecrans/agent.css";
 @import "./ecrans/historique.css";
 @import "./ecrans/acquisition.css";
-@import "./ecrans/tableau-acquisition.css";
 @import "./ecrans/ajustements-ecrans.css";
 @import "./ecrans/restaurees.css";
 @import "./ecrans/lisibilite.css";
@@ -46,3 +45,5 @@
 @import "./ecrans/lot9.css";
 @import "./ecrans/admin-couleurs.css";
 @import "./ecrans/neon.css";
+/* Écrans Q1 à Q7 de l’acquisition (28/12/2026). */
+@import "./ecrans/acquisition-q.css";
