@@ -138,8 +138,37 @@ function initGrille(cal) {
     }
 }
 
+/** Une étiquette ou une ligne qui sort de la case (bord intérieur), donc coupée. */
+function deborde(ev) {
+    const r = ev.getBoundingClientRect();
+    const g = r.left + ev.clientLeft; const d = g + ev.clientWidth;
+    const b = r.top + ev.clientTop + ev.clientHeight;
+    return [...ev.querySelectorAll('.statut, .cal-ev__autre')].some((x) => {
+        if (getComputedStyle(x).display === 'none') return false;
+        const s = x.getBoundingClientRect();
+        return s.right > d + 0.5 || s.left < g - 0.5 || s.bottom > b + 0.5;
+    });
+}
+
+/** Grille : le mot de l'étiquette s'affiche s'il tient, sinon icône seule ; puis le nom se serre si la case est trop basse. */
+function ajusterEtiquettes(cal) {
+    cal.querySelectorAll('.cal-ev--grille').forEach((ev) => {
+        if (ev.matches(':hover, :focus-visible')) return;
+        delete ev.dataset.serre;
+        ev.classList.add('cal-ev--mots');
+        if (!deborde(ev)) return;
+        ev.classList.remove('cal-ev--mots');
+        for (let n = 1; n <= 5 && deborde(ev); n++) ev.dataset.serre = String(n);
+    });
+}
+
 document.querySelectorAll('[data-cal]').forEach((cal) => {
     initFenetre(cal);
     initDeplacer(cal);
     initGrille(cal);
+    ajusterEtiquettes(cal);
+    let attente = 0;
+    const relancer = () => { cancelAnimationFrame(attente); attente = requestAnimationFrame(() => ajusterEtiquettes(cal)); };
+    window.addEventListener('resize', relancer);
+    if (document.fonts) document.fonts.ready.then(relancer);
 });

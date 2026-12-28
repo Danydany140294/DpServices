@@ -6,11 +6,12 @@
     AWAITING_VALIDATION: ['fin', 'drapeau'], COMPLETED: ['terminee', 'terminee'], CANCELLED: ['annulee', 'annuler'],
 }[i.statut] ?? ['attente', 'sablier'] %}
 {% set libelle = role == 'agent' ? i.statut|mission_status_agent : i.statut|mission_status %}
+{% set urgent = i.urgent and i.statut == 'VALIDATED' %}
 {% if i.etat == 'encours' %}{% set st = ['encours', 'balai'] %}{% set libelle = 'En cours' %}{% elseif i.etat == 'retard' and role != 'proprio' %}{% set st = ['retard', 'alerte'] %}{% set libelle = 'En retard' %}{% endif %}
 <a class="cal-ev cal-ev--{{ st[0] }}{{ grille|default(false) ? ' cal-ev--grille' }}{{ grille|default(false) and i.cols >= 3 ? ' cal-ev--cascade' }}{{ i.etat in ['passee', 'finie'] ? ' cal-ev--passee' }}"
    href="{{ path('app_calendar', lien|merge({date: i.date, mission: i.id})) }}" data-mission="{{ i.id }}"
    style="--c: {{ i.couleur }};{% if grille|default(false) %} --debut: {{ i.minutes - heureMin * 60 }}; --duree: {{ i.duree }}; --col: {{ i.col }}; --cols: {{ i.cols }};{% endif %}"
-   aria-label="{{ i.nom }}, {{ i.heure }}{{ i.autre ? ', ' ~ i.autre }}, {{ libelle }}{{ i.prestation ? ', ' ~ i.prestation }}{{ role != 'agent' and i.agent ? ', agent ' ~ i.agent }}">
+   aria-label="{{ i.nom }}, {{ i.heure }}{{ i.autre ? ', ' ~ i.autre }}, {{ libelle }}{{ urgent ? ', urgent' }}{{ i.prestation ? ', ' ~ i.prestation }}{{ role != 'agent' and i.agent ? ', agent ' ~ i.agent }}">
     {% if grille|default(false) %}
     <span class="cal-ev__corps">
         <b class="cal-ev__nom"><span class="cal-ev__h">{{ i.heure }}</span> {{ i.nom }}</b>
@@ -23,6 +24,11 @@
         {% if not grille|default(false) %}
             <span class="cal-ev__detail">{{ i.prestation }}{% if role != 'agent' %} · {{ i.agent ?: 'Agent à choisir' }}{% endif %}</span>
         {% endif %}
-        <span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ libelle }}</span>{% if i.urgent and i.statut == 'VALIDATED' %} <span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
+        {% if grille|default(false) %}
+        {# Grille : icône seule tant que le mot ne tient pas (calendrier.js l'affiche s'il tient) ; le mot reste lu et en info-bulle. #}
+        <span class="cal-ev__statuts"><span class="statut statut--{{ st[0] }}" title="{{ libelle }}">{{ icon(st[1]) }}<span class="statut__mot">{{ libelle }}</span></span>{% if urgent %}<span class="statut statut--urgent" title="Urgent">{{ icon('urgence') }}<span class="statut__mot">Urgent</span></span>{% endif %}</span>
+        {% else %}
+        <span class="statut statut--{{ st[0] }}">{{ icon(st[1]) }}{{ libelle }}</span>{% if urgent %} <span class="statut statut--urgent">{{ icon('urgence') }}Urgent</span>{% endif %}
+        {% endif %}
     </span>
 </a>

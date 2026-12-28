@@ -116,7 +116,7 @@
 .cal-ev--grille .cal-ev__heure { font-size: 14px; }
 .cal-ev--grille .cal-ev__nom { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cal-ev--grille .cal-ev__autre { font-size: 14px; }
-.cal-ev--grille .statut { font-size: 14px; padding: 2px 8px 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cal-ev--grille .statut { font-size: 14px; padding: 3px; flex: none; min-width: max-content; }
 .cal-ev--grille .statut .i { width: 14px; height: 14px; }
 .cal-ev--grille:hover, .cal-ev--grille:focus-visible { z-index: 5; overflow: visible; height: auto; min-height: calc(max(var(--duree), 40) * var(--px) - 3px); box-shadow: var(--ombre-2); }
 .cal-ev--google { border-left-color: #7B8794; background: var(--surface-2); }
@@ -127,7 +127,22 @@
 .cal-legende-sem .i { width: 16px; height: 16px; }
 .cal-ev__h { font-variant-numeric: tabular-nums; margin-right: 2px; }
 .cal-ev--grille .cal-ev__nom { -webkit-line-clamp: 3; }
-.cal-ev--grille .statut { white-space: normal; text-align: left; line-height: 1.15; }
+/* Étiquettes de la grille : icône seule par défaut (le mot reste lu et en info-bulle) ;
+   calendrier.js ajoute cal-ev--mots quand le mot tient, puis serre le nom (data-serre) si la case est trop basse. Rien n'est coupé. */
+.cal-ev--grille .cal-ev__statuts { display: flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
+.cal-ev--grille .statut { line-height: 1.15; }
+.cal-ev--grille .statut__mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cal-ev--grille.cal-ev--mots .statut { padding: 2px 7px 2px 4px; gap: 4px; }
+.cal-ev--grille.cal-ev--mots .statut__mot { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+.cal-ev--grille[data-serre="1"] .cal-ev__nom { -webkit-line-clamp: 2; }
+.cal-ev--grille[data-serre="2"] .cal-ev__nom, .cal-ev--grille[data-serre="3"] .cal-ev__nom { -webkit-line-clamp: 1; }
+.cal-ev--grille[data-serre="3"] .cal-ev__autre, .cal-ev--grille[data-serre="4"] .cal-ev__autre, .cal-ev--grille[data-serre="4"] .cal-ev__nom,
+.cal-ev--grille[data-serre="5"] .cal-ev__autre, .cal-ev--grille[data-serre="5"] .cal-ev__nom { display: none; }
+.cal-ev--grille[data-serre="5"] { padding: 2px 2px 2px 3px; }
+.cal-ev--grille[data-serre="5"] .statut { padding: 1px; }
+.cal-ev--grille[data-serre="5"] .statut .i { width: 12px; height: 12px; }
+.cal-ev--grille[data-serre]:hover .cal-ev__nom, .cal-ev--grille[data-serre]:focus-visible .cal-ev__nom { display: -webkit-box; -webkit-line-clamp: 3; }
+.cal-ev--grille[data-serre]:hover .cal-ev__autre, .cal-ev--grille[data-serre]:focus-visible .cal-ev__autre { display: inline-flex; }
 .cal-ev--cascade { left: calc(var(--col) * 10px + 2px); width: calc(100% - var(--col) * 10px - 4px); z-index: calc(1 + var(--col)); box-shadow: -2px 0 0 var(--surface); }
 @media (min-width: 1024px) { .cal-nouvelle { display: none; } }
 .cal-creneau { position: absolute; left: 0; right: 0; top: calc(var(--h) * var(--px)); height: calc(30 * var(--px)); border: 0; background: transparent; cursor: copy; z-index: 2; padding: 0; }

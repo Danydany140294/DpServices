@@ -168,6 +168,28 @@ final class CalendrierPageTest extends AppWebTestCase
         self::assertStringContainsString('soit 07:00 à votre heure', (string) $this->client->getResponse()->getContent());
     }
 
+    public function testWeekGridLabelsKeepAWordForScreenReadersAndTooltip(): void
+    {
+        $admin = $this->createUser('ROLE_ADMIN');
+        $m = $this->createMission($this->createProperty($this->createUser('ROLE_OWNER'), ['name' => 'Villa étroite']), null, CleaningRequest::STATUS_VALIDATED, new \DateTime('+1 day'));
+        $m->setUrgent(true);
+        $this->em->flush();
+
+        $this->login($admin);
+        $crawler = $this->client->request('GET', '/calendar?date='.$this->jour('+1 day').'&vue=semaine');
+        self::assertResponseIsSuccessful();
+        $ev = $crawler->filter('.cal-ev--grille[data-mission="'.$m->getId().'"]');
+        self::assertCount(1, $ev);
+        // Icône seule quand la place manque : le mot reste dans la page (lu) et en info-bulle ; la case dit aussi « urgent ».
+        self::assertStringContainsString(', urgent', (string) $ev->attr('aria-label'));
+        $statuts = $ev->filter('.cal-ev__statuts .statut');
+        self::assertCount(2, $statuts);
+        self::assertSame('Urgent', $statuts->eq(1)->attr('title'));
+        self::assertSame('Urgent', trim($statuts->eq(1)->filter('.statut__mot')->text()));
+        self::assertNotSame('', (string) $statuts->eq(0)->attr('title'));
+        self::assertSame(trim($statuts->eq(0)->filter('.statut__mot')->text()), $statuts->eq(0)->attr('title'));
+    }
+
     public function testEmptyDayAndBadDate(): void
     {
         $this->login($this->createUser('ROLE_OWNER'));
