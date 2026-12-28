@@ -179,6 +179,10 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_ai_suggest' => ['POST', $a],
             'app_lead_convert' => ['POST', $a],
             'app_lead_convert_apercu' => ['GET', $a],
+            'app_modeles' => ['GET', $a],
+            'app_modeles_enregistrer' => ['POST', $a],
+            'app_modeles_supprimer' => ['POST', $a],
+            'app_modeles_apercu' => ['GET', $a],
             'app_lead_kanban_status' => ['POST', $a],
             'app_lead_status' => ['POST', $a],
             'app_lead_activity_new' => ['GET', $a],
@@ -246,6 +250,9 @@ final class AccessMatrixTest extends AppWebTestCase
         $mission = $this->createMission($property, $cleaner, CleaningRequest::STATUS_PENDING, new \DateTime('+3 days'));
         $lead = $this->createLead();
         $lead2 = $this->createLead();
+        $modele = (new \App\Entity\ModeleMessage())->setNom('Modèle fictif')->setCorps('Bonjour');
+        $this->em->persist($modele);
+        $this->em->flush();
         $devis = $this->createDevis($lead);
         $service = $this->createService();
         $activity = (new LeadActivity())->setType('CALL')->setActivityDate(new \DateTimeImmutable())->setLead($lead);
@@ -275,7 +282,7 @@ final class AccessMatrixTest extends AppWebTestCase
         $this->em->flush();
 
         $ids = [
-            'mission' => $mission->getId(), 'lead' => $lead->getId(), 'lead2' => $lead2->getId(), 'devis' => $devis->getId(),
+            'mission' => $mission->getId(), 'lead' => $lead->getId(), 'lead2' => $lead2->getId(), 'modele' => $modele->getId(), 'devis' => $devis->getId(),
             'service' => $service->getId(), 'property' => $property->getId(), 'user' => $owner->getId(),
             'activity' => $activity->getId(), 'validated' => $validated->getId(), 'incident' => $incident->getId(), 'photo' => $finPhoto->getId(),
             'sector' => $this->em->getRepository(\App\Entity\Sector::class)->findOneBy(['name' => 'Nimes'])?->getId(),
@@ -344,6 +351,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_lead_kanban_status', 'app_lead_activity_new', 'app_lead_notes', 'app_lead_email', 'app_lead_sms', 'app_lead_do_not_contact', 'app_lead_doublons' => ['id' => $ids['lead']],
             'app_lead_fusion_apercu', 'app_lead_fusion' => ['id' => $ids['lead'], 'autre' => $ids['lead2']],
             'app_lead_status' => ['id' => $ids['lead'], 'status' => 'CONTACTED'],
+            'app_modeles_supprimer' => ['id' => $ids['modele']],
+            'app_modeles_apercu' => ['id' => $ids['modele'], 'lead' => $ids['lead']],
             'app_lead_activity_delete' => ['id' => $ids['lead'], 'activityId' => $ids['activity']],
             'devis_nouveau', 'devis_liste' => ['leadId' => $ids['lead']],
             'devis_apercu', 'devis_pdf', 'devis_envoyer', 'devis_accepter', 'devis_refuser', 'devis_relances_arreter' => ['id' => $ids['devis']],

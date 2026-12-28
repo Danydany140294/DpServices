@@ -44,6 +44,8 @@ class LeadCampaignController extends AbstractController
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
                 $city = $lead->getCity() ?? 'votre ville';
                 $prompt = "Écris un email de prospection professionnel et personnalisé pour proposer des services de ménage Airbnb à une entreprise de type '$category' située à $city. Signe avec 'L\'équipe DP Services'. Email direct, chaleureux, 150 mots max. Donne uniquement l'email sans commentaires.";
+                // SUITE B7 : le texte reste un brouillon relu, sans chiffre, avis ni promesse inventés.
+                $prompt .= ' '.\App\Service\Acquisition\ModelesMessages::REGLES_IA;
 
                 $aiBody = $mistral->generate($prompt);
                 if (MistralService::failed($aiBody)) {
@@ -97,6 +99,7 @@ class LeadCampaignController extends AbstractController
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
                 $city = $lead->getCity() ?? 'votre ville';
                 $prompt = "Écris un SMS de prospection pour proposer des services de ménage Airbnb à une entreprise de type '$category' à $city. Maximum 160 caractères. SMS direct et professionnel. Donne uniquement le texte du SMS sans commentaires.";
+                $prompt .= ' '.\App\Service\Acquisition\ModelesMessages::REGLES_IA;
 
                 $aiMessage = $mistral->generate($prompt);
                 if (MistralService::failed($aiMessage)) {

@@ -162,6 +162,10 @@ class ProspectionSender
         if (ProspectionSend::CHANNEL_EMAIL === $channel && (null === $subject || '' === trim($subject))) {
             return 'Objet vide';
         }
+        // SUITE B7 : une variable de modèle restée vide ({prenom}…) : rien ne part.
+        if ([] !== ($restes = \App\Service\Acquisition\ModelesMessages::restes(($subject ?? '').' '.($body ?? '')))) {
+            return 'Variable non remplie : '.implode(', ', $restes).' (complétez la fiche ou retirez-la du texte)';
+        }
         if (0 === $this->remainingToday($channel)) {
             return sprintf('Plafond quotidien atteint (%d %s par jour)', ProspectionSend::CHANNEL_SMS === $channel ? $this->maxSmsPerDay : $this->maxEmailsPerDay, ProspectionSend::CHANNEL_SMS === $channel ? 'SMS' : 'e-mails');
         }
