@@ -123,6 +123,8 @@
                 <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_export_excel') }}" data-aq-lien>{{ icon('telecharger') }}Exporter</a>
             </span>
             <p class="aq-aide" data-aq-retour role="status" hidden></p>
+            {# « Perdu » : la raison est demandée dans la fenêtre de l'application (_confirm_dialog), pas celle du navigateur. #}
+            <form hidden data-aq-perte data-confirm="Ces prospects passeront à l’étape « Perdu ». La raison est gardée sur chaque fiche." data-confirm-title="Pourquoi sont-ils perdus ?" data-confirm-ok="Passer en « Perdu »" data-confirm-reason="Raison de la perte" data-confirm-reason-required><input type="hidden" name="reason"></form>
         </div>
     {% endif %}
 
@@ -150,12 +152,23 @@
         barre.querySelectorAll('[data-aq-lien]').forEach(a => { const u = new URL(a.href, location.href); u.searchParams.delete('ids[]'); ids.forEach(i => u.searchParams.append('ids[]', i)); a.href = u.pathname + u.search; });
     };
     cases.forEach(c => c.addEventListener('change', maj));
-    barre.querySelector('[data-aq-changer]').addEventListener('click', async (e) => {
+    const bouton = barre.querySelector('[data-aq-changer]'); const perte = barre.querySelector('[data-aq-perte]');
+    // « Perdu » demande une raison (fenêtre de l'application) ; sans raison, rien ne change.
+    perte.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (perte.dataset.confirmed !== '1') return;
+        delete perte.dataset.confirmed; const raison = perte.elements.reason.value.trim(); perte.elements.reason.value = '';
+        if (raison !== '') changer('LOST', raison);
+    });
+    bouton.addEventListener('click', () => {
         const etape = barre.querySelector('[data-aq-etape]').value;
-        let raison = '';
-        // « Perdu » demande une raison ; sans raison, rien ne change.
-        if (etape === 'LOST') { raison = (window.prompt('Pourquoi ces prospects sont-ils perdus ?') || '').trim(); if (raison === '') return; }
-        e.currentTarget.disabled = true;
+        if (etape !== 'LOST') { changer(etape, ''); return; }
+        const fenetre = document.getElementById('site-confirm'); // ajoutée en bas de page, après ce script
+        if (fenetre && typeof fenetre.showModal === 'function') { perte.requestSubmit(); return; }
+        const raison = (window.prompt('Pourquoi ces prospects sont-ils perdus ?') || '').trim(); if (raison !== '') changer('LOST', raison);
+    });
+    const changer = async (etape, raison) => {
+        bouton.disabled = true;
         let ok = 0, refus = '';
         for (const id of choisis()) {
             try {
@@ -164,9 +177,9 @@
                 if (r.ok && j.success) { ok++; } else { refus = j.message || j.error || 'Changement refusé.'; }
             } catch { refus = 'Pas de connexion : réessayez.'; }
         }
-        if (refus) { retour.hidden = false; retour.textContent = (ok ? ok + ' changé' + (ok > 1 ? 's' : '') + '. ' : '') + refus; e.currentTarget.disabled = false; return; }
+        if (refus) { retour.hidden = false; retour.textContent = (ok ? ok + ' changé' + (ok > 1 ? 's' : '') + '. ' : '') + refus; bouton.disabled = false; return; }
         location.reload();
-    });
+    };
 })();
 </script>
 {% endif %}
