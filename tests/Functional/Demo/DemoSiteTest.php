@@ -155,7 +155,7 @@ final class DemoSiteTest extends AppWebTestCase
         self::assertGreaterThan(20, $this->em->getRepository(MissionPhoto::class)->count([]));
         self::assertGreaterThan(50, $this->em->getRepository(MissionChecklistItem::class)->count([]));
         self::assertSame(1, $this->em->getRepository(Incident::class)->count(['status' => Incident::STATUS_OPEN]));
-        self::assertSame(3, $this->em->getRepository(Devis::class)->count([]));
+        self::assertSame(4, $this->em->getRepository(Devis::class)->count([]), 'brouillon, envoyé sans réponse, accepté, bientôt expiré');
         self::assertTrue($this->em->find(Vitrine::class, Vitrine::SINGLE_ID)?->isPubliee());
         self::assertSame(DemoDataSeeder::NOM_FICTIF, $this->em->find(CompanySettings::class, CompanySettings::SINGLE_ID)?->getName());
         self::assertSame('Indian/Reunion', $this->em->getRepository(Sector::class)->findOneBy(['name' => 'la reunion'])?->getTimezone());

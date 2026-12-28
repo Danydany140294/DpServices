@@ -9,9 +9,11 @@ use App\Entity\Devis;
 use App\Entity\DevisLigne;
 use App\Entity\Incident;
 use App\Entity\Lead;
+use App\Entity\LeadActivity;
 use App\Entity\LeadCategory;
 use App\Entity\MissionChecklistItem;
 use App\Entity\MissionPhoto;
+use App\Entity\ModeleMessage;
 use App\Entity\Notification;
 use App\Entity\Property;
 use App\Entity\Sector;
@@ -132,7 +134,8 @@ final class DemoDataSeeder
             ->setAddress('1 rue de l’Exemple, 34000 Montpellier (adresse fictive)')->setTagline('Démonstration — entreprise fictive')
             ->setEmailSignature('L’équipe de démonstration')
             // LOT 12 : SIRET clairement fictif (que des zéros). Sans lui, la vitrine de la démo n’était pas publiée.
-            ->setSiret('00000000000000')->setDefaultService($linge)->setTempsTrajetMinutes(15);
+            ->setSiret('00000000000000')->setDefaultService($linge)->setTempsTrajetMinutes(15)
+            ->setScoreReglages(['villes' => ['Montpellier', 'Nîmes']] + \App\Service\Acquisition\ReglagesScore::DEFAUT);
         $this->em->persist($settings);
         $this->trajet = 15;
 
@@ -272,23 +275,55 @@ final class DemoDataSeeder
             ->setResolutionNote('Verre remplacé par le propriétaire.')->setResolvedAt($maintenant->modify('-5 days'));
         $this->em->persist($regle);
 
+        // Étape 2 (28/12/2026) : assez de prospects fictifs pour que chaque écran de l'acquisition soit vivant
+        // (à faire aujourd'hui, étapes, relances en retard et du jour, devis en attente, clients gagnés, raisons de
+        // perte, demande du site). Toutes les dates sont relatives à la remise à zéro : cohérentes à chaque fois.
+        $jour = fn (int $n): \DateTime => \DateTime::createFromImmutable($maintenant->setTime(0, 0)->modify(sprintf('%+d days', $n)));
         $leads = [];
-        foreach (['Conciergerie Azur Exemple', 'Clés du Sud (démo)', 'Gestion Garrigue Fictive', 'Séjours Camargue Démo', 'Hôtel du Test', 'Agence Exemple Immo', 'Locations Cévennes Démo', 'Welcome Fictif'] as $i => $company) {
+        foreach ([
+            // [entreprise, ville, étape, origine, type, créé il y a (jours), relance (jours, null = aucune), prochaine action, raison de perte, échanges [type, résultat, il y a]]
+            ['Conciergerie Azur Exemple', 'Montpellier', 'DISCUSSION', 'Google Places', Lead::TYPE_PROFESSIONAL, 20, 2, 'Envoyer le devis', null, [['MEETING', 'POSITIVE', 3]]],
+            ['Clés du Sud (démo)', 'Nîmes', 'QUOTE_SENT', 'Google Places', Lead::TYPE_PROFESSIONAL, 25, null, null, null, [['CALL', 'POSITIVE', 12]]],
+            ['Gestion Garrigue Fictive', 'Montpellier', 'CLIENT', 'Import Excel', Lead::TYPE_PROFESSIONAL, 40, null, null, null, [['MEETING', 'POSITIVE', 20]]],
+            ['Séjours Camargue Démo', 'Nîmes', 'QUOTE_SENT', 'vitrine', Lead::TYPE_PROFESSIONAL, 28, null, null, null, [['EMAIL', null, 3]]],
+            ['Hôtel du Test', 'Montpellier', 'TO_FOLLOW_UP', 'Google Places', Lead::TYPE_PROFESSIONAL, 18, -4, 'Rappeler', null, [['CALL', 'NO_ANSWER', 6]]],
+            ['Agence Exemple Immo', 'Nîmes', 'CONTACTED', 'Import Excel', Lead::TYPE_PROFESSIONAL, 10, 0, 'Appeler', null, [['EMAIL', null, 3]]],
+            ['Locations Cévennes Démo', 'Montpellier', 'LOST', 'Google Places', Lead::TYPE_PROFESSIONAL, 30, null, null, 'Ont déjà une équipe de ménage (fictif)', [['CALL', 'NEGATIVE', 10]]],
+            ['Welcome Fictif', 'Nîmes', 'LOST', 'Import Excel', Lead::TYPE_PROFESSIONAL, 35, null, null, 'Trop cher pour leur budget (fictif)', [['MEETING', 'NEGATIVE', 14]]],
+            ['Résidence des Pins (demande du site, fictive)', 'Montpellier', 'NEW', 'vitrine', Lead::TYPE_INDIVIDUAL, 1, null, null, null, []],
+            ['Studios du Port Démo', 'Montpellier', 'NEW', 'Google Places', Lead::TYPE_PROFESSIONAL, 2, null, null, null, []],
+            ['Mas des Oliviers Exemple', 'Nîmes', 'CLIENT', 'vitrine', Lead::TYPE_PROFESSIONAL, 50, null, null, null, [['CALL', 'POSITIVE', 30]]],
+            ['Gîtes Pic Saint-Loup Démo', 'Montpellier', 'CONTACTED', 'Google Places', Lead::TYPE_PROFESSIONAL, 7, null, null, null, [['SMS', null, 5]]],
+            ['Conciergerie et gestion de locations saisonnières du Grand Littoral méditerranéen (démo)', 'Montpellier', 'TO_FOLLOW_UP', 'Google Places', Lead::TYPE_PROFESSIONAL, 15, -1, 'Rappeler', null, [['CALL', 'CALLBACK', 3]]],
+            ['Appart Hôtel Fictif', 'Nîmes', 'TO_FOLLOW_UP', 'Import Excel', Lead::TYPE_PROFESSIONAL, 12, 6, 'Relancer par e-mail', null, [['EMAIL', null, 2]]],
+        ] as $i => [$company, $ville, $etape, $origine, $type, $cree, $relance, $action, $perte, $echanges]) {
             $lead = new Lead();
-            $lead->setCompanyName($company)->setCity($i % 2 ? 'Nîmes' : 'Montpellier')
+            $lead->setCompanyName($company)->setCity($ville)->setContactName(['Camille', 'Alex', 'Sam', 'Dominique', 'Charlie', 'Morgan', 'Lou'][$i % 7].' Exemple')
                 ->setEmail(sprintf('contact%d@prospect-demo.test', $i))->setPhone(sprintf('06399802%02d', $i))
-                ->setCategory($categories[$i % \count($categories)])->setProspectType(Lead::TYPE_PROFESSIONAL)
-                ->setStatus(Lead::STATUSES[$i % \count(Lead::STATUSES)])->setScore(30 + 8 * $i)->setSource('Démo');
+                ->setCategory($categories[$i % \count($categories)])->setProspectType($type)
+                ->setStatus($etape)->setScore(30 + 4 * $i)->setSource($origine)
+                ->setCreatedAt($maintenant->modify(sprintf('-%d days', $cree)))
+                ->setNextFollowUp(null === $relance ? null : $jour($relance))->setNextAction($action)->setLostReason($perte);
             $this->em->persist($lead);
+            foreach ($echanges as [$t, $resultat, $il_y_a]) {
+                $this->em->persist((new LeadActivity())->setLead($lead)->setType($t)->setResult($resultat)
+                    ->setNote('Échange fictif de démonstration.')->setActivityDate($maintenant->modify(sprintf('-%d days', $il_y_a))));
+            }
             $leads[] = $lead;
         }
 
-        // Trois devis : brouillon, envoyé, accepté (prix recopiés de la grille, comme un vrai devis).
+        // Deux modèles de messages fictifs (écran « Écrire un message »).
+        $this->em->persist((new ModeleMessage())->setNom('Premier contact')->setCanal('email')->setObjet('Pour {entreprise}')
+            ->setCorps("Bonjour {prenom},\n\nnous assurons le ménage des locations de courte durée à {ville}. Pouvons-nous en parler quelques minutes ?\n\n{signature}"));
+        $this->em->persist((new ModeleMessage())->setNom('Relance devis')->setCanal('sms')
+            ->setCorps('Bonjour {prenom}, avez-vous pu regarder notre devis ? {signature}'));
+
+        // Quatre devis : brouillon, envoyé sans réponse depuis 9 jours, accepté, envoyé il y a 3 jours et bientôt expiré (prix recopiés de la grille, comme un vrai devis).
         $devis = 0;
-        foreach ([[0, 'brouillon', ['menage_linge_65' => 4, 'checkin' => 4]], [1, 'envoye', ['menage_seul_45' => 8, 'consommables' => 1]], [2, 'accepte', ['menage_linge_90' => 6, 'achat_simple' => 2]]] as [$li, $statut, $lignes]) {
-            $d = (new Devis())->setLead($leads[$li])->setStatus($statut)->setCreatedAt($maintenant->modify(sprintf('-%d days', 3 + 4 * $li)));
-            if ('brouillon' !== $statut) {
-                $d->setSentAt($maintenant->modify(sprintf('-%d days', 2 + 4 * $li)));
+        foreach ([[0, 'brouillon', ['menage_linge_65' => 4, 'checkin' => 4], 3, null], [1, 'envoye', ['menage_seul_45' => 8, 'consommables' => 1], 10, 9], [2, 'accepte', ['menage_linge_90' => 6, 'achat_simple' => 2], 25, 24], [3, 'envoye', ['menage_linge_65' => 2], 26, 3]] as [$li, $statut, $lignes, $creeIlYa, $envoyeIlYa]) {
+            $d = (new Devis())->setLead($leads[$li])->setStatus($statut)->setCreatedAt($maintenant->modify(sprintf('-%d days', $creeIlYa)));
+            if (null !== $envoyeIlYa) {
+                $d->setSentAt($maintenant->modify(sprintf('-%d days', $envoyeIlYa)));
             }
             $total = 0.0;
             foreach ($lignes as $code => $qte) {
@@ -303,7 +338,7 @@ final class DemoDataSeeder
             $cree = $d->getCreatedAt() ?? $maintenant;
             $d->setNumero(sprintf('DEV-%s-%03d', $cree->format('Y'), $devis + 1))
                 ->setValableJusquAu($cree->setTime(0, 0)->modify('+30 days'))
-                ->setLogementAdresse('Adresse fictive de démonstration')->setLogementSurface([62, 38, 85][$devis] ?? null);
+                ->setLogementAdresse('Adresse fictive de démonstration')->setLogementSurface([62, 38, 85, 45][$devis] ?? null);
             $d->setTotal($total);
             $this->em->persist($d);
             ++$devis;

@@ -33,6 +33,10 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * - Paramètres, Vitrine, tarifs, secteurs, prestations, import de fichier et suppression d'un logement :
  *   pages consultables, enregistrement refusé avec un message clair (personne ne vide ni ne dérègle la démo).
  * - Envois répétés : au plus 120 envois (POST) par 10 minutes et par connexion.
+ *
+ * Acquisition (28/12/2026) : réglages du score et modèles de messages en consultation seule ; effacement, fusion
+ * et conversion d'un prospect refusés (les aperçus restent visibles) : personne ne vide la démo, et aucune
+ * coordonnée tapée par un visiteur ne devient un compte. Un appel en arrière-plan reçoit la raison en JSON.
  * - Remise à zéro pendant une visite : la session est fermée, message clair, retour au choix du rôle.
  */
 final class DemoGuardSubscriber implements EventSubscriberInterface
@@ -40,7 +44,7 @@ final class DemoGuardSubscriber implements EventSubscriberInterface
     public const MESSAGE_MDP = 'Démonstration : les mots de passe et les e-mails des comptes ne se changent pas. Choisissez un rôle sur la page de connexion.';
     public const MESSAGE_COMPTE = 'Démonstration : ce compte sert à tous les visiteurs, il ne peut être ni modifié, ni désactivé, ni supprimé. Créez un compte pour essayer.';
     public const MESSAGE_FICHIER = 'Démonstration : les photos et fichiers envoyés ne sont pas enregistrés, pour que personne ne voie ceux des autres visiteurs. Le reste est enregistré.';
-    public const MESSAGE_LECTURE = 'Démonstration : rien n’a été modifié. Réglages, vitrine, tarifs, secteurs, prestations, imports et suppressions restent ceux de la démo.';
+    public const MESSAGE_LECTURE = 'Démonstration : rien n’a été modifié. Réglages, modèles de messages, vitrine, tarifs, secteurs, prestations, imports, fusions, conversions et suppressions restent ceux de la démo.';
     public const MESSAGE_TROP = 'Démonstration : beaucoup d’envois en peu de temps depuis cette connexion. Attendez quelques minutes, puis réessayez.';
     public const MESSAGE_REMISE = 'La démonstration vient d’être remise à zéro : les données ont été remplacées. Choisissez de nouveau un rôle pour continuer.';
     public const SESSION_GENERATION = 'demo_generation';
@@ -54,7 +58,12 @@ final class DemoGuardSubscriber implements EventSubscriberInterface
         'app_service_new' => null, 'app_service_edit' => null, 'app_service_delete' => 'app_services',
         'app_lead_import_file' => null, 'app_lead_import_confirm' => 'app_lead_import_file',
         'app_property_delete' => 'app_properties',
+        'app_score_reglages_save' => 'app_score_reglages', 'app_modeles_enregistrer' => 'app_modeles', 'app_modeles_supprimer' => 'app_modeles',
+        'app_lead_donnees_effacer' => self::PAGE_D_ORIGINE, 'app_lead_fusion' => self::PAGE_D_ORIGINE, 'app_lead_convert' => self::PAGE_D_ORIGINE,
     ];
+
+    /** Retour à la page d'où vient l'envoi (même site seulement). */
+    private const PAGE_D_ORIGINE = '@origine';
 
     private const ROUTES_MDP = ['app_forgot_password', 'app_reset_password', 'app_activation'];
     private const ROUTES_COMPTE = ['app_user_edit', 'app_user_delete', 'app_user_toggle', 'app_user_send_activation', 'app_personal_data_anonymize'];
@@ -113,7 +122,17 @@ final class DemoGuardSubscriber implements EventSubscriberInterface
         }
         if (\array_key_exists($route, self::ROUTES_LECTURE)) {
             $cible = self::ROUTES_LECTURE[$route];
-            $event->setResponse($this->retour($request, 'warning', self::MESSAGE_LECTURE, null === $cible ? $request->getRequestUri() : $this->urls->generate($cible)));
+            if ($this->attendu($request) || 'json' === $request->getContentTypeFormat()) {
+                $event->setResponse(new JsonResponse(['ok' => false, 'final' => true, 'message' => self::MESSAGE_LECTURE], 403));
+
+                return;
+            }
+            $url = match ($cible) {
+                null => $request->getRequestUri(),
+                self::PAGE_D_ORIGINE => $this->memeSite($request),
+                default => $this->urls->generate($cible),
+            };
+            $event->setResponse($this->retour($request, 'warning', self::MESSAGE_LECTURE, $url));
 
             return;
         }
