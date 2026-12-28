@@ -120,7 +120,7 @@ final class NavigationExtension extends AbstractExtension
                     self::lien('app_acquisition', 'Acquisition', 'cible', ['app_acquisition', 'app_lead', 'devis_', 'app_prospection', 'app_modeles']),
                 ]],
                 ['titre' => 'Réglages', 'liens' => [
-                    self::lien('app_company_settings', 'Paramètres', 'reglages', ['app_company_settings', 'app_vitrine_'], 'Réglages'),
+                    self::lien('app_company_settings', 'Paramètres', 'reglages', ['app_company_settings', 'app_vitrine_', 'app_conservation_prospects'], 'Réglages'),
                     self::lien('app_admin_mise_en_ligne_page', 'Mise en ligne', 'liste-coche'),
                     self::lien('app_sectors', 'Secteurs et fuseaux', 'lieu', ['app_sector'], 'Secteurs'),
                     self::lien('app_logs', 'Historique', 'historique'),

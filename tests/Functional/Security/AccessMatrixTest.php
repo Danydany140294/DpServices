@@ -191,6 +191,8 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_modeles_apercu' => ['GET', $a],
             'app_modeles_nouveau' => ['GET', $a],
             'app_modeles_modifier' => ['GET', $a],
+            'app_conservation_prospects' => ['GET', $a],
+            'app_conservation_prospects_save' => ['POST', $a],
             'app_lead_kanban_status' => ['POST', $a],
             'app_lead_status' => ['POST', $a],
             'app_lead_activity_new' => ['GET', $a],
