@@ -202,3 +202,23 @@
 .vt-info h1 { font-size: clamp(30px, 6vw, 44px); margin-bottom: 8px; }
 .vt-info .vt-mentions { max-width: none; }
 .vt-info .vt-mentions p { max-width: 70ch; }
+
+/* Retouches B1 b « Compacte » et B2 a « Douce (60 / 40 / 20) » (choisies le 28/12/2026) : sur ordinateur, la vitrine
+   était beaucoup trop imposante. Accueil seulement (pas les pages d'information), 1024 px et plus ; téléphone inchangé.
+   Placé après le bloc 1600 px pour l'emporter sur lui, comme dans la maquette. */
+@media (min-width: 1024px) {
+  .vitrine:not(.vt-info-page) .vt-sec { padding-block: 56px; }
+  .vitrine:not(.vt-info-page) .vt-sec__in { gap: 18px; }
+  .vitrine:not(.vt-info-page) .vt-heros { min-height: 78svh; }
+  .vitrine:not(.vt-info-page) .vt-arches { gap: 24px; grid-template-columns: repeat(3, minmax(0, 220px)); justify-content: center; margin-bottom: 16px; }
+  .vitrine:not(.vt-info-page) .vt-arche__cadre { aspect-ratio: 1 / 1; }
+  .vitrine:not(.vt-info-page) #devis { padding-block: 48px; }
+  .vitrine:not(.vt-info-page) .vt-devis { max-width: 640px; }
+  .vitrine:not(.vt-info-page) .vt-carte { padding: 18px; gap: 12px; }
+  .vitrine:not(.vt-info-page) .vt-pied { padding-top: 32px; }
+  .vitrine:not(.vt-info-page) .vt-sec--espace { padding-block: 56px; }
+  .vitrine:not(.vt-info-page) h1 { font-size: 60px; }
+  .vitrine:not(.vt-info-page) main h2 { font-size: 40px; }
+  .vitrine:not(.vt-info-page) main h3 { font-size: 20px; }
+  .vitrine:not(.vt-info-page) .vt-heros__accroche { font-size: 18px; }
+}
