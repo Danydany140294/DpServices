@@ -122,3 +122,11 @@ html:has(body.espace-agent) { scroll-padding-bottom: calc(var(--nav-bas-h) + var
 @media (prefers-reduced-motion: no-preference) { .tache-comm { transition: background .15s, border-color .15s; } }
 .controle-fin__comm { grid-column: 2 / -1; display: flex; gap: 6px; align-items: flex-start; margin: 0 0 4px; padding: 8px 10px; border-radius: 10px; background: #fff8e1; border-left: 3px solid var(--or, #c9a227); font-size: 15px; color: #3d3200; }
 .controle-fin__comm .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+
+/* Retouche B7 b (28/12/2026) : espace propriétaire plus chaleureux. Texte menthe pâle, titres en jaune.
+   Le jaune des titres est celui de la barre du bas (B9 c, #EEDB9C) : 5,25:1 au pire sur le fond le plus clair
+   (#1C624D), au-dessus de 4,5:1, donc un seul jaune au lieu de deux jaunes proches (#FFDC73 de la maquette).
+   Toutes les pages : contenu, fenêtres, notifications, listes vides et messages. La carte dorée « Votre logement
+   est prêt » et l'écran plein « prêt » gardent leurs titres sombres ou blancs. */
+.espace-proprio { --texte: #E3FAF0; --texte-2: #BFE9D8; --titre-proprio: #EEDB9C; }
+.espace-proprio :is(main, .site-dialog, .cloche__panneau) :is(h1, h2, h3):not(.pr-carte-or *, .pret *) { color: var(--titre-proprio); }
