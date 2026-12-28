@@ -98,6 +98,8 @@ class GooglePlacesService
     /** SUITE B9 : un mot-clé déjà cherché pour la même ville n'est pas redemandé pendant 7 jours. */
     public const DUREE_CACHE = 604800;
 
+    public const SANS_CONTACT = 'Recherche désactivée : OpenStreetMap demande une adresse de contact. Renseignez l’e-mail de l’entreprise dans Paramètres (ou RECHERCHE_LIEUX_CONTACT), puis réessayez.';
+
     /** @var array{appels: int, en_cache: int, limite_atteinte: bool, erreur: ?string} */
     private array $rapport = ['appels' => 0, 'en_cache' => 0, 'limite_atteinte' => false, 'erreur' => null];
 
@@ -109,6 +111,9 @@ class GooglePlacesService
         private int $maxAppelsParRecherche = 10,
         #[Autowire('%env(int:RECHERCHE_LIEUX_MAX_PAR_JOUR)%')]
         private int $maxAppelsParJour = 100,
+        #[Autowire('%env(default::RECHERCHE_LIEUX_CONTACT)%')]
+        private ?string $contact = null,
+        private ?Company\CompanySettingsProvider $entreprise = null,
     ) {
     }
 
@@ -124,6 +129,16 @@ class GooglePlacesService
         // Démo et tests (décision 2) : aucun appel à un service externe.
         if ($this->appMode->isExternalSimulated()) {
             return $this->simulatedResults($query, $city);
+        }
+
+        // Réponse au point 9 (28/12/2026) : l'adresse de contact demandée par OpenStreetMap n'est plus écrite dans le
+        // code. Elle vient de RECHERCHE_LIEUX_CONTACT, sinon de l'e-mail de l'entreprise (Paramètres). Sans adresse
+        // valide, aucun appel : la recherche réelle est désactivée et la raison est donnée.
+        $contact = $this->adresseDeContact();
+        if (null === $contact) {
+            $this->rapport['erreur'] = self::SANS_CONTACT;
+
+            return [];
         }
 
         $keywords = array_slice(self::KEYWORDS[$query] ?? [$query], 0, max(1, $this->maxAppelsParRecherche));
@@ -145,7 +160,7 @@ class GooglePlacesService
                     $this->compterAppel();
                     ++$this->rapport['appels'];
                     $data = $this->client->request('GET', 'https://nominatim.openstreetmap.org/search', [
-                        'headers' => ['User-Agent' => 'DPServices/1.0 contact@dpservices.fr'],
+                        'headers' => ['User-Agent' => 'DPServices/1.0 '.$contact],
                         'query' => ['q' => $keyword.' '.$city.' France', 'format' => 'json', 'limit' => 10, 'addressdetails' => 1],
                         'timeout' => 10,
                     ])->toArray();
@@ -182,6 +197,18 @@ class GooglePlacesService
         }
 
         return $results;
+    }
+
+    private function adresseDeContact(): ?string
+    {
+        foreach ([$this->contact, $this->entreprise?->get()->getEmail()] as $adresse) {
+            $adresse = trim((string) $adresse);
+            if ('' !== $adresse && false !== filter_var($adresse, \FILTER_VALIDATE_EMAIL)) {
+                return $adresse;
+            }
+        }
+
+        return null;
     }
 
     /** @return array{appels: int, en_cache: int, limite_atteinte: bool, erreur: ?string} */
