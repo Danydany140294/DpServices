@@ -222,3 +222,31 @@
   .vitrine:not(.vt-info-page) main h3 { font-size: 20px; }
   .vitrine:not(.vt-info-page) .vt-heros__accroche { font-size: 18px; }
 }
+
+/* Retouche B5 a « Or sable » (28/12/2026) : le nom de l'entreprise en or sable sur la photo d'accueil, démo et vrai site.
+   Voile sombre renforcé sous le titre : au moins 4,5:1 même sur une photo blanche (5,7:1 au pire, mesuré sur la maquette). */
+.vitrine #vt-titre { color: #F3D27A; }
+.vt-heros::after { background: linear-gradient(to bottom, rgba(6, 20, 15, .6) 0%, rgba(6, 20, 15, .25) 30%, rgba(6, 20, 15, .62) 50%, rgba(6, 20, 15, .72) 62%, rgba(6, 20, 15, .95) 100%); }
+
+/* Retouches B3 a « Arche moyenne (72 %) » et B4 a « Centrage simple » (28/12/2026) : téléphone (moins de 768 px),
+   accueil seulement. Tout est centré, sauf les champs du formulaire de devis (libellés et saisie à gauche). */
+@media (max-width: 767.98px) {
+  .vitrine:not(.vt-info-page) .vt-arche { justify-items: center; text-align: center; }
+  .vitrine:not(.vt-info-page) .vt-arche__cadre { width: 72%; }
+  .vitrine:not(.vt-info-page) .vt-arches { gap: 32px; }
+  .vitrine:not(.vt-info-page) main, .vitrine:not(.vt-info-page) .vt-pied { text-align: center; }
+  .vitrine:not(.vt-info-page) .vt-entete, .vitrine:not(.vt-info-page) .vt-heros__txt { justify-items: center; margin-inline: auto; }
+  .vitrine:not(.vt-info-page) .vt-heros__txt { padding-inline: 20px; }
+  .vitrine:not(.vt-info-page) .vt-heros__actions { justify-content: center; justify-items: stretch; width: 100%; max-width: 360px; }
+  .vitrine:not(.vt-info-page) .vt-prix { justify-content: center; }
+  .vitrine:not(.vt-info-page) .vt-etapes li { padding-left: 0; padding-top: 72px; justify-items: center; }
+  .vitrine:not(.vt-info-page) .vt-etapes li:not(:last-child)::after { display: none; }
+  .vitrine:not(.vt-info-page) .vt-num { left: 50%; translate: -50% 0; }
+  .vitrine:not(.vt-info-page) .vt-pourquoi li { grid-template-columns: 1fr; justify-items: center; }
+  .vitrine:not(.vt-info-page) .vt-tel figcaption { margin-inline: auto; }
+  .vitrine:not(.vt-info-page) .vt-pied__in > div { justify-items: center; }
+  .vitrine:not(.vt-info-page) .vt-pied a { justify-self: center; }
+  .vitrine:not(.vt-info-page) :is(.vt-carte, .vt-form, .vt-form label, .vt-form input, .vt-form textarea, .vt-form select, .vt-accord, .vt-cp__ligne) { text-align: left; }
+  .vitrine:not(.vt-info-page) .vt-carte > p { text-align: center; }
+  .vitrine:not(.vt-info-page) :is(.vt-form .btn--principal, .vt-carte > .btn--principal) { justify-self: stretch; }
+}
