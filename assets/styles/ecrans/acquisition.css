@@ -254,8 +254,6 @@
 .checkbox-list__item { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; cursor: pointer; }
 .checkbox-list__meta { color: var(--text-muted); font-size: 14px; }
 
-.char-counter { text-align: right; font-size: 14px; color: var(--text-muted); }
-
 .color-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .color-swatch { display: inline-block; width: 24px; height: 24px; border-radius: 4px; }
 
@@ -299,7 +297,7 @@
 /* ==========================================================================
    21-22. CONFIRMATION / FORMULAIRES ENVOI EMAIL-SMS
    Couvertes par les composants partagés (.alert, .preview-box,
-   .recipient-list, .form-group, .checkbox-list, .char-counter, .btn).
+   .recipient-list, .form-group, .checkbox-list, .btn).
    ========================================================================== */
 
 /* ==========================================================================

@@ -115,6 +115,16 @@ final class ModelesMessages
         return $a;
     }
 
+    /**
+     * Q6 : valeurs des variables pour ce prospect, pour l'aperçu en direct de l'écran « Écrire un message ».
+     *
+     * @return array<string, ?string>
+     */
+    public function valeursPour(Lead $lead): array
+    {
+        return $this->valeurs($lead);
+    }
+
     /** @return array<string, ?string> */
     private function valeurs(Lead $lead): array
     {

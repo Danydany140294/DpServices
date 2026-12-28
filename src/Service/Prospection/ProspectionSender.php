@@ -173,6 +173,40 @@ class ProspectionSender
         return null;
     }
 
+    /**
+     * Q6 (contrôles de la proposition b) : les garde-fous d'un envoi un par un, cochés ou non, pour l'écran « Écrire un
+     * message ». Lecture seule : c'est toujours blockReason() qui décide au moment de l'envoi.
+     *
+     * @return list<array{ok: bool, libelle: string}>
+     */
+    public function controles(Lead $lead, string $channel): array
+    {
+        $sms = ProspectionSend::CHANNEL_SMS === $channel;
+        $vitrine = self::estDemandeVitrine($lead);
+        $type = $lead->getProspectType();
+        $c = [];
+        if (Lead::STATUS_HORS_ZONE === $lead->getStatus()) {
+            $c[] = ['ok' => false, 'libelle' => 'Demande hors zone : jamais prospectée'];
+        }
+        $c[] = $vitrine
+            ? ['ok' => true, 'libelle' => 'Demande reçue par le site : réponse un par un']
+            : ['ok' => Lead::TYPE_PROFESSIONAL === $type, 'libelle' => Lead::TYPE_PROFESSIONAL === $type ? 'Professionnel' : (Lead::TYPE_INDIVIDUAL === $type ? 'Particulier : prospection interdite' : 'Type inconnu : indiquez « professionnel » dans la fiche')];
+        $c[] = ['ok' => !$lead->isDoNotContact(), 'libelle' => $lead->isDoNotContact() ? 'Marqué « ne plus contacter »' : 'Pas marqué « ne plus contacter »'];
+        $oppose = $this->oppositions->anyOf([self::emailHash($lead->getEmail()), self::phoneHash($lead->getPhone())]);
+        $c[] = ['ok' => !$oppose, 'libelle' => $oppose ? 'Inscrit sur la liste d’opposition' : 'Pas sur la liste d’opposition'];
+        $coordonnee = $sms ? $lead->getPhone() : $lead->getEmail();
+        $c[] = ['ok' => null !== $coordonnee && '' !== trim($coordonnee), 'libelle' => $sms ? ($lead->getPhone() ? 'Numéro de téléphone présent' : 'Aucun numéro de téléphone') : ($lead->getEmail() ? 'Adresse e-mail présente' : 'Aucune adresse e-mail')];
+        if ($sms) {
+            $heures = $this->smsHours->blockReason();
+            $c[] = ['ok' => null === $heures, 'libelle' => $heures ?? 'Heures d’envoi autorisées'];
+        }
+        $max = $sms ? $this->maxSmsPerDay : $this->maxEmailsPerDay;
+        $reste = $this->remainingToday($channel);
+        $c[] = ['ok' => $reste > 0, 'libelle' => sprintf('Plafond du jour : %d %s sur %d', $max - $reste, $sms ? 'SMS' : 'e-mail'.($max - $reste > 1 ? 's' : ''), $max)];
+
+        return $c;
+    }
+
     /** SUITE B5 : la seule origine permise pour une demande de la vitrine, la réponse un par un. */
     public const ORIGINE_REPONSE = 'manual';
 

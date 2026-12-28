@@ -4,8 +4,10 @@ namespace App\Controller;
 
 use App\Entity\Lead;
 use App\Entity\LeadActivity;
+use App\Entity\ModeleMessage;
 use App\Entity\ProspectionSend;
 use App\Repository\LeadRepository;
+use App\Service\Acquisition\ModelesMessages;
 use App\Service\ActivityLogService;
 use App\Service\MistralService;
 use App\Service\Prospection\ProspectionSender;
@@ -22,112 +24,106 @@ class LeadCampaignController extends AbstractController
 {
     use CsrfGuardTrait;
 
+    /**
+     * Q6 a « Texte puis aperçu » (28/12/2026) : un seul écran pour écrire au prospect, modèles en pastilles, variables,
+     * aperçu réel et, quand l'envoi est bloqué, la liste des contrôles de la proposition b. Les variables ({prenom}…)
+     * sont remplies par le serveur juste avant l'envoi ; une variable restée vide bloque toujours l'envoi.
+     */
     #[Route('/email/{id}', name: 'app_lead_email', methods: ['GET', 'POST'])]
-    public function sendEmail(
-        int $id,
-        Request $request,
-        LeadRepository $repo,
-        ProspectionSender $sender,
-        EntityManagerInterface $em,
-        ActivityLogService $logger,
-        MistralService $mistral,
-    ): Response {
+    public function sendEmail(int $id, Request $request, LeadRepository $repo, ProspectionSender $sender, EntityManagerInterface $em, ActivityLogService $logger, MistralService $mistral, ModelesMessages $modeles): Response
+    {
         $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
+        $city = $lead->getCity() ?? 'votre ville';
+        $objet = 'Nos services de ménage Airbnb — '.$city;
+        $corps = "Bonjour,\n\nNous sommes DP Services, spécialistes du ménage Airbnb à ".$lead->getCity().".\n\nNous proposons des prestations de ménage professionnel pour les conciergeries et gestionnaires de locations courte durée.\n\nSeriez-vous intéressé(e) par un devis gratuit ?\n\nCordialement,\nL'équipe DP Services";
+        $ia = false;
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrf('campaign_email'.$lead->getId(), $request);
-            $subject = $request->request->get('subject');
-            $body = $request->request->get('body');
+            $objet = (string) $request->request->get('subject');
+            $corps = (string) $request->request->get('body');
 
-            // Génération IA
             if ($request->request->get('generate_ai')) {
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
-                $city = $lead->getCity() ?? 'votre ville';
                 $prompt = "Écris un email de prospection professionnel et personnalisé pour proposer des services de ménage Airbnb à une entreprise de type '$category' située à $city. Signe avec 'L\'équipe DP Services'. Email direct, chaleureux, 150 mots max. Donne uniquement l'email sans commentaires.";
                 // SUITE B7 : le texte reste un brouillon relu, sans chiffre, avis ni promesse inventés.
-                $prompt .= ' '.\App\Service\Acquisition\ModelesMessages::REGLES_IA;
-
+                $prompt .= ' '.ModelesMessages::REGLES_IA;
                 $aiBody = $mistral->generate($prompt);
                 if (MistralService::failed($aiBody)) {
                     $this->addFlash('error', $aiBody);
 
                     return $this->redirectToRoute('app_lead_email', ['id' => $lead->getId()]);
                 }
-
-                return $this->render('lead_campaign/email.html.twig', [
-                    'lead' => $lead,
-                    'aiBody' => $aiBody,
-                    'aiSubject' => 'Nos services de ménage Airbnb — '.$city,
-                ]);
-            }
-
-            if ($request->request->get('confirmed')) {
-                $send = $sender->sendEmail($lead, (string) $subject, (string) $body);
-                if ($this->recordOutcome($send, $lead, 'EMAIL', 'Email : '.$subject, $em, $logger)) {
+                $objet = 'Nos services de ménage Airbnb — '.$city;
+                $corps = $aiBody;
+                $ia = true;
+            } elseif ($request->request->get('confirmed')) {
+                $r = $modeles->rendre($objet, $corps, $lead);
+                $send = $sender->sendEmail($lead, (string) $r['objet'], $r['corps']);
+                if ($this->recordOutcome($send, $lead, 'EMAIL', 'Email : '.$r['objet'], $em, $logger)) {
                     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
                 }
             }
-
-            return $this->render('lead_campaign/email_confirm.html.twig', [
-                'lead' => $lead,
-                'subject' => $subject,
-                'body' => $body,
-            ]);
         }
 
-        return $this->render('lead_campaign/email.html.twig', ['lead' => $lead, 'blockReason' => $sender->blockReason($lead, ProspectionSend::CHANNEL_EMAIL), 'simulation' => $sender->isSimulation()]);
+        return $this->ecrire($lead, ProspectionSend::CHANNEL_EMAIL, $objet, $corps, $ia, $sender, $modeles, $em);
     }
 
     #[Route('/sms/{id}', name: 'app_lead_sms', methods: ['GET', 'POST'])]
-    public function sendSms(
-        int $id,
-        Request $request,
-        LeadRepository $repo,
-        ProspectionSender $sender,
-        EntityManagerInterface $em,
-        ActivityLogService $logger,
-        MistralService $mistral,
-    ): Response {
+    public function sendSms(int $id, Request $request, LeadRepository $repo, ProspectionSender $sender, EntityManagerInterface $em, ActivityLogService $logger, MistralService $mistral, ModelesMessages $modeles): Response
+    {
         $lead = $repo->find($id) ?? throw $this->createNotFoundException('Prospect introuvable.');
+        $city = $lead->getCity() ?? 'votre ville';
+        $corps = 'Bonjour, DP Services propose des prestations de ménage Airbnb à '.$lead->getCity().'. Intéressé(e) ? Répondez OUI.';
+        $ia = false;
 
         if ($request->isMethod('POST')) {
             $this->denyUnlessCsrf('campaign_sms'.$lead->getId(), $request);
-            $message = $request->request->get('message');
+            $corps = (string) $request->request->get('message');
 
-            // Génération IA
             if ($request->request->get('generate_ai')) {
                 $category = $lead->getCategory()?->getName() ?? 'conciergerie';
-                $city = $lead->getCity() ?? 'votre ville';
                 $prompt = "Écris un SMS de prospection pour proposer des services de ménage Airbnb à une entreprise de type '$category' à $city. Maximum 160 caractères. SMS direct et professionnel. Donne uniquement le texte du SMS sans commentaires.";
-                $prompt .= ' '.\App\Service\Acquisition\ModelesMessages::REGLES_IA;
-
+                $prompt .= ' '.ModelesMessages::REGLES_IA;
                 $aiMessage = $mistral->generate($prompt);
                 if (MistralService::failed($aiMessage)) {
                     $this->addFlash('error', $aiMessage);
 
                     return $this->redirectToRoute('app_lead_sms', ['id' => $lead->getId()]);
                 }
-
-                return $this->render('lead_campaign/sms.html.twig', [
-                    'lead' => $lead,
-                    'aiMessage' => mb_substr($aiMessage, 0, 160),
-                ]);
-            }
-
-            if ($request->request->get('confirmed')) {
-                $send = $sender->sendSms($lead, (string) $message);
+                $corps = mb_substr($aiMessage, 0, 160);
+                $ia = true;
+            } elseif ($request->request->get('confirmed')) {
+                $send = $sender->sendSms($lead, $modeles->rendre(null, $corps, $lead)['corps']);
                 if ($this->recordOutcome($send, $lead, 'SMS', 'SMS', $em, $logger)) {
                     return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
                 }
             }
-
-            return $this->render('lead_campaign/sms_confirm.html.twig', [
-                'lead' => $lead,
-                'message' => $message,
-            ]);
         }
 
-        return $this->render('lead_campaign/sms.html.twig', ['lead' => $lead, 'blockReason' => $sender->blockReason($lead, ProspectionSend::CHANNEL_SMS), 'simulation' => $sender->isSimulation()]);
+        return $this->ecrire($lead, ProspectionSend::CHANNEL_SMS, null, $corps, $ia, $sender, $modeles, $em);
+    }
+
+    private function ecrire(Lead $lead, string $canal, ?string $objet, string $corps, bool $ia, ProspectionSender $sender, ModelesMessages $modeles, EntityManagerInterface $em): Response
+    {
+        $sms = ProspectionSend::CHANNEL_SMS === $canal;
+        $liste = $em->getRepository(ModeleMessage::class)->findBy(['canal' => $sms ? ModeleMessage::SMS : ModeleMessage::EMAIL], ['nom' => 'ASC']);
+
+        return $this->render('lead_campaign/ecrire.html.twig', [
+            'lead' => $lead,
+            'canal' => $sms ? 'sms' : 'email',
+            'objet' => $objet,
+            'corps' => $corps,
+            'ia' => $ia,
+            'apercu' => $modeles->rendre($objet, $corps, $lead),
+            'valeurs' => $modeles->valeursPour($lead),
+            'modeles' => $liste,
+            'controles' => $sender->controles($lead, $canal),
+            // Ce qui bloque quel que soit le texte (type, opposition, plafond…) ; le texte lui-même (vide, variable non
+            // remplie) est vérifié en direct sur la page, puis à nouveau par le serveur au moment de l'envoi.
+            'blockReason' => $sender->blockReason($lead, $canal, 'Objet', 'Texte'),
+            'simulation' => $sender->isSimulation(),
+        ]);
     }
 
     #[Route('/group-email', name: 'app_lead_group_email', methods: ['GET', 'POST'])]

@@ -135,3 +135,21 @@
 .aq-replie > summary::-webkit-details-marker { display: none; }
 .aq-replie > summary::after { content: "+"; margin-left: auto; font-weight: 700; }
 .aq-replie[open] > summary::after { content: "−"; }
+
+/* Q6 : écrire un message (texte puis aperçu ; contrôles quand l'envoi est bloqué). */
+.aq-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.aq-pastille { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--ligne-champ); background: var(--surface); color: var(--texte); font: 600 15px/1.2 var(--police-texte); cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.aq-pastille[aria-pressed="true"] { background: var(--vert); border-color: var(--vert); color: #fff; }
+.aq-pastille--var { font-family: ui-monospace, Consolas, monospace; }
+.aq-pastille:focus-visible { outline: 3px solid var(--focus, var(--vert)); outline-offset: 2px; }
+.aq textarea { width: 100%; min-height: 44px; font: 16px/1.5 var(--police-texte); }
+.aq-apercu { display: grid; gap: 10px; padding: 16px; border-radius: 12px; background: var(--surface-2); white-space: pre-line; overflow-wrap: anywhere; }
+.aq-blocage { border-color: var(--danger); }
+.aq-blocage .aq-sous { color: var(--danger); display: flex; gap: 8px; align-items: flex-start; }
+.aq-blocage .aq-sous .i { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.aq-controles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aq-controle { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; }
+.aq-controle .i { width: 18px; height: 18px; flex: none; color: var(--vert-texte); margin-top: 2px; }
+.aq-controle--non { color: var(--danger); font-weight: 700; }
+.aq-controle--non .i { color: currentColor; }
+.aq-controle[hidden], .aq-blocage[hidden] { display: none; }

@@ -1,0 +1,109 @@
+{% extends 'base.html.twig' %}
+
+{# Q6 a « Texte puis aperçu », avec les contrôles de la b quand un envoi est bloqué (28/12/2026).
+   Les variables sont remplies par le serveur juste avant l'envoi ; l'aperçu ci-dessous les montre déjà remplies. #}
+{% set sms = canal == 'sms' %}
+{% block title %}{{ sms ? 'SMS' : 'E-mail' }} à {{ lead.companyName }} — DP Services{% endblock %}
+{% block page_title %}Écrire un message{% endblock %}
+
+{% block body %}
+{% set coordonnee = sms ? lead.phone : lead.email %}
+<div class="aq" data-ecrire data-canal="{{ canal }}" data-valeurs="{{ valeurs|json_encode }}">
+    <nav class="aq-onglets" aria-label="Moyen d’envoi">
+        <a class="aq-onglet" href="{{ path('app_lead_email', {id: lead.id}) }}"{{ not sms ? ' aria-current="page"' }}>{{ icon('message') }}E-mail</a>
+        <a class="aq-onglet" href="{{ path('app_lead_sms', {id: lead.id}) }}"{{ sms ? ' aria-current="page"' }}>{{ icon('telephone') }}SMS</a>
+    </nav>
+
+    {% if simulation %}<p class="aq-aide">{{ icon('info') }} Mode simulation : aucun message ne partira réellement ; l’envoi sera tracé comme « simulé ».</p>{% endif %}
+    {% if ia %}<p class="aq-aide" role="status">{{ icon('eclat') }} Texte proposé par l’IA : relisez-le et modifiez-le avant d’envoyer.</p>{% endif %}
+
+    <form method="post" id="ecrire" class="aq-carte">
+        <input type="hidden" name="_token" value="{{ csrf_token((sms ? 'campaign_sms' : 'campaign_email') ~ lead.id) }}">
+        <p class="aq-aide">Pour <b>{{ lead.companyName }}</b> · {{ coordonnee ?: (sms ? 'aucun numéro' : 'aucune adresse e-mail') }}</p>
+
+        {% if modeles is empty %}
+            <p class="aq-aide">{{ icon('info') }} Aucun modèle : écrivez librement, ou enregistrez ce texte comme premier modèle.</p>
+        {% else %}
+            <div class="aq-pastilles" role="group" aria-label="Modèles">
+                {% for m in modeles %}<button type="button" class="aq-pastille" data-modele data-objet="{{ m.objet }}" data-corps="{{ m.corps }}" aria-pressed="false">{{ m.nom }}</button>{% endfor %}
+            </div>
+        {% endif %}
+
+        {% if not sms %}
+            <div class="aq-champ"><label for="e-objet">Objet</label><input id="e-objet" type="text" name="subject" value="{{ objet }}" required data-champ></div>
+        {% endif %}
+        <div class="aq-champ"><label for="e-texte">{{ sms ? 'Texte du SMS' : 'Texte' }}</label>
+            <textarea id="e-texte" name="{{ sms ? 'message' : 'body' }}" rows="{{ sms ? 4 : 10 }}" required data-champ{{ sms ? ' maxlength="480"' }}>{{ corps }}</textarea></div>
+        <div class="aq-pastilles" role="group" aria-label="Insérer une variable">
+            {% for v in ['prenom', 'entreprise', 'ville', 'signature'] %}<button type="button" class="aq-pastille aq-pastille--var" data-variable="{{ '{' ~ v ~ '}' }}">{{ '{' ~ v ~ '}' }}</button>{% endfor %}
+        </div>
+        <p class="aq-aide" data-compteur aria-live="polite">{{ apercu.caracteres }} caractère{{ apercu.caracteres > 1 ? 's' }}{{ sms ? ' · ' ~ apercu.sms ~ ' SMS' }}</p>
+    </form>
+
+    <section class="aq-carte" aria-labelledby="apercu-titre">
+        <h2 class="aq-sous" id="apercu-titre">{{ icon('oeil') }} Aperçu pour {{ lead.companyName }}</h2>
+        <div class="aq-apercu">
+            {% if not sms %}<b data-apercu-objet>{{ apercu.objet }}</b>{% endif %}
+            <span data-apercu-corps>{{ apercu.corps }}</span>
+        </div>
+        <p class="aq-aide">Prospection réservée aux professionnels. Une mention d’information et un lien de désinscription sont ajoutés automatiquement à chaque message.</p>
+    </section>
+
+    {% set bloque = blockReason or apercu.manquantes is not empty or apercu.inconnues is not empty %}
+    <div class="aq-carte aq-blocage" role="alert" data-blocage{{ not bloque ? ' hidden' }}>
+        <p class="aq-sous">{{ icon('alerte') }}<span>Envoi impossible : <span data-blocage-raison>{{ blockReason ?: ('variable ' ~ (apercu.manquantes|merge(apercu.inconnues)|join(', ')) ~ ' vide ou inconnue pour ce prospect. Complétez la fiche ou retirez-la du texte') }}</span>.</span></p>
+        <ul class="aq-controles">
+            {% for c in controles %}
+                <li class="aq-controle{{ not c.ok ? ' aq-controle--non' }}">{{ icon(c.ok ? 'coche' : 'croix') }}<span>{{ c.libelle }}</span></li>
+            {% endfor %}
+            <li class="aq-controle aq-controle--non" data-controle-variables{{ apercu.manquantes is empty and apercu.inconnues is empty ? ' hidden' }}>{{ icon('croix') }}<span data-controle-variables-texte>Variable {{ apercu.manquantes|merge(apercu.inconnues)|join(', ') }} vide pour ce prospect</span></li>
+        </ul>
+        <a class="btn btn--discret btn--petit" href="{{ path('app_lead_edit', {id: lead.id}) }}">{{ icon('crayon') }}Modifier la fiche</a>
+    </div>
+
+    <div class="aq-actions">
+        <button type="submit" form="ecrire" name="confirmed" value="1" class="btn btn--principal"{{ blockReason ? ' disabled' }}>{{ icon('envoi') }}{{ sms ? 'Envoyer le SMS' : 'Envoyer' }}</button>
+        <button type="button" class="btn btn--discret btn--petit" data-enregistrer-modele data-url="{{ path('app_modeles_enregistrer') }}" data-csrf="{{ csrf_token('modeles') }}">{{ icon('enregistrer') }}Enregistrer comme modèle</button>
+        <button type="submit" form="ecrire" name="generate_ai" value="1" formnovalidate class="btn btn--discret btn--petit">{{ icon('eclat') }}Proposer un texte (IA)</button>
+        <a class="btn btn--discret btn--petit" href="{{ path('app_lead_show', {id: lead.id}) }}">Annuler</a>
+    </div>
+    <p class="aq-aide" data-modele-message role="status"></p>
+</div>
+<script>
+(() => {
+    const r = document.querySelector('[data-ecrire]'); const sms = r.dataset.canal === 'sms'; const valeurs = JSON.parse(r.dataset.valeurs);
+    const objet = r.querySelector('#e-objet'); const texte = r.querySelector('#e-texte'); let dernier = texte;
+    const remplir = (t, manque) => t.replace(/\{\s*([a-z_]+)\s*\}/gi, (m, n) => { n = n.toLowerCase(); const v = valeurs[n]; if (v === undefined || v === null || String(v).trim() === '') { manque.add('{' + n + '}'); return m; } return v; });
+    const nbSms = t => { if (!t) return 0; const u = /[^\n\r\x20-\x7E£¥èéùìòÇØøÅåÄÖÑÜ§äöñüàÉ€]/u.test(t); const n = [...t].length; return n <= (u ? 70 : 160) ? 1 : Math.ceil(n / (u ? 67 : 153)); };
+    const bloqueServeur = {{ blockReason ? 'true' : 'false' }};
+    const maj = () => {
+        const manque = new Set(); const c = remplir(texte.value, manque);
+        if (objet) r.querySelector('[data-apercu-objet]').textContent = remplir(objet.value, manque);
+        r.querySelector('[data-apercu-corps]').textContent = c;
+        const n = [...c].length; r.querySelector('[data-compteur]').textContent = n + ' caractère' + (n > 1 ? 's' : '') + (sms ? ' · ' + nbSms(c) + ' SMS' : '');
+        const vars = [...manque].join(', '); const ligne = r.querySelector('[data-controle-variables]');
+        ligne.hidden = !vars; r.querySelector('[data-controle-variables-texte]').textContent = 'Variable ' + vars + ' vide pour ce prospect';
+        if (!bloqueServeur) { r.querySelector('[data-blocage]').hidden = !vars; r.querySelector('[data-blocage-raison]').textContent = 'variable ' + vars + ' vide ou inconnue pour ce prospect. Complétez la fiche ou retirez-la du texte'; }
+    };
+    [objet, texte].forEach(c => c && c.addEventListener('input', maj));
+    [objet, texte].forEach(c => c && c.addEventListener('focus', () => { dernier = c; }));
+    r.querySelectorAll('[data-variable]').forEach(b => b.addEventListener('click', () => {
+        const c = dernier; const d = c.selectionStart ?? c.value.length; const f = c.selectionEnd ?? d;
+        c.value = c.value.slice(0, d) + b.dataset.variable + c.value.slice(f); c.focus(); c.setSelectionRange(d + b.dataset.variable.length, d + b.dataset.variable.length); maj();
+    }));
+    r.querySelectorAll('[data-modele]').forEach(b => b.addEventListener('click', () => {
+        r.querySelectorAll('[data-modele]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        if (objet && b.dataset.objet) objet.value = b.dataset.objet; texte.value = b.dataset.corps; maj();
+    }));
+    const msg = r.querySelector('[data-modele-message]'); const enr = r.querySelector('[data-enregistrer-modele]');
+    enr.addEventListener('click', async () => {
+        const nom = window.prompt('Nom du modèle :'); if (!nom || !nom.trim()) return;
+        try {
+            const rep = await fetch(enr.dataset.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': enr.dataset.csrf }, body: JSON.stringify({ nom: nom.trim(), canal: sms ? 'sms' : 'email', objet: objet ? objet.value : null, corps: texte.value }) });
+            const d = await rep.json().catch(() => ({}));
+            msg.textContent = rep.ok ? 'Modèle « ' + d.nom + ' » enregistré.' : (d.message || (d.erreurs || ['Enregistrement impossible.']).join(' '));
+        } catch (e) { msg.textContent = 'Enregistrement impossible : vérifiez la connexion.'; }
+    });
+})();
+</script>
+{% endblock %}
