@@ -66,3 +66,30 @@
 .aq-etape-groupee { flex: 1 1 100%; flex-wrap: nowrap; }
 .aq-etape-groupee select { flex: 1 1 auto; min-width: 0; }
 @media (min-width: 768px) { .aq-collant > .aq-actions { flex: 0 1 auto; } .aq-etape-groupee { flex: 0 1 auto; } }
+
+/* Q3 a : fiche prospect. */
+.aq-actions--haut { align-items: flex-start; }
+.aq-pile { display: grid; gap: 4px; min-width: 0; flex: 1 1 220px; }
+.aq-score > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.aq-score > summary::-webkit-details-marker { display: none; }
+.aq-score__ligne { font: 700 15px/1.4 var(--police-texte); color: var(--texte-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+.aq-score__ligne .i { width: 16px; height: 16px; vertical-align: -3px; margin-inline: 2px; }
+.aq-fil { display: grid; gap: 0; border-left: 2px solid var(--ligne-carte, var(--ligne)); margin-left: 8px; }
+.aq-fil > div { position: relative; padding: 0 0 14px 18px; display: grid; gap: 2px; justify-items: start; min-width: 0; }
+.aq-fil > div::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--vert); }
+.aq-fil form { margin: 2px 0 0; }
+.aq-note { white-space: pre-line; overflow-wrap: anywhere; }
+.aq-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.aq-tuile { min-height: 64px; border-radius: 16px; border: 1px solid var(--ligne-carte, var(--ligne)); background: var(--surface); display: grid; place-items: center; align-content: center; gap: 2px; font-weight: 700; font-size: 15px; padding: 8px 4px; text-align: center; color: var(--texte); text-decoration: none; min-width: 0; }
+.aq-tuile .i { width: 24px; height: 24px; }
+.aq-tuile small { font-size: 14px; font-weight: 600; color: var(--texte-2); }
+.aq-tuile[aria-disabled="true"] { opacity: .75; border-style: dashed; }
+@media (max-width: 379.98px) { .aq-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .aq-collant--gestes { position: static; box-shadow: none; margin-inline: 0; padding: 0; background: transparent; border: 0; } .aq-tuile { min-height: 72px; } }
+.aq-replie > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.aq-infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; margin: 0; }
+.aq-infos dt { font-size: 14px; font-weight: 700; color: var(--texte-2); }
+.aq-infos dd { margin: 0; overflow-wrap: anywhere; }
+.aq-replie form { margin: 0; }
+.aq-replie .score-detail__liste, .aq-score .score-detail__liste { margin: 0; }
+.aq-fil a.aq-nom { display: inline-flex; align-items: center; min-height: 44px; color: var(--texte); text-underline-offset: 3px; }

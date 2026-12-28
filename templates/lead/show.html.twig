@@ -1,243 +1,154 @@
 {% extends 'base.html.twig' %}
 
+{# Q3 a « Essentiel en haut, barre d'actions » (28/12/2026) : nom, étape, score expliqué (points réellement réglés),
+   prochaine action, un seul fil d'historique ; Appeler, WhatsApp, E-mail et Devis collés en bas du téléphone. #}
 {% block title %}{{ lead.companyName }} — DP Services{% endblock %}
-{% block page_title %}{{ lead.companyName }}{% endblock %}
+{% block page_title %}Fiche prospect{% endblock %}
+
+{% set STATUTS = {NEW: ['Nouveau', 'info', 'statut--confirmee'], CONTACTED: ['Contacté', 'message', 'statut--attente'], DISCUSSION: ['En discussion', 'discussion', 'statut--attente'], QUOTE_SENT: ['Devis envoyé', 'document', 'statut--fin'], TO_FOLLOW_UP: ['À relancer', 'rafraichir', 'statut--retard'], CLIENT: ['Client', 'coche', 'statut--terminee'], LOST: ['Perdu', 'annuler', 'statut--annulee'], OUT_OF_AREA: ['Hors zone', 'lieu', 'statut--annulee']} %}
+{% set TYPES = {CALL: ['Appel', 'telephone'], EMAIL: ['E-mail', 'message'], SMS: ['SMS', 'discussion'], QUOTE: ['Devis', 'document'], MEETING: ['Réunion', 'utilisateurs']} %}
+{% set RESULTATS = {POSITIVE: 'positif', NEGATIVE: 'négatif', NO_ANSWER: 'sans réponse', CALLBACK: 'à rappeler'} %}
 
 {% block body %}
-
-    <div class="lead-detail__grid">
-
-        {# ── Fiche principale ── #}
-        <div>
-            <div class="card">
-                <div class="card-header card-header--align-start">
-                    <div>
-                        <h2 class="card-title">{{ lead.companyName }}</h2>
-                        {% if lead.contactName %}<p class="text-secondary">{{ icon('utilisateur') }}{{ lead.contactName }}</p>{% endif %}
-                    </div>
-                    <div class="lead-detail__score">
-                        {% set score = lead.score %}
-                        {% if score >= 80 %}
-                            {% set scoreTier = 'danger' %}
-                        {% elseif score >= 50 %}
-                            {% set scoreTier = 'warning' %}
-                        {% elseif score >= 20 %}
-                            {% set scoreTier = 'caution' %}
-                        {% else %}
-                            {% set scoreTier = 'neutral' %}
-                        {% endif %}
-                        <span class="status-badge status-badge--lg status-badge--{{ scoreTier }}">{{ icon('graphique') }}{{ score }}/100</span>
-                        <div class="progress-bar">
-                            <div class="progress-bar__fill progress-bar__fill--{{ scoreTier }}" style="width:{{ score }}%"></div>
-                        </div>
-                        <details class="score-detail">
-                            <summary>Détail du score</summary>
-                            <dl class="score-detail__liste">
-                                {% for ligne in scoreDetail %}
-                                    <div><dt>{{ ligne.critere }}</dt><dd>{{ ligne.valeur }}</dd><dd class="td--right">+{{ ligne.points }}</dd></div>
-                                {% endfor %}
-                                <div class="td--bold"><dt>Total (plafonné à 100)</dt><dd></dd><dd class="td--right">{{ scoreRecalcule }}</dd></div>
-                            </dl>
-                            {% if scoreRecalcule != lead.score %}
-                                <p class="score-detail__stale">Score enregistré : {{ lead.score }}. Les règles ont changé depuis son calcul : utilisez « Recalculer tous les scores » dans la liste des prospects.</p>
-                            {% endif %}
-                        </details>
-                    </div>
-                </div>
-
-                <div class="info-grid">
-                    <div>
-                        <p class="field-label">Ville</p>
-                        <p>{{ icon('lieu') }}{{ lead.city }}</p>
-                    </div>
-                    <div>
-                        <p class="field-label">Catégorie</p>
-                        <p>{{ lead.category ? lead.category.name : '—' }}</p>
-                    </div>
-                    {% if lead.phone %}
-                    <div>
-                        <p class="field-label">Téléphone</p>
-                        <p>{{ icon('telephone') }}{{ lead.phone }}</p>
-                    </div>
-                    {% endif %}
-                    {% if lead.email %}
-                    <div>
-                        <p class="field-label">Email</p>
-                        <p>{{ icon('message') }}{{ lead.email }}</p>
-                    </div>
-                    {% endif %}
-                    {% if lead.website and (lead.website starts with 'http://' or lead.website starts with 'https://') %}
-                    <div>
-                        <p class="field-label">Site web</p>
-                        <p>{{ icon('lien-externe') }}<a href="{{ lead.website }}" target="_blank" class="text-link">{{ lead.website }}</a></p>
-                    </div>
-                    {% endif %}
-                    {% if lead.googleRating %}
-                    <div>
-                        <p class="field-label">Google</p>
-                        <p>Note Google : {{ lead.googleRating }}/5 ({{ lead.googleReviews }} avis)</p>
-                    </div>
-                    {% endif %}
-                    <div>
-                        <p class="field-label">Airbnb</p>
-                        <p>{{ icon(lead.hasAirbnb ? 'coche' : 'croix') }}{{ lead.hasAirbnb ? 'Présent sur Airbnb' : 'Pas sur Airbnb' }}</p>
-                    </div>
-                    <div>
-                        <p class="field-label">Créé le</p>
-                        <p>{{ lead.createdAt|date('d/m/Y') }}</p>
-                    </div>
-                </div>
-
-                <div class="card-section--divider">
-                    <p class="field-label">Notes</p>
-                    <form method="post" action="{{ path('app_lead_notes', {id: lead.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('lead_notes' ~ lead.id) }}">
-                        <textarea name="notes" rows="4" class="form-textarea">{{ lead.notes }}</textarea>
-                        <button type="submit" class="btn btn--primary">
-                            {{ icon('enregistrer') }}Sauvegarder les notes
-                        </button>
-                    </form>
-                </div>
+{% set st = STATUTS[lead.status] ?? [lead.status, 'info', ''] %}
+{% set points = scoreDetail|filter(l => l.points > 0) %}
+{% set tel = lead.phone ? lead.phone|replace({' ': '', '.': '', '-': ''}) : null %}
+{% set wa = tel ? (tel starts with '+' ? tel|slice(1) : (tel starts with '0' ? '33' ~ tel|slice(1) : tel)) : null %}
+{% set peut_contacter = not lead.doNotContact and lead.prospectType == 'professional' %}
+<div class="aq aq-fiche-prospect">
+    <section class="aq-carte" aria-labelledby="aq-nom">
+        <div class="aq-actions aq-actions--entre aq-actions--haut">
+            <div class="aq-pile">
+                <h2 class="aq-titre aq-nom" id="aq-nom">{{ lead.companyName }}</h2>
+                <span class="aq-aide">{{ lead.contactName ? lead.contactName ~ ' · ' }}{{ lead.city }}</span>
             </div>
+            <span class="statut {{ st[2] }}">{{ icon(st[1]) }}{{ st[0] }}</span>
         </div>
+        <details class="score-detail aq-score">
+            <summary><span class="aq-score__ligne">Score {{ lead.score }} sur 100 · {{ icon('info') }}{% if points is empty %}aucun critère rempli{% else %}{% for l in points %}{{ l.critere|split(' (')|first|lower|replace({'note google ≥': 'note ≥', ' renseigné': ''}) }} {{ l.points }}{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</span></summary>
+            <dl class="score-detail__liste">
+                {% for ligne in scoreDetail %}
+                    <div><dt>{{ ligne.critere }}</dt><dd>{{ ligne.valeur }}</dd><dd class="td--right">+{{ ligne.points }}</dd></div>
+                {% endfor %}
+                <div class="td--bold"><dt>Total (plafonné à 100)</dt><dd></dd><dd class="td--right">{{ scoreRecalcule }}</dd></div>
+            </dl>
+            <p class="aq-aide">Points tels qu’ils sont réglés aujourd’hui.</p>
+            {% if scoreRecalcule != lead.score %}
+                <p class="score-detail__stale">Score enregistré : {{ lead.score }}. Les règles ont changé depuis son calcul : utilisez « Recalculer tous les scores » dans la liste des prospects.</p>
+            {% endif %}
+        </details>
+    </section>
 
-        {# ── Panneau latéral ── #}
-        <div class="lead-detail__sidebar">
-            {# Statut #}
-            <div class="card">
-                <h3 class="card-title card-title--spaced">Statut actuel</h3>
-                {% if lead.status == 'NEW' %}<span class="status-badge status-badge--info">{{ icon('eclat') }}Nouveau</span>
-                {% elseif lead.status == 'CONTACTED' %}<span class="status-badge status-badge--caution">{{ icon('telephone') }}Contacté</span>
-                {% elseif lead.status == 'DISCUSSION' %}<span class="status-badge status-badge--warning">{{ icon('discussion') }}En discussion</span>
-                {% elseif lead.status == 'QUOTE_SENT' %}<span class="status-badge status-badge--purple">{{ icon('document') }}Devis envoyé</span>
-                {% elseif lead.status == 'CLIENT' %}<span class="status-badge status-badge--success">{{ icon('coche') }}Client</span>
-                {% elseif lead.status == 'LOST' %}<span class="status-badge status-badge--danger">{{ icon('croix') }}Perdu</span>
-                {% elseif lead.status == 'TO_FOLLOW_UP' %}<span class="status-badge status-badge--neutral">{{ icon('horloge') }}À relancer</span>
-                {% endif %}
-
-                {% if lead.nextFollowUp %}
-                <p class="follow-up-notice{{ lead.nextFollowUp <= date() ? ' follow-up-notice--overdue' : '' }}">
-                    {{ icon('cloche') }}Relance : {{ lead.nextFollowUp|date('d/m/Y') }}
-                </p>
-                {% endif %}
+    {% if lead.status == 'LOST' %}
+        <section class="aq-carte"><span class="aq-badge">{{ icon('annuler') }}Raison de la perte</span><p class="aq-sous">{{ lead.lostReason ?: 'Non renseignée' }}</p></section>
+    {% elseif lead.nextAction or lead.nextFollowUp %}
+        {% set retard = lead.nextFollowUp and lead.nextFollowUp|date('Y-m-d') < 'now'|date('Y-m-d') %}
+        <section class="aq-carte aq-peche" aria-label="Prochaine action">
+            <span class="aq-badge">{{ icon('drapeau') }}Prochaine action</span>
+            <p class="aq-sous">{{ lead.nextAction ?: 'Relancer' }} · {% if not lead.nextFollowUp %}sans date{% elseif lead.nextFollowUp|date('Y-m-d') == 'now'|date('Y-m-d') %}aujourd’hui{% else %}{{ retard ? 'prévue le ' : 'le ' }}{{ lead.nextFollowUp|date('d/m') }}{{ retard ? ' (en retard)' }}{% endif %}</p>
+            <div class="aq-actions">
+                <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_activity_new', {id: lead.id}) }}">{{ icon('coche') }}C’est fait</a>
+                <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_edit', {id: lead.id}) }}#lead_nextFollowUp">{{ icon('calendrier') }}Changer la date</a>
             </div>
+        </section>
+    {% elseif lead.status != 'CLIENT' %}
+        <section class="aq-carte">
+            <p class="aq-aide">{{ icon('drapeau') }} Aucune prochaine action : choisissez-en une pour ne pas oublier ce prospect.</p>
+            <div class="aq-actions"><a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_edit', {id: lead.id}) }}#lead_nextAction">{{ icon('calendrier') }}Prévoir une action</a></div>
+        </section>
+    {% endif %}
 
-            {# Actions #}
-            <div class="card">
-                <h3 class="card-title card-title--spaced">Actions</h3>
-                <div class="action-list">
-                    <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--block btn--primary">{{ icon('crayon') }}Modifier</a>
-                    <a href="{{ path('app_leads') }}" class="btn btn--block btn--secondary">← Retour liste</a>
-                    <a href="{{ path('app_lead_email', {id: lead.id}) }}" class="btn btn--block btn--success">{{ icon('message') }}Envoyer un email</a>
-                    <a href="{{ path('app_lead_sms', {id: lead.id}) }}" class="btn btn--block btn--accent">{{ icon('telephone') }}Envoyer un SMS</a>
-                    <p class="text-secondary">Type : {{ {professional: 'Professionnel', individual: 'Particulier (prospection interdite)', unknown: 'Inconnu (prospection bloquée)'}[lead.prospectType] ?? lead.prospectType }}</p>
-                    {% if lead.doNotContact %}
-                        <p class="alert alert--danger">{{ icon('annuler') }}Ne plus contacter</p>
+    <section class="aq-carte" aria-labelledby="aq-historique">
+        <h3 class="aq-sous" id="aq-historique">Historique</h3>
+        {% set fil = [] %}
+        {% for a in lead.leadActivities %}{% set fil = fil|merge([{date: a.activityDate, activite: a}]) %}{% endfor %}
+        {% for d in lead.devis|filter(d => d.sentAt) %}{% set fil = fil|merge([{date: d.sentAt, devis: d}]) %}{% endfor %}
+        {% set fil = fil|sort((x, y) => y.date <=> x.date) %}
+        <div class="aq-fil">
+            {% for e in fil %}
+                <div>
+                    <span class="aq-aide">{{ e.date|date('d/m/Y') == 'now'|date('d/m/Y') ? 'Aujourd’hui' : e.date|date('d/m/Y') }}</span>
+                    {% if e.activite is defined %}
+                        {% set a = e.activite %}{% set t = TYPES[a.type] ?? ['Échange', 'note'] %}
+                        <span class="aq-nom">{{ t[0] }}{{ a.result ? ' : ' ~ (RESULTATS[a.result] ?? a.result) }}</span>
+                        {% if a.note %}<span class="aq-aide aq-note">{{ a.note }}</span>{% endif %}
+                        {% if a.followUpDate %}<span class="aq-aide">Relance prévue le {{ a.followUpDate|date('d/m/Y') }}</span>{% endif %}
+                        <form method="post" action="{{ path('app_lead_activity_delete', {id: lead.id, activityId: a.id}) }}" data-confirm="Supprimer cet échange ?" data-confirm-title="Supprimer l’échange" data-confirm-ok="Supprimer" data-confirm-danger>
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_activity_' ~ a.id) }}">
+                            <button type="submit" class="btn btn--discret btn--petit">{{ icon('poubelle') }}Supprimer<span class="sr-only"> l’échange du {{ a.activityDate|date('d/m/Y') }}</span></button>
+                        </form>
                     {% else %}
-                    <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" data-confirm="Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d'opposition." data-confirm-title="Ne plus contacter" data-confirm-ok="Ne plus contacter" data-confirm-danger>
-                        <input type="hidden" name="_token" value="{{ csrf_token('lead_do_not_contact' ~ lead.id) }}">
-                        <button type="submit" class="btn btn--block btn--danger">{{ icon('annuler') }}Ne plus contacter</button>
-                    </form>
+                        <a class="aq-nom" href="{{ path('devis_apercu', {id: e.devis.id}) }}">Devis {{ e.devis.numeroAffiche }} envoyé</a>
+                        <span class="aq-aide">{{ e.devis.total|number_format(2, ',', ' ') }} €</span>
                     {% endif %}
-                    <a href="{{ path('devis_nouveau', {leadId: lead.id}) }}" class="btn btn--block btn--warning">{{ icon('document') }}Nouveau devis</a>
-                    <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--block btn--secondary">{{ icon('liste') }}Voir les devis</a>
-                    {% if lead.status != 'CLIENT' %}
-                    <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire et son logement seront créés (ou repris s’ils existent). Aucun accès ne sera envoyé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
-                        <input type="hidden" name="_token" value="{{ csrf_token('lead_convert' ~ lead.id) }}">
-                        <button type="submit" class="btn btn--block btn--confirm">
-                            {{ icon('coche') }}Convertir en client
-                        </button>
-                    </form>
-                    {% endif %}
-                    <form method="post" action="{{ path('app_lead_summarize', {id: lead.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('lead_summarize' ~ lead.id) }}">
-                        <button type="submit" class="btn btn--block btn--info">
-                            {{ icon('eclat') }}Résumer avec l'IA
-                        </button>
-                    </form>
                 </div>
+            {% endfor %}
+            <div>
+                <span class="aq-aide">{{ lead.createdAt|date('d/m/Y') }}</span>
+                <span class="aq-nom">Prospect ajouté</span>
+                {% if lead.source %}<span class="aq-aide">Origine : {{ lead.source starts with 'vitrine' ? 'site (vitrine)' : (lead.source in ['Google Places', 'Nightly Search'] ? 'recherche (OpenStreetMap)' : lead.source) }}</span>{% endif %}
             </div>
         </div>
+        {% if fil is empty %}<p class="aq-aide">Aucun échange pour l’instant.</p>{% endif %}
+    </section>
 
-        {# ── Timeline des actions ── #}
-        <div class="lead-detail__timeline">
-            <div class="card">
-                <div class="card-header card-header--spaced">
-                    <h3 class="card-title">{{ icon('liste') }}Historique des actions</h3>
-                    <a href="{{ path('app_lead_activity_new', {id: lead.id}) }}" class="btn btn--primary">
-                        + Nouvelle action
-                    </a>
-                </div>
-
-                {% set activities = lead.leadActivities|sort((a, b) => b.activityDate <=> a.activityDate ?: b.id <=> a.id) %}
-
-                {% if activities|length == 0 %}
-                    <p class="empty-state">Aucune action enregistrée.</p>
-                {% else %}
-                    <div class="timeline">
-                        <div class="timeline__line"></div>
-
-                        {% for activity in activities %}
-                            {% if activity.type == 'CALL' %}
-                                {% set typeSlug = 'call' %}{% set typeIcone = 'telephone' %}{% set typeLabel = 'Appel' %}
-                            {% elseif activity.type == 'EMAIL' %}
-                                {% set typeSlug = 'email' %}{% set typeIcone = 'message' %}{% set typeLabel = 'Email' %}
-                            {% elseif activity.type == 'SMS' %}
-                                {% set typeSlug = 'sms' %}{% set typeIcone = 'discussion' %}{% set typeLabel = 'SMS' %}
-                            {% elseif activity.type == 'QUOTE' %}
-                                {% set typeSlug = 'quote' %}{% set typeIcone = 'document' %}{% set typeLabel = 'Devis' %}
-                            {% elseif activity.type == 'MEETING' %}
-                                {% set typeSlug = 'meeting' %}{% set typeIcone = 'utilisateurs' %}{% set typeLabel = 'Réunion' %}
-                            {% else %}
-                                {% set typeSlug = 'other' %}{% set typeIcone = 'note' %}{% set typeLabel = '' %}
-                            {% endif %}
-
-                            <div class="timeline__item timeline__item--{{ typeSlug }}">
-                                <div class="timeline__dot"></div>
-
-                                <div class="timeline__content">
-                                    <div class="timeline__header">
-                                        <div>
-                                            <span class="timeline__label">{{ icon(typeIcone) }}{{ typeLabel }}</span>
-                                            {% if activity.result %}
-                                                {% if activity.result == 'POSITIVE' %}
-                                                    <span class="status-badge status-badge--sm status-badge--success">{{ icon('coche') }}Positif</span>
-                                                {% elseif activity.result == 'NEGATIVE' %}
-                                                    <span class="status-badge status-badge--sm status-badge--danger">{{ icon('croix') }}Négatif</span>
-                                                {% elseif activity.result == 'NO_ANSWER' %}
-                                                    <span class="status-badge status-badge--sm status-badge--neutral">{{ icon('telephone') }}Sans réponse</span>
-                                                {% elseif activity.result == 'CALLBACK' %}
-                                                    <span class="status-badge status-badge--sm status-badge--info">{{ icon('rafraichir') }}À rappeler</span>
-                                                {% endif %}
-                                            {% endif %}
-                                        </div>
-                                        <div class="timeline__meta">
-                                            <span class="timeline__date">{{ activity.activityDate|date('d/m/Y à H:i') }}</span>
-                                            <form method="post" action="{{ path('app_lead_activity_delete', {id: lead.id, activityId: activity.id}) }}"
-                                                  data-confirm="Supprimer cette action ?" data-confirm-title="Supprimer l'action" data-confirm-ok="Supprimer" data-confirm-danger>
-                                                <input type="hidden" name="_token" value="{{ csrf_token('delete_activity_' ~ activity.id) }}">
-                                                <button type="submit" class="icon-btn icon-btn--danger" aria-label="Supprimer cette action">{{ icon('croix') }}</button>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    {% if activity.note %}
-                                        <p class="timeline__note">{{ activity.note }}</p>
-                                    {% endif %}
-
-                                    {% if activity.followUpDate %}
-                                        <p class="timeline__followup">
-                                            {{ icon('cloche') }}Relance prévue : {{ activity.followUpDate|date('d/m/Y') }}
-                                        </p>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            </div>
-        </div>
-
+    <div class="aq-collant aq-collant--gestes">
+        <nav class="aq-tuiles" aria-label="Contacter {{ lead.companyName }}">
+            {% if tel and peut_contacter %}<a class="aq-tuile" href="tel:{{ tel }}">{{ icon('telephone') }}Appeler</a>{% else %}<span class="aq-tuile" aria-disabled="true">{{ icon('telephone') }}Appeler<small>{{ tel ? 'Contact bloqué' : 'Pas de numéro' }}</small></span>{% endif %}
+            {% if wa and peut_contacter %}<a class="aq-tuile" href="https://wa.me/{{ wa }}" rel="noopener noreferrer" target="_blank">{{ icon('discussion') }}WhatsApp<span class="sr-only"> (s’ouvre dans WhatsApp)</span></a>{% else %}<span class="aq-tuile" aria-disabled="true">{{ icon('discussion') }}WhatsApp<small>{{ tel ? 'Contact bloqué' : 'Pas de numéro' }}</small></span>{% endif %}
+            <a class="aq-tuile" href="{{ path('app_lead_email', {id: lead.id}) }}">{{ icon('message') }}E-mail</a>
+            <a class="aq-tuile" href="{{ path('devis_nouveau', {leadId: lead.id}) }}">{{ icon('document') }}Devis</a>
+        </nav>
     </div>
+    <div class="aq-actions"><a class="btn btn--principal" href="{{ path('app_lead_activity_new', {id: lead.id}) }}">{{ icon('plus') }}Enregistrer un échange</a></div>
 
+    {# Le reste de l'ancienne fiche, gardé en dessous (rien n'est retiré). #}
+    <details class="aq-carte aq-replie">
+        <summary class="aq-sous">Coordonnées et notes</summary>
+        <dl class="aq-infos">
+            <div><dt>Catégorie</dt><dd>{{ lead.category ? lead.category.name : '—' }}</dd></div>
+            <div><dt>Type</dt><dd>{{ {professional: 'Professionnel', individual: 'Particulier (prospection interdite)', unknown: 'Inconnu (prospection bloquée)'}[lead.prospectType] ?? lead.prospectType }}</dd></div>
+            {% if lead.phone %}<div><dt>Téléphone</dt><dd>{{ lead.phone }}</dd></div>{% endif %}
+            {% if lead.email %}<div><dt>E-mail</dt><dd>{{ lead.email }}</dd></div>{% endif %}
+            {% if lead.website and (lead.website starts with 'http://' or lead.website starts with 'https://') %}<div><dt>Site web</dt><dd><a href="{{ lead.website }}" target="_blank" rel="noopener noreferrer">{{ lead.website }}</a></dd></div>{% endif %}
+            {% if lead.googleRating %}<div><dt>Note Google</dt><dd>{{ lead.googleRating }}/5 ({{ lead.googleReviews }} avis)</dd></div>{% endif %}
+            <div><dt>Airbnb</dt><dd>{{ lead.hasAirbnb ? 'Présent sur Airbnb' : 'Pas sur Airbnb' }}</dd></div>
+            <div><dt>Créé le</dt><dd>{{ lead.createdAt|date('d/m/Y') }}</dd></div>
+        </dl>
+        <form method="post" action="{{ path('app_lead_notes', {id: lead.id}) }}" class="aq-champ">
+            <input type="hidden" name="_token" value="{{ csrf_token('lead_notes' ~ lead.id) }}">
+            <label for="aq-notes">Notes</label>
+            <textarea id="aq-notes" name="notes" rows="4">{{ lead.notes }}</textarea>
+            <div class="aq-actions"><button type="submit" class="btn btn--secondaire btn--petit">{{ icon('enregistrer') }}Enregistrer les notes</button></div>
+        </form>
+    </details>
+
+    <details class="aq-carte aq-replie">
+        <summary class="aq-sous">Autres actions</summary>
+        <div class="aq-actions">
+            <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('crayon') }}Modifier</a>
+            <a href="{{ path('app_lead_sms', {id: lead.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('discussion') }}Envoyer un SMS</a>
+            <a href="{{ path('devis_liste', {leadId: lead.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('liste') }}Voir les devis</a>
+            {% if lead.status != 'CLIENT' %}
+                <form method="post" action="{{ path('app_lead_convert', {id: lead.id}) }}" data-confirm="Convertir ce prospect en client ? Un compte propriétaire et son logement seront créés (ou repris s’ils existent). Aucun accès ne sera envoyé." data-confirm-title="Convertir en client" data-confirm-ok="Convertir">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lead_convert' ~ lead.id) }}">
+                    <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('coche') }}Convertir en client</button>
+                </form>
+            {% endif %}
+            <form method="post" action="{{ path('app_lead_summarize', {id: lead.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('lead_summarize' ~ lead.id) }}">
+                <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('eclat') }}Résumer avec l’IA</button>
+            </form>
+            {% if lead.doNotContact %}
+                <span class="statut statut--annulee">{{ icon('annuler') }}Ne plus contacter</span>
+            {% else %}
+                <form method="post" action="{{ path('app_lead_do_not_contact', {id: lead.id}) }}" data-confirm="Ne plus jamais contacter ce prospect ? Son e-mail et son téléphone iront sur la liste d'opposition." data-confirm-title="Ne plus contacter" data-confirm-ok="Ne plus contacter" data-confirm-danger>
+                    <input type="hidden" name="_token" value="{{ csrf_token('lead_do_not_contact' ~ lead.id) }}">
+                    <button type="submit" class="btn btn--discret btn--petit">{{ icon('annuler') }}Ne plus contacter</button>
+                </form>
+            {% endif %}
+            <a href="{{ path('app_leads') }}" class="btn btn--discret btn--petit">{{ icon('gauche') }}Retour à la liste</a>
+        </div>
+    </details>
+</div>
 {% endblock %}
