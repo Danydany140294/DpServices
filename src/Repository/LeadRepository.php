@@ -65,7 +65,13 @@ class LeadRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
-    public function findWithFiltersQuery(?string $status, ?string $city, ?string $categoryId, ?string $scoreMin = null, ?string $followUp = null): \Doctrine\ORM\Query
+    public function findWithFiltersQuery(?string $status, ?string $city, ?string $categoryId, ?string $scoreMin = null, ?string $followUp = null, string $texte = ''): \Doctrine\ORM\Query
+    {
+        return $this->findWithFiltersQueryBuilder($status, $city, $categoryId, $scoreMin, $followUp, $texte)->getQuery();
+    }
+
+    /** Q2 : même filtre, plus une recherche dans le nom, le contact, la ville et l'e-mail (sans tenir compte des majuscules). */
+    public function findWithFiltersQueryBuilder(?string $status, ?string $city, ?string $categoryId, ?string $scoreMin = null, ?string $followUp = null, string $texte = ''): \Doctrine\ORM\QueryBuilder
     {
         $qb = $this->createQueryBuilder('l')
             ->leftJoin('l.category', 'c')
@@ -91,21 +97,11 @@ class LeadRepository extends ServiceEntityRepository
             $qb->andWhere('l.nextFollowUp = :followUp')
                ->setParameter('followUp', new \DateTime($followUp));
         }
+        if ('' !== $texte) {
+            $qb->andWhere('LOWER(l.companyName) LIKE :texte OR LOWER(l.contactName) LIKE :texte OR LOWER(l.city) LIKE :texte OR LOWER(l.email) LIKE :texte')
+               ->setParameter('texte', '%'.addcslashes(mb_strtolower($texte), '%_\\').'%');
+        }
 
-        return $qb->getQuery();
-    }
-
-    public function findNoResponseSince7Days(): array
-    {
-        $sevenDaysAgo = new \DateTimeImmutable('-7 days');
-
-        return $this->createQueryBuilder('l')
-            ->where('l.status IN (:statuses)')
-            ->andWhere('l.createdAt <= :sevenDaysAgo')
-            ->setParameter('statuses', ['CONTACTED', 'DISCUSSION', 'QUOTE_SENT'])
-            ->setParameter('sevenDaysAgo', $sevenDaysAgo)
-            ->orderBy('l.score', 'DESC')
-            ->getQuery()
-            ->getResult();
+        return $qb->addOrderBy('l.id', 'DESC');
     }
 }

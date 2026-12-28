@@ -1,6 +1,6 @@
 /* Lot 2 : corrections de lisibilité des écrans des lots 3 à 8 (pas encore refaits), relevées par les
    captures du vrai site (contraste AA, cibles de 44 px sur téléphone, débordement). Rien d'autre ne change. */
-.users-count, .kanban-column__count, .dash-ri-avatar { background: var(--or); color: var(--or-encre); }
+.users-count, .dash-ri-avatar { background: var(--or); color: var(--or-encre); }
 .mission-status-done { background: var(--st-terminee-f); color: var(--st-terminee-t); }
 .action-btn--text.action-btn--edit, .action-btn--text.action-btn--enable { color: var(--texte); }
 .action-btn--delete, .action-btn--text.action-btn--delete { background: var(--danger-doux, transparent); color: var(--danger); }

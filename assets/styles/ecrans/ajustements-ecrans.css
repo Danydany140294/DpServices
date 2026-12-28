@@ -103,7 +103,6 @@
     .topbar-notif-dropdown,
 .mobile-topbar .topbar-notif-dropdown { position: fixed; top: 64px; left: 8px; right: 8px; width: auto; z-index: 400; }
 
-    .legend-panel { position: fixed; top: 64px; left: 8px; right: 8px; width: auto; }
     .pagination__total { margin-left: 0; width: 100%; text-align: center; }
 
     .mobile-bottom-nav {
@@ -313,7 +312,6 @@
 .data-table,
 .devis-table,
 .devis-table-wrapper,
-.kanban-cards,
 .checkbox-list,
 .timeline,
 .action-list,
@@ -466,7 +464,6 @@ tr.is-highlighted > td { outline: 2px solid var(--gold, #d4af37); outline-offset
 .log-filters__buttons { display: flex; gap: 8px; }
 
 /* Session 3, point 35 : colonne Kanban vide. */
-.kanban-empty { color: var(--text-dim); font-size: 14px; text-align: center; padding: 12px 8px; margin: 0; }
 
 /* Session 4, point A1 : rapports mensuels. */
 .report-card { padding: 1.25rem; }

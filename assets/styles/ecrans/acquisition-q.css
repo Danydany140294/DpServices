@@ -24,3 +24,45 @@
 .aq-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: var(--texte-2); overflow-wrap: anywhere; }
 .aq .btn { min-height: 44px; }
 @container (max-width: 480px) { .aq-ligne { grid-template-columns: 1fr; } .aq-ligne .btn { width: 100%; justify-content: center; } }
+
+/* Q2 a : liste des prospects, bascule Liste / Étapes, sélection groupée. */
+.aq-onglets { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.aq-onglet { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--ligne-carte, var(--ligne)); background: var(--surface); font: 700 15px var(--police-texte); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--texte); text-decoration: none; }
+.aq-onglet[aria-current="page"] { background: var(--vert); color: var(--sur-vert); border-color: var(--vert); }
+.aq-champ { display: grid; gap: 6px; min-width: 0; }
+.aq-champ label { font-weight: 700; font-size: 15px; }
+.aq-champ :is(input, select, textarea) { min-height: 52px; border: 1px solid var(--ligne-champ); border-radius: 12px; background: var(--champ-f, #fff); padding: 0 14px; font: 16px var(--police-texte); color: var(--texte); width: 100%; }
+.aq-champ textarea { padding: 12px 14px; min-height: 150px; line-height: 1.5; }
+.aq-recherche { display: grid; gap: 8px; }
+.aq-rech { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.aq-rech .btn { min-height: 52px; min-width: 52px; justify-content: center; }
+.aq-filtres > summary { list-style: none; cursor: pointer; width: max-content; }
+.aq-filtres > summary::-webkit-details-marker { display: none; }
+.aq-filtres__corps { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+.aq-choix { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ligne); }
+.aq-choix:first-of-type { border-top: 0; }
+.aq-choix > div { display: grid; gap: 4px; min-width: 0; }
+.aq-choix input[type="checkbox"] { width: 24px; height: 24px; justify-self: center; margin: 0; accent-color: var(--vert); }
+.aq-choix .aq-nom, .aq-fiche .aq-nom { color: var(--texte); text-decoration: underline; text-decoration-color: var(--ligne-champ); text-underline-offset: 3px; min-height: 24px; }
+.aq-colonnes { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.aq-col { background: var(--surface-2); border: 1px solid var(--ligne); border-radius: 16px; padding: 10px; display: grid; gap: 8px; align-content: start; scroll-snap-align: start; min-width: 0; }
+.aq-col > h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 16px; }
+.aq-fiche { background: var(--surface); border: 1px solid var(--ligne-carte, var(--ligne)); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
+.aq-fiche .btn { width: 100%; justify-content: center; }
+.aq-collant { position: sticky; bottom: calc(var(--nav-bas-h, 0px) + env(safe-area-inset-bottom)); z-index: 2; background: color-mix(in srgb, var(--fond) 94%, transparent); border-top: 1px solid var(--ligne-carte, var(--ligne)); padding: 10px 0; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.aq-collant[hidden] { display: none; }
+.aq-etape-groupee { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.aq-etape-groupee select { min-height: 44px; border: 1px solid var(--ligne-champ); border-radius: 12px; background: var(--champ-f, #fff); padding: 0 10px; font: 16px var(--police-texte); color: var(--texte); max-width: 100%; }
+.aq-vide { text-align: center; padding: 28px 16px; justify-items: center; }
+.aq-vide > .i { width: 40px; height: 40px; color: var(--vert-texte); }
+.aq-outils { padding-top: 4px; }
+.aq-outils form { margin: 0; }
+@media (max-width: 767.98px) { .aq-colonnes { grid-auto-columns: minmax(min(280px, 86vw), 1fr); } }
+/* Cibles d'au moins 44 px : la case se coche sur toute sa cellule ; le nom du prospect est un lien de 44 px de haut. */
+.aq-case { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.aq-choix .aq-nom, .aq-fiche .aq-nom { display: flex; align-items: center; min-height: 44px; }
+.aq-collant { background: var(--fond); box-shadow: 0 -8px 16px -12px rgb(0 0 0 / .35); padding: 10px 12px; margin-inline: -12px; }
+.aq-collant > .aq-actions { flex: 1 1 100%; }
+.aq-etape-groupee { flex: 1 1 100%; flex-wrap: nowrap; }
+.aq-etape-groupee select { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 768px) { .aq-collant > .aq-actions { flex: 0 1 auto; } .aq-etape-groupee { flex: 0 1 auto; } }

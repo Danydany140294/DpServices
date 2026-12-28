@@ -11,14 +11,14 @@ final class EmptyStatesTest extends AppWebTestCase
     {
         $this->login($this->createUser('ROLE_ADMIN'));
 
-        // Kanban : chaque colonne vide le dit.
-        $crawler = $this->client->request('GET', '/acquisition/leads/kanban');
+        // Q2 : vue Étapes (remplace l'ancien Kanban) : chaque colonne vide le dit.
+        $crawler = $this->client->request('GET', '/acquisition/leads?vue=etapes');
         self::assertResponseIsSuccessful();
-        $columns = $crawler->filter('.kanban-column');
-        self::assertGreaterThan(0, $columns->count());
+        $columns = $crawler->filter('.aq-col');
+        self::assertCount(7, $columns);
         foreach ($columns as $col) {
             $c = new \Symfony\Component\DomCrawler\Crawler($col);
-            self::assertSame(0 === $c->filter('.kanban-card')->count() ? 1 : 0, $c->filter('.kanban-empty')->count());
+            self::assertSame(0 === $c->filter('.aq-fiche')->count() ? 1 : 0, $c->filter('p.aq-aide')->count());
         }
 
         // E-mail groupé : aucun prospect éligible.

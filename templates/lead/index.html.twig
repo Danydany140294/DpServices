@@ -1,174 +1,173 @@
 {% extends 'base.html.twig' %}
 
+{# Q2 a « Liste, avec bascule Étapes » (28/12/2026) : remplace l'ancienne liste et l'ancienne page Kanban. #}
 {% block title %}Prospects — DP Services{% endblock %}
 {% block page_title %}Prospects{% endblock %}
 
+{% set STATUTS = {NEW: ['Nouveau', 'info', 'statut--confirmee'], CONTACTED: ['Contacté', 'message', 'statut--attente'], DISCUSSION: ['En discussion', 'discussion', 'statut--attente'], QUOTE_SENT: ['Devis envoyé', 'document', 'statut--fin'], TO_FOLLOW_UP: ['À relancer', 'rafraichir', 'statut--retard'], CLIENT: ['Client', 'coche', 'statut--terminee'], LOST: ['Perdu', 'annuler', 'statut--annulee']} %}
+{% set SUIVANTE = {NEW: 'CONTACTED', CONTACTED: 'DISCUSSION', DISCUSSION: 'QUOTE_SENT', QUOTE_SENT: 'TO_FOLLOW_UP', TO_FOLLOW_UP: 'CLIENT'} %}
+{% macro statut(code, STATUTS) %}{% set st = STATUTS[code] ?? [code, 'info', ''] %}<span class="statut {{ st[2] }}">{{ icon(st[1]) }}{{ st[0] }}</span>{% endmacro %}
+
 {% block body %}
+{% set filtres_ouverts = filtres|filter((v, k) => k != 'q')|length > 0 %}
+<div class="aq">
+    <div class="aq-actions aq-actions--entre">
+        <nav class="aq-onglets" aria-label="Affichage">
+            <a class="aq-onglet" href="{{ path('app_leads', filtres|merge({vue: null})) }}"{{ vue == 'liste' ? ' aria-current="page"' }}>Liste</a>
+            <a class="aq-onglet" href="{{ path('app_leads', filtres|merge({vue: 'etapes', status: null})) }}"{{ vue == 'etapes' ? ' aria-current="page"' }}>Étapes</a>
+        </nav>
+        <a class="btn btn--principal" href="{{ path('app_lead_new') }}">{{ icon('utilisateur-plus') }}Nouveau prospect</a>
+    </div>
 
-    {# ── Alertes ── #}
-    {% set toFollowUp = leads|filter(l => l.nextFollowUp is not null and l.nextFollowUp <= date()) %}
-    {% if toFollowUp|length > 0 %}
-        <div class="alert alert--warning alert--mb-sm">
-            <strong>{{ toFollowUp|length }} prospect(s) à relancer aujourd'hui</strong>
+    <form method="get" class="aq-recherche" role="search">
+        {% if vue == 'etapes' %}<input type="hidden" name="vue" value="etapes">{% endif %}
+        <div class="aq-rech">
+            <div class="aq-champ"><input type="search" name="q" value="{{ filtres.q ?? '' }}" placeholder="Nom, ville, e-mail…" aria-label="Chercher un prospect"></div>
+            <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('recherche') }}<span class="sr-only">Chercher</span></button>
         </div>
-    {% endif %}
-
-    {% if noResponse|length > 0 %}
-        <div class="alert alert--danger">
-            ⏰ <strong>{{ noResponse|length }} prospect(s) sans réponse depuis 7 jours ou plus</strong>
-            <span class="text-secondary--sm"> — pensez à relancer :</span>
-            {% for lead in noResponse|slice(0, 3) %}
-                <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="ml-sm">{{ lead.companyName }}</a>{% if not loop.last %},{% endif %}
-            {% endfor %}
-            {% if noResponse|length > 3 %}<span class="text-secondary--sm"> et {{ noResponse|length - 3 }} autre(s)</span>{% endif %}
-        </div>
-    {% endif %}
-
-    {# ── Filtres ── #}
-    <div class="filters">
-        <form method="get" class="filters__form">
-            <select name="status">
-                <option value="">Tous les statuts</option>
-                <option value="NEW" {{ currentStatus == 'NEW' ? 'selected' : '' }}>Nouveau</option>
-                <option value="CONTACTED" {{ currentStatus == 'CONTACTED' ? 'selected' : '' }}>Contacté</option>
-                <option value="DISCUSSION" {{ currentStatus == 'DISCUSSION' ? 'selected' : '' }}>En discussion</option>
-                <option value="QUOTE_SENT" {{ currentStatus == 'QUOTE_SENT' ? 'selected' : '' }}>Devis envoyé</option>
-                <option value="CLIENT" {{ currentStatus == 'CLIENT' ? 'selected' : '' }}>Client</option>
-                <option value="LOST" {{ currentStatus == 'LOST' ? 'selected' : '' }}>Perdu</option>
-                <option value="TO_FOLLOW_UP" {{ currentStatus == 'TO_FOLLOW_UP' ? 'selected' : '' }}>À relancer</option>
-            </select>
-
-            <select name="category">
-                <option value="">Toutes les catégories</option>
-                {% for cat in categories %}
-                    <option value="{{ cat.id }}" {{ currentCategory == cat.id ~ '' ? 'selected' : '' }}>{{ cat.name }}</option>
-                {% endfor %}
-            </select>
-
-            <input type="text" name="city" value="{{ currentCity }}" placeholder="Ville...">
-
-            <input type="number" name="score_min" value="{{ currentScoreMin }}" placeholder="Score min..." style="width:110px;">
-
-            <input type="date" name="follow_up" value="{{ currentFollowUp }}">
-
-            <button type="submit">Filtrer</button>
-            <a href="{{ path('app_leads') }}" class="filters__reset">Réinitialiser</a>
-
-            {# ── Légende (dropdown au clic, même logique que la cloche de notifications) ── #}
-            <div class="legend-wrapper">
-                <button type="button" onclick="document.getElementById('legend').classList.toggle('is-open')" class="legend-trigger">
-                    ? Aide
-                </button>
-                <div id="legend" class="legend-panel">
-                    <h3 class="legend-panel__title legend-panel__title--intro">Comprendre le score</h3>
-                    <p class="legend-panel__intro">Plus le score est élevé, plus ce prospect a de chances de devenir client.</p>
-                    <div class="legend-panel__row"><strong>80-100</strong> — Priorité absolue → Appeler aujourd'hui</div>
-                    <div class="legend-panel__row"><strong>50-79</strong> — Important → Appeler cette semaine</div>
-                    <div class="legend-panel__row"><strong>20-49</strong> — Secondaire → Email suffira</div>
-                    <div class="legend-panel__row legend-panel__row--gap"><strong>0-19</strong> — Faible potentiel</div>
-                    <h3 class="legend-panel__title">Statuts</h3>
-                    <div class="legend-panel__list">
-                        Nouveau · Contacté · En discussion<br>
-                        Devis envoyé · Client · Perdu · À relancer
-                    </div>
-                    <h3 class="legend-panel__title u-mt-1">Barème score</h3>
-                    <div class="legend-panel__list">
-                        Conciergerie Airbnb +50 · Gestion locative +30<br>
-                        Agence immo +20 · &gt;100 avis +20 · Site web +10<br>
-                        Note &gt;4.5 +10 · 50-100 avis +10 · Ville de la zone +10
-                    </div>
-                    <button type="button" onclick="document.getElementById('legend').classList.remove('is-open')" class="legend-panel__close">
-                        Fermer
-                    </button>
+        <details class="aq-filtres"{{ filtres_ouverts ? ' open' }}>
+            <summary class="btn btn--secondaire btn--petit">{{ icon('filtre') }}Filtres{% if filtres_ouverts %} · {{ filtres|filter((v, k) => k != 'q')|length }}{% endif %}</summary>
+            <div class="aq-carte aq-filtres__corps">
+                {% if vue == 'liste' %}
+                <div class="aq-champ"><label for="f-etape">Étape</label>
+                    <select id="f-etape" name="status"><option value="">Toutes les étapes</option>
+                        {% for code, st in STATUTS %}<option value="{{ code }}"{{ (filtres.status ?? '') == code ? ' selected' }}>{{ st[0] }}</option>{% endfor %}
+                    </select></div>
+                {% endif %}
+                <div class="aq-champ"><label for="f-cat">Catégorie</label>
+                    <select id="f-cat" name="category"><option value="">Toutes les catégories</option>
+                        {% for cat in categories %}<option value="{{ cat.id }}"{{ (filtres.category ?? '') == cat.id ~ '' ? ' selected' }}>{{ cat.name }}</option>{% endfor %}
+                    </select></div>
+                <div class="aq-champ"><label for="f-ville">Ville</label><input id="f-ville" type="text" name="city" value="{{ filtres.city ?? '' }}" autocomplete="off"></div>
+                <div class="aq-champ"><label for="f-score">Score d’au moins</label><input id="f-score" type="number" name="score_min" min="0" max="100" inputmode="numeric" value="{{ filtres.score_min ?? '' }}"></div>
+                <div class="aq-champ"><label for="f-relance">Relance prévue le</label><input id="f-relance" type="date" name="follow_up" value="{{ filtres.follow_up ?? '' }}"></div>
+                <div class="aq-actions">
+                    <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('coche') }}Appliquer</button>
+                    <a class="btn btn--discret btn--petit" href="{{ path('app_leads', vue == 'etapes' ? {vue: 'etapes'} : {}) }}">{{ icon('annuler') }}Tout effacer</a>
                 </div>
             </div>
-        </form>
-    </div>
+        </details>
+    </form>
 
-    {# ── Boutons actions ── #}
-    <div class="quick-links u-mb-1">
-        <a href="{{ path('app_lead_new') }}" class="btn-quick btn-quick--blue">+ Nouveau prospect</a>
-        <a href="{{ path('app_lead_search') }}" class="btn-quick btn-quick--green">Rechercher</a>
-        <a href="{{ path('app_lead_group_email') }}" class="btn-quick btn-quick--purple">Email groupé</a>
-        <a href="{{ path('app_prospection_journal') }}" class="btn-quick">Journal de prospection</a>
-        <a href="{{ path('app_lead_import_file') }}" class="btn-quick btn-quick--cyan">Importer un fichier</a>
-        <a href="{{ path('app_lead_export_excel', {status: currentStatus, city: currentCity, category: currentCategory, score_min: currentScoreMin}) }}" class="btn-quick btn-quick--emerald">Export Excel</a>
-        <a href="{{ path('app_leads_kanban') }}" class="btn-quick btn-quick--orange">Vue Kanban</a>
-        <form method="post" action="{{ path('app_leads_rescore_all') }}" class="inline">
-            <input type="hidden" name="_token" value="{{ csrf_token('lead_rescore_all') }}">
-            <button type="submit" class="btn-quick btn-quick--purple">
-                Recalculer tous les scores
-            </button>
-        </form>
-    </div>
-
-    {# ── LOT 7, choix 7.1 B : prospects en cartes compactes (plus de tableau). Recherche et tri dans la page ;
-       filtres et pages restent faits par le serveur (formulaire ci-dessus). ── #}
-    {% set STATUTS = {NEW: ['Nouveau', 'info', 'statut--confirmee'], CONTACTED: ['Contacté', 'message', 'statut--attente'], DISCUSSION: ['En discussion', 'discussion', 'statut--attente'], QUOTE_SENT: ['Devis envoyé', 'document', 'statut--fin'], CLIENT: ['Client', 'coche', 'statut--terminee'], LOST: ['Perdu', 'annuler', 'statut--annulee'], TO_FOLLOW_UP: ['À relancer', 'rafraichir', 'statut--retard']} %}
-    {% if leads is empty %}
-        <p class="fiches-vide">Aucun prospect. <a href="{{ path('app_lead_search') }}">Lancer une recherche</a></p>
-    {% else %}
-        {% include '_interface/_fiches_outils.html.twig' with {cible: 'fiches-prospects', recherche: 'Nom, contact ou ville', tris: [{cle: '-score', libelle: 'score'}, {cle: 'nom', libelle: 'nom'}, {cle: 'ville', libelle: 'ville'}, {cle: 'relance', libelle: 'prochaine relance'}]} %}
-        <ul class="fiches" id="fiches-prospects">
-            {% for lead in leads %}
-                {% set score = lead.score %}
-                {% set niveau = score >= 80 ? ['Priorité absolue', 'critical'] : (score >= 50 ? ['Important', 'high'] : (score >= 20 ? ['Secondaire', 'medium'] : ['Faible potentiel', 'low'])) %}
-                {% set barTier = score >= 80 ? 'danger' : (score >= 50 ? 'warning' : (score >= 20 ? 'caution' : 'neutral')) %}
-                {% set overdue = lead.nextFollowUp is not null and lead.nextFollowUp <= date() %}
-                {% set st = STATUTS[lead.status] ?? [lead.status, 'info', ''] %}
-                <li class="fiche{{ overdue ? ' fiche--a-traiter' }}{{ lead.status in ['LOST'] ? ' fiche--discret' }}" data-fiche data-t-score="{{ '%03d'|format(score) }}" data-t-nom="{{ lead.companyName }}" data-t-ville="{{ lead.city }}" data-t-relance="{{ lead.nextFollowUp ? lead.nextFollowUp|date('Y-m-d') : '9999' }}">
-                    <div class="fiche__tete fiche__tete--sans-visuel">
-                        <span class="fiche__titre"><a href="{{ path('app_lead_show', {id: lead.id}) }}"><b>{{ lead.companyName }}</b></a><small>{{ lead.contactName ? lead.contactName ~ ' · ' }}{{ lead.city }}{{ lead.category ? ' · ' ~ lead.category.name }}</small></span>
-                    </div>
-                    <div class="fiche__corps">
-                        <p class="fiche__etats">
-                            <span class="kanban-card__score kanban-card__score--{{ niveau[1] }}">Score {{ score }} · {{ niveau[0] }}</span>
-                            <span class="statut {{ st[2] }}">{{ icon(st[1]) }}{{ st[0] }}</span>
-                        </p>
-                        <div class="progress-bar" style="width:100%; margin:2px 0;" aria-hidden="true"><div class="progress-bar__fill progress-bar__fill--{{ barTier }}" style="width:{{ score }}%;"></div></div>
-                        <p class="{{ overdue ? 'follow-up-notice--overdue' }}">{{ icon('calendrier') }}<span>Relance : {{ lead.nextFollowUp ? lead.nextFollowUp|date('d/m/Y') ~ (overdue ? ' (à faire)') : 'aucune' }}</span></p>
-                    </div>
-                    <div class="fiche__actions">
-                        <a href="{{ path('app_lead_edit', {id: lead.id}) }}" class="btn btn--discret btn--petit">{{ icon('crayon') }}Modifier</a>
-                        <a href="{{ path('app_lead_show', {id: lead.id}) }}" class="btn btn--secondaire btn--petit">{{ icon('oeil') }}Voir</a>
-                    </div>
-                </li>
+    {% if erreur %}
+        <div class="msg msg--erreur" role="alert">{{ icon('alerte') }}<span class="msg__texte">La liste n’a pas pu être chargée. Vérifiez la connexion, puis réessayez : rien n’a été perdu.</span></div>
+    {% elseif vue == 'etapes' %}
+        <div class="aq-colonnes" role="region" aria-label="Prospects par étape" tabindex="0">
+            {% for code, col in colonnes %}
+                <section class="aq-col" aria-labelledby="col-{{ code }}">
+                    <h3 id="col-{{ code }}">{{ _self.statut(code, STATUTS) }}<span class="aq-badge">{{ col.total }}<span class="sr-only"> prospect{{ col.total > 1 ? 's' }}</span></span></h3>
+                    {% for lead in col.leads %}
+                        <article class="aq-fiche">
+                            <a class="aq-nom" href="{{ path('app_lead_show', {id: lead.id}) }}">{{ lead.companyName }}</a>
+                            <span class="aq-aide">{{ lead.city }} · score {{ lead.score }}</span>
+                            {% if SUIVANTE[code] is defined %}
+                                <form method="post" action="{{ path('app_lead_status', {id: lead.id, status: SUIVANTE[code]}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('lead_status' ~ lead.id) }}">
+                                    <input type="hidden" name="retour" value="etapes">
+                                    <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('droite') }}Étape suivante<span class="sr-only"> : {{ STATUTS[SUIVANTE[code]][0] }} pour {{ lead.companyName }}</span></button>
+                                </form>
+                            {% endif %}
+                        </article>
+                    {% else %}
+                        <p class="aq-aide">Aucun prospect ici.</p>
+                    {% endfor %}
+                    {% if col.total > col.leads|length %}
+                        <a class="btn btn--discret btn--petit" href="{{ path('app_leads', filtres|merge({status: code, vue: null})) }}">Voir plus · {{ col.total - col.leads|length }}</a>
+                    {% endif %}
+                </section>
             {% endfor %}
-        </ul>
-        <p class="fiches-vide" data-fiches-vide hidden>Aucun résultat pour cette recherche.</p>
+        </div>
+    {% elseif leads is empty %}
+        <div class="aq-carte aq-vide">
+            {{ icon('utilisateurs') }}
+            {% if filtres is empty %}
+                <p class="aq-sous">Aucun prospect pour l’instant</p>
+                <p class="aq-aide">Cherchez des entreprises de votre zone ou importez un fichier.</p>
+            {% else %}
+                <p class="aq-sous">Aucun prospect ne correspond</p>
+                <p class="aq-aide">Essayez un autre mot ou effacez les filtres.</p>
+            {% endif %}
+            <span class="aq-actions"><a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_search') }}">{{ icon('recherche') }}Chercher</a><a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_import_file') }}">{{ icon('exporter') }}Importer</a></span>
+        </div>
+    {% else %}
+        <section class="aq-carte" aria-label="{{ leads.totalItemCount }} prospect{{ leads.totalItemCount > 1 ? 's' }}" data-aq-selection>
+            {% for lead in leads %}
+                <div class="aq-choix">
+                    <label class="aq-case"><input type="checkbox" value="{{ lead.id }}" aria-label="Choisir {{ lead.companyName }}" data-aq-choix></label>
+                    <div>
+                        <a class="aq-nom" href="{{ path('app_lead_show', {id: lead.id}) }}">{{ lead.companyName }}</a>
+                        <span class="aq-aide">{{ lead.city }} · score {{ lead.score }}{% if lead.source %} · {{ lead.source starts with 'vitrine' ? 'Site (vitrine)' : (lead.source in ['Google Places', 'Nightly Search'] ? 'Recherche' : (lead.source starts with 'Import' ? 'Import' : lead.source)) }}{% endif %}</span>
+                    </div>
+                    {{ _self.statut(lead.status, STATUTS) }}
+                </div>
+            {% endfor %}
+        </section>
+
+        {% if leads.pageCount > 1 %}
+            <nav class="aq-actions aq-actions--entre" aria-label="Pages">
+                {% if leads.currentPageNumber > 1 %}<a class="btn btn--secondaire btn--petit" href="{{ path('app_leads', filtres|merge({page: leads.currentPageNumber - 1})) }}">{{ icon('gauche') }}Précédents</a>{% else %}<span></span>{% endif %}
+                <span class="aq-aide">Page {{ leads.currentPageNumber }} sur {{ leads.pageCount }} · {{ leads.totalItemCount }} prospects</span>
+                {% if leads.currentPageNumber < leads.pageCount %}<a class="btn btn--secondaire btn--petit" href="{{ path('app_leads', filtres|merge({page: leads.currentPageNumber + 1})) }}">Suivants{{ icon('droite') }}</a>{% else %}<span></span>{% endif %}
+            </nav>
+        {% endif %}
+
+        <div class="aq-collant" data-aq-barre hidden>
+            <span class="aq-sous" data-aq-compte aria-live="polite"></span>
+            <span class="aq-actions">
+                <span class="aq-etape-groupee">
+                    <label class="sr-only" for="aq-etape">Nouvelle étape</label>
+                    <select id="aq-etape" data-aq-etape>{% for code, st in STATUTS %}<option value="{{ code }}">{{ st[0] }}</option>{% endfor %}</select>
+                    <button type="button" class="btn btn--secondaire btn--petit" data-aq-changer>{{ icon('droite') }}Changer d’étape</button>
+                </span>
+                <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_group_email') }}" data-aq-lien>{{ icon('envoi') }}E-mail groupé</a>
+                <a class="btn btn--secondaire btn--petit" href="{{ path('app_lead_export_excel') }}" data-aq-lien>{{ icon('telecharger') }}Exporter</a>
+            </span>
+            <p class="aq-aide" data-aq-retour role="status" hidden></p>
+        </div>
     {% endif %}
 
-    {# ── Pagination ── #}
-    {% if leads.pageCount > 1 %}
-    <div class="pagination">
-        {% if leads.currentPageNumber > 1 %}
-            <a href="{{ path('app_leads', {'page': leads.currentPageNumber - 1, 'status': currentStatus, 'city': currentCity, 'category': currentCategory}) }}" class="pagination__link">← Précédent</a>
-        {% endif %}
-
-        {% for i in leads.paginationData.pagesInRange %}
-            <a href="{{ path('app_leads', {'page': i, 'status': currentStatus, 'city': currentCity, 'category': currentCategory}) }}"
-               class="pagination__page{{ i == leads.currentPageNumber ? ' pagination__page--active' : '' }}">
-                {{ i }}
-            </a>
-        {% endfor %}
-
-        {% if leads.currentPageNumber < leads.pageCount %}
-            <a href="{{ path('app_leads', {'page': leads.currentPageNumber + 1, 'status': currentStatus, 'city': currentCity, 'category': currentCategory}) }}" class="pagination__link">Suivant →</a>
-        {% endif %}
-
-        <span class="pagination__total">{{ leads.totalItemCount }} prospect(s) au total</span>
+    <div class="aq-actions aq-outils">
+        <a class="btn btn--discret btn--petit" href="{{ path('app_prospection_journal') }}">{{ icon('historique') }}Journal de prospection</a>
+        <form method="post" action="{{ path('app_leads_rescore_all') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('lead_rescore_all') }}">
+            <button type="submit" class="btn btn--discret btn--petit">{{ icon('rafraichir') }}Recalculer tous les scores</button>
+        </form>
     </div>
-    {% endif %}
+</div>
 
-    <script>
-        // Ferme la légende si on clique en dehors du panneau
-        document.addEventListener('click', function(e) {
-            const wrapper = document.querySelector('.legend-wrapper');
-            const legend = document.getElementById('legend');
-            if (wrapper && legend && legend.classList.contains('is-open') && !wrapper.contains(e.target)) {
-                legend.classList.remove('is-open');
-            }
-        });
-    </script>
-
+{% if vue == 'liste' and leads is not empty %}
+<script>
+(() => {
+    const cases = [...document.querySelectorAll('[data-aq-choix]')];
+    const barre = document.querySelector('[data-aq-barre]');
+    const compte = barre.querySelector('[data-aq-compte]');
+    const retour = barre.querySelector('[data-aq-retour]');
+    const choisis = () => cases.filter(c => c.checked).map(c => c.value);
+    const maj = () => {
+        const ids = choisis();
+        barre.hidden = ids.length === 0;
+        compte.textContent = ids.length + (ids.length > 1 ? ' choisis' : ' choisi');
+        barre.querySelectorAll('[data-aq-lien]').forEach(a => { const u = new URL(a.href, location.href); u.searchParams.delete('ids[]'); ids.forEach(i => u.searchParams.append('ids[]', i)); a.href = u.pathname + u.search; });
+    };
+    cases.forEach(c => c.addEventListener('change', maj));
+    barre.querySelector('[data-aq-changer]').addEventListener('click', async (e) => {
+        const etape = barre.querySelector('[data-aq-etape]').value;
+        let raison = '';
+        // « Perdu » demande une raison ; sans raison, rien ne change.
+        if (etape === 'LOST') { raison = (window.prompt('Pourquoi ces prospects sont-ils perdus ?') || '').trim(); if (raison === '') return; }
+        e.currentTarget.disabled = true;
+        let ok = 0, refus = '';
+        for (const id of choisis()) {
+            try {
+                const r = await fetch(`{{ path('app_leads') }}/${id}/kanban-status`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': '{{ csrf_token('lead_kanban') }}' }, body: JSON.stringify({ status: etape, raison }) });
+                const j = await r.json().catch(() => ({}));
+                if (r.ok && j.success) { ok++; } else { refus = j.message || j.error || 'Changement refusé.'; }
+            } catch { refus = 'Pas de connexion : réessayez.'; }
+        }
+        if (refus) { retour.hidden = false; retour.textContent = (ok ? ok + ' changé' + (ok > 1 ? 's' : '') + '. ' : '') + refus; e.currentTarget.disabled = false; return; }
+        location.reload();
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

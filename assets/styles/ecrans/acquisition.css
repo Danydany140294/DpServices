@@ -417,9 +417,7 @@
    ========================================================================== */
 
 /* ==========================================================================
-   24. PAGES : PROSPECTS — Kanban / Import / Formulaires
-   ⚠️ Le JS Kanban dépend de .kanban-card, .kanban-card--dragging,
-   .kanban-column, .kanban-column--drag-over — ne pas renommer.
+   24. PAGES : PROSPECTS — Import / Formulaires
    ========================================================================== */
 
 /* .back-link : style commun dans composants/boutons.css (LOT 3). */
@@ -455,121 +453,11 @@
 .btn-action--import { background: #15803d; color: white; }
 .btn-action--import:hover { background: #166534; }
 
-.kanban-board {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(220px, 1fr));
-    gap: 1rem;
-    overflow-x: auto;
-    padding-bottom: 1rem;
-}
-
-@media (max-width: 1280px) {
-    .kanban-board { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-}
-
-.kanban-column {
-    background: var(--card-alt);
-    border-radius: 8px;
-    padding: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    min-height: 200px;
-    transition: background 0.15s;
-}
-
-.kanban-column--drag-over { background: var(--card-2); }
-
-.kanban-column__header { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.25rem; margin-bottom: 0.5rem; }
-.kanban-column__label { font-size: 14px; font-weight: 600; color: var(--text); }
-.kanban-column__count { background: var(--surface-2); border-radius: 9999px; padding: 0.1rem 0.5rem; font-size: 14px; color: var(--text); }
-
-.kanban-cards { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
-
-.kanban-card {
-    background: var(--card-alt);
-    border-radius: 6px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    cursor: grab;
-    transition: box-shadow 0.15s, opacity 0.15s;
-}
-
-.kanban-card--dragging { opacity: 0.5; }
-.kanban-card__link { display: block; padding: 0.75rem; text-decoration: none; color: inherit; }
-.kanban-card__title { font-weight: 600; font-size: 0.875rem; color: var(--text); margin-bottom: 0.25rem; }
-.kanban-card__city { font-size: 14px; color: var(--text-muted); margin-bottom: 0.5rem; }
-.kanban-card__footer { display: flex; justify-content: space-between; align-items: center; }
-.kanban-card__category { font-size: 14px; color: var(--text-dim); }
-
-.kanban-card__score { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 9999px; font-size: 14px; font-weight: 600; }
-.kanban-card__score--critical { background: #fee2e2; color: #991b1b; }
-.kanban-card__score--high { background: #ffedd5; color: #9a3412; }
-.kanban-card__score--medium { background: #fef3c7; color: #92400e; }
-.kanban-card__score--low { background: #f1f5f9; color: #475569; }
 
 /* ==========================================================================
-   28. PAGE : PROSPECTS — Légende + Pagination
+   28. PAGINATION
    ========================================================================== */
 
-.legend-wrapper { position: relative; display: inline-block; }
-
-.legend-trigger {
-    padding: 0.5rem 1rem;
-    background: var(--card-2);
-    color: var(--text);
-    border: 1px solid var(--border-soft);
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 0.875rem;
-    transition: background 0.15s, border-color 0.15s;
-}
-
-.legend-trigger:hover { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
-
-.legend-panel {
-    display: none;
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    width: 320px;
-    max-height: 420px;
-    overflow-y: auto;
-    background: var(--card);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-soft);
-    padding: 1.25rem;
-    z-index: 200;
-    color: var(--text);
-}
-
-.legend-panel.is-open { display: block; animation: legendUnfold 0.2s ease; }
-
-@keyframes legendUnfold {
-    from { opacity: 0; transform: translateY(-8px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.legend-panel__title { font-size: 0.875rem; font-weight: 700; color: var(--gold-strong); margin: 1rem 0 0.5rem; }
-.legend-panel__title--intro { margin-top: 0; }
-.legend-panel__intro { font-size: 14px; color: var(--text-muted); margin: 0 0 0.75rem; }
-.legend-panel__row { font-size: 14px; color: var(--text); padding: 0.35rem 0; border-bottom: 1px solid var(--border-soft); }
-.legend-panel__row--gap { margin-bottom: 0.5rem; border-bottom: none; }
-.legend-panel__list { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
-
-.legend-panel__close {
-    display: block;
-    width: 100%;
-    margin-top: 1rem;
-    padding: 0.5rem;
-    background: var(--card-2);
-    color: var(--text-muted);
-    border: 1px solid var(--border-soft);
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-.legend-panel__close:hover { background: var(--gold-soft); color: var(--gold); }
 
 .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
 

@@ -121,8 +121,8 @@ final class CsrfProtectionTest extends AppWebTestCase
         self::assertResponseRedirects();
         self::assertSame('Rappeler lundi', $this->reload($lead)->getNotes());
 
-        // Kanban : jeton dans l'en-tête, lu depuis la page.
-        $crawler = $this->client->request('GET', '/acquisition/leads/kanban');
+        // Changement d'étape groupé (Q2, remplace le Kanban) : jeton dans l'en-tête, lu depuis la liste.
+        $crawler = $this->client->request('GET', '/acquisition/leads');
         preg_match("/'X-CSRF-Token': '([^']+)'/", (string) $this->client->getResponse()->getContent(), $m);
         self::assertNotEmpty($m[1] ?? null);
         $this->client->request('POST', '/acquisition/leads/'.$lead->getId().'/kanban-status', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $m[1]], json_encode(['status' => 'CONTACTED']));

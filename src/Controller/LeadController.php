@@ -25,36 +25,53 @@ class LeadController extends AbstractController
 {
     use CsrfGuardTrait;
 
+    /** Q2 a (28/12/2026) : étapes affichées, dans l'ordre ; au plus 50 prospects par colonne, puis « Voir plus » (point 5). */
+    public const ETAPES = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
+    public const PAR_COLONNE = 50;
+
+    /**
+     * Q2 a « Liste, avec bascule Étapes » (28/12/2026) : la liste par défaut ; ?vue=etapes montre les colonnes
+     * (remplace l'ancienne page Kanban). Recherche par nom, contact, ville ou e-mail ; filtres repliés.
+     */
     #[Route('', name: 'app_leads')]
-    public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo, Request $request, PaginatorInterface $paginator): Response
+    public function index(LeadRepository $repo, LeadCategoryRepository $categoryRepo, Request $request, PaginatorInterface $paginator, \Psr\Log\LoggerInterface $journal): Response
     {
         $status = $request->query->get('status');
+        $status = Lead::isValidStatus($status) ? $status : null;
         $city = $request->query->get('city');
         $categoryId = $request->query->get('category');
         $scoreMin = $request->query->get('score_min');
         $scoreMin = is_numeric($scoreMin) ? $scoreMin : null;
-        $noResponse = $repo->findNoResponseSince7Days();
         $followUp = $request->query->get('follow_up');
+        $followUp = is_string($followUp) && false !== \DateTimeImmutable::createFromFormat('!Y-m-d', $followUp) ? $followUp : null;
+        $texte = trim((string) $request->query->get('q', ''));
+        $vue = 'etapes' === $request->query->get('vue') ? 'etapes' : 'liste';
 
-        $query = $repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, $followUp);
-
-        $leads = $paginator->paginate(
-            $query,
-            $request->query->getInt('page', 1),
-            10
-        );
-
-        $categories = $categoryRepo->findAll();
+        $leads = null;
+        $colonnes = [];
+        $erreur = false;
+        try {
+            if ('etapes' === $vue) {
+                foreach (self::ETAPES as $etape) {
+                    $qb = $repo->findWithFiltersQueryBuilder($etape, $city, $categoryId, $scoreMin, $followUp, $texte);
+                    $total = (int) (clone $qb)->select('COUNT(l.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+                    $colonnes[$etape] = ['total' => $total, 'leads' => $qb->setMaxResults(self::PAR_COLONNE)->getQuery()->getResult()];
+                }
+            } else {
+                $leads = $paginator->paginate($repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, $followUp, $texte), max(1, $request->query->getInt('page', 1)), 20);
+            }
+        } catch (\Throwable $e) {
+            $journal->error('Liste des prospects non chargée', ['exception' => $e]);
+            $erreur = true;
+        }
 
         return $this->render('lead/index.html.twig', [
+            'vue' => $vue,
             'leads' => $leads,
-            'categories' => $categories,
-            'currentStatus' => $status,
-            'currentCity' => $city,
-            'currentCategory' => $categoryId,
-            'currentScoreMin' => $scoreMin,
-            'currentFollowUp' => $followUp,
-            'noResponse' => $noResponse,
+            'colonnes' => $colonnes,
+            'erreur' => $erreur,
+            'categories' => $categoryRepo->findAll(),
+            'filtres' => array_filter(['status' => $status, 'city' => $city, 'category' => $categoryId, 'score_min' => $scoreMin, 'follow_up' => $followUp, 'q' => '' !== $texte ? $texte : null], static fn ($v) => null !== $v && '' !== $v),
         ]);
     }
 
@@ -308,19 +325,11 @@ class LeadController extends AbstractController
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }
 
+    /** Ancienne page Kanban : remplacée par la vue « Étapes » de la liste (Q2 a). */
     #[Route('/kanban', name: 'app_leads_kanban')]
-    public function kanban(LeadRepository $repo): Response
+    public function kanban(): Response
     {
-        $statuses = ['NEW', 'CONTACTED', 'DISCUSSION', 'QUOTE_SENT', 'TO_FOLLOW_UP', 'CLIENT', 'LOST'];
-        $leadsByStatus = [];
-
-        foreach ($statuses as $status) {
-            $leadsByStatus[$status] = $repo->findBy(['status' => $status], ['score' => 'DESC']);
-        }
-
-        return $this->render('lead/kanban.html.twig', [
-            'leadsByStatus' => $leadsByStatus,
-        ]);
+        return $this->redirectToRoute('app_leads', ['vue' => 'etapes'], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route('/{id}/kanban-status', name: 'app_lead_kanban_status', methods: ['POST'])]
@@ -423,6 +432,10 @@ class LeadController extends AbstractController
         $logger->log('Statut lead modifié', $lead->getCompanyName().' → '.\App\Service\StatusVocabulary::lead($status), 'Prospect n° '.$lead->getId(),
             [['field' => 'Statut', 'old' => \App\Service\StatusVocabulary::lead($oldStatus), 'new' => \App\Service\StatusVocabulary::lead($status)]]);
         $this->addFlash('success', 'Statut mis à jour.');
+        // Q2 : « Étape suivante » depuis la vue Étapes y ramène.
+        if ('etapes' === $request->request->get('retour')) {
+            return $this->redirectToRoute('app_leads', ['vue' => 'etapes']);
+        }
 
         return $this->redirectToRoute('app_lead_show', ['id' => $lead->getId()]);
     }

@@ -23,8 +23,9 @@ class LeadExportController extends AbstractController
         $categoryId = $request->query->get('category');
         $scoreMin = $request->query->get('score_min');
 
-        $query = $repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, null);
-        $leads = $query->getResult();
+        // Q2 : « Exporter » depuis la liste n'exporte que les prospects choisis (?ids[]=…).
+        $ids = array_map('intval', array_filter((array) $request->query->all('ids'), 'is_numeric'));
+        $leads = [] !== $ids ? $repo->findBy(['id' => $ids], ['score' => 'DESC']) : $repo->findWithFiltersQuery($status, $city, $categoryId, $scoreMin, null)->getResult();
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();

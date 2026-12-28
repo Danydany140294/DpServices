@@ -36,7 +36,7 @@ L'équipe DP Services</textarea>
             <div class="checkbox-list">
                 {% for lead in leads|filter(l => l.email and l.prospectType == 'professional' and not l.doNotContact) %}
                     <label class="checkbox-list__item">
-                        <input type="checkbox" name="lead_ids[]" value="{{ lead.id }}">
+                        <input type="checkbox" name="lead_ids[]" value="{{ lead.id }}"{{ lead.id in (choisis ?? []) ? ' checked' }}>
                         <span>{{ lead.companyName }}</span>
                         <span class="checkbox-list__meta">— {{ lead.city }} — {{ lead.email }}</span>
                     </label>

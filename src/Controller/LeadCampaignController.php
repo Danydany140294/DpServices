@@ -178,7 +178,10 @@ class LeadCampaignController extends AbstractController
             }
         }
 
-        return $this->render('lead_campaign/group_email.html.twig', ['leads' => $leads, 'remaining' => $sender->remainingToday(ProspectionSend::CHANNEL_EMAIL), 'simulation' => $sender->isSimulation()]);
+        // Q2 : les prospects choisis dans la liste arrivent déjà cochés (?ids[]=…) ; rien n'est envoyé sans confirmation.
+        $choisis = array_map('intval', array_filter((array) $request->query->all('ids'), 'is_numeric'));
+
+        return $this->render('lead_campaign/group_email.html.twig', ['choisis' => $choisis, 'leads' => $leads, 'remaining' => $sender->remainingToday(ProspectionSend::CHANNEL_EMAIL), 'simulation' => $sender->isSimulation()]);
     }
 
     /**
