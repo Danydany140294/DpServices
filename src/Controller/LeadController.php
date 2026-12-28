@@ -97,6 +97,14 @@ class LeadController extends AbstractController
 
         if ($query && $city) {
             $raw = $places->searchPlaces($query, $city);
+            // SUITE B9 : panne ou limite du jour dites clairement (les résultats déjà obtenus restent affichés).
+            $rapport = $places->rapport();
+            if (null !== $rapport['erreur']) {
+                $this->addFlash('error', $rapport['erreur']);
+            }
+            if ($rapport['limite_atteinte']) {
+                $this->addFlash('warning', 'Limite d’appels du jour atteinte : seuls les résultats déjà gardés en mémoire sont affichés. Réessayez demain, ou augmentez RECHERCHE_LIEUX_MAX_PAR_JOUR.');
+            }
 
             // SUITE B4 : prospect déjà connu (même nom nettoyé, même site, ou nom proche), sans charger toutes les fiches.
             $results = [];

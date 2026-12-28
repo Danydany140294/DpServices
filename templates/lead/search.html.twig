@@ -71,6 +71,7 @@
     </div>
 
     {% if results is defined %}
+        {% if results is not null %}<p class="pr-dem__aide" data-source-lieux>Source des résultats : données © les contributeurs d’OpenStreetMap (licence ODbL).</p>{% endif %}
         {% if results|length == 0 %}
             <div class="search-empty">
                 Aucun résultat pour "{{ query }}" à {{ city }}.
