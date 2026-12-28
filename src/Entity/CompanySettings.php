@@ -83,6 +83,11 @@ class CompanySettings
     private bool $monthlyReportAutoSend = false;
 
     /** Session 4, point A2 : relances automatiques des devis. Désactivées par défaut. */
+    /** SUITE B11 : durée de conservation des prospects sans échange, en mois. Vide = désactivée (par défaut). */
+    #[ORM\Column(nullable: true)]
+    #[Assert\Range(min: 6, max: 120)]
+    private ?int $prospectConservationMois = null;
+
     /** SUITE B3 : réglages du score (villes de la zone, points). Lus par App\Service\Acquisition\ReglagesScore. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $scoreReglages = null;
@@ -406,6 +411,18 @@ class CompanySettings
     public function setScoreReglages(?array $reglages): static
     {
         $this->scoreReglages = $reglages;
+
+        return $this;
+    }
+
+    public function getProspectConservationMois(): ?int
+    {
+        return $this->prospectConservationMois;
+    }
+
+    public function setProspectConservationMois(?int $mois): static
+    {
+        $this->prospectConservationMois = $mois;
 
         return $this;
     }
