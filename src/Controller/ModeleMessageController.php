@@ -10,13 +10,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * SUITE B7 : modèles d'e-mail et de SMS modifiables, avec variables, aperçu réel et compte des caractères.
- * En JSON tant que l'écran « Écrire un message » n'est pas choisi (maquette Q6).
+ * Page « Modèles de messages » (28/12/2026, avec les composants des écrans Q1 à Q7) : liste, création, modification,
+ * suppression confirmée. Les appels en arrière-plan (« Écrire un message ») gardent leurs réponses JSON.
  */
 #[Route('/acquisition/modeles')]
 #[IsGranted('ROLE_ADMIN')]
@@ -29,8 +31,20 @@ class ModeleMessageController extends AbstractController
     }
 
     #[Route('', name: 'app_modeles', methods: ['GET'])]
-    public function liste(): JsonResponse
+    public function liste(Request $request): Response
     {
+        if (!self::veutJson($request)) {
+            try {
+                $modeles = $this->em->getRepository(ModeleMessage::class)->findBy([], ['canal' => 'ASC', 'nom' => 'ASC']);
+                $erreur = false;
+            } catch (\Throwable) {
+                $modeles = [];
+                $erreur = true;
+            }
+
+            return $this->render('modele_message/index.html.twig', ['modeles' => $modeles, 'erreur' => $erreur]);
+        }
+
         return $this->json([
             'modeles' => array_map(self::versTableau(...), $this->em->getRepository(ModeleMessage::class)->findBy([], ['nom' => 'ASC'])),
             'variables' => ModelesMessages::VARIABLES,
@@ -53,13 +67,9 @@ class ModeleMessageController extends AbstractController
         }
         $m->setNom((string) ($d['nom'] ?? ''))->setCanal((string) ($d['canal'] ?? ModeleMessage::EMAIL))
             ->setObjet(isset($d['objet']) ? (string) $d['objet'] : null)->setCorps((string) ($d['corps'] ?? ''))->touch();
-        $erreurs = array_map(static fn ($v) => $v->getMessage(), iterator_to_array($validator->validate($m)));
-        $inconnues = array_diff(array_map(static fn ($v) => trim($v, '{} '), ModelesMessages::restes(($m->getObjet() ?? '').' '.$m->getCorps())), array_keys(ModelesMessages::VARIABLES));
-        if ([] !== $inconnues) {
-            $erreurs[] = 'Variable inconnue : {'.implode('}, {', $inconnues).'}';
-        }
+        $erreurs = self::erreurs($m, $validator);
         if ([] !== $erreurs) {
-            return $this->json(['erreurs' => array_values($erreurs)], 422);
+            return $this->json(['erreurs' => $erreurs], 422);
         }
         $nouveau = null === $m->getId();
         $this->em->persist($m);
@@ -69,14 +79,34 @@ class ModeleMessageController extends AbstractController
         return $this->json(self::versTableau($m));
     }
 
+    /** Page de création (formulaire classique, sans script obligatoire). */
+    #[Route('/nouveau', name: 'app_modeles_nouveau', methods: ['GET', 'POST'])]
+    public function nouveau(Request $request, ValidatorInterface $validator, ActivityLogService $journal, ModelesMessages $modeles): Response
+    {
+        $m = (new ModeleMessage())->setCanal(ModeleMessage::SMS === $request->query->get('canal') ? ModeleMessage::SMS : ModeleMessage::EMAIL);
+
+        return $this->formulaire($m, $request, $validator, $journal, $modeles);
+    }
+
+    #[Route('/{id}/modifier', name: 'app_modeles_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function modifier(ModeleMessage $m, Request $request, ValidatorInterface $validator, ActivityLogService $journal, ModelesMessages $modeles): Response
+    {
+        return $this->formulaire($m, $request, $validator, $journal, $modeles);
+    }
+
     #[Route('/{id}/supprimer', name: 'app_modeles_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function supprimer(ModeleMessage $m, Request $request, ActivityLogService $journal): JsonResponse
+    public function supprimer(ModeleMessage $m, Request $request, ActivityLogService $journal): Response
     {
         $this->denyUnlessCsrf('modeles', $request);
         $nom = $m->getNom();
         $this->em->remove($m);
         $this->em->flush();
         $journal->log('Modèle de message supprimé', $nom);
+        if (!$request->headers->has('X-CSRF-Token') && !self::veutJson($request)) {
+            $this->addFlash('success', 'Modèle « '.$nom.' » supprimé.');
+
+            return $this->redirectToRoute('app_modeles');
+        }
 
         return $this->json(['supprime' => $nom]);
     }
@@ -89,6 +119,61 @@ class ModeleMessageController extends AbstractController
         $r = $modeles->rendre(ModeleMessage::EMAIL === $m->getCanal() ? $m->getObjet() : null, $m->getCorps(), $prospect);
 
         return $this->json($r + ['envoi_possible' => [] === $r['manquantes'] && [] === $r['inconnues']]);
+    }
+
+    private function formulaire(ModeleMessage $m, Request $request, ValidatorInterface $validator, ActivityLogService $journal, ModelesMessages $modeles): Response
+    {
+        $erreurs = [];
+        if ($request->isMethod('POST')) {
+            $this->denyUnlessCsrf('modeles', $request);
+            $canal = ModeleMessage::SMS === $request->request->get('canal') ? ModeleMessage::SMS : ModeleMessage::EMAIL;
+            $m->setNom((string) $request->request->get('nom', ''))->setCanal($canal)
+                ->setObjet(ModeleMessage::EMAIL === $canal ? (string) $request->request->get('objet', '') : null)
+                ->setCorps((string) $request->request->get('corps', ''))->touch();
+            $erreurs = self::erreurs($m, $validator);
+            if ([] === $erreurs) {
+                $nouveau = null === $m->getId();
+                $this->em->persist($m);
+                $this->em->flush();
+                $journal->log($nouveau ? 'Modèle de message créé' : 'Modèle de message modifié', $m->getNom().' ('.$m->getCanal().')');
+                $this->addFlash('success', 'Modèle « '.$m->getNom().' » enregistré.');
+
+                return $this->redirectToRoute('app_modeles');
+            }
+            $this->em->detach($m);
+        }
+
+        // Aperçu réel : sur un des prospects les plus récents (au choix), sinon sur une fiche vide (variables du prospect vides).
+        $prospects = $this->em->getRepository(Lead::class)->findBy([], ['id' => 'DESC'], 20);
+        $valeurs = [];
+        foreach ($prospects as $p) {
+            $valeurs[(string) $p->getId()] = $modeles->valeursPour($p);
+        }
+        $exemple = $prospects[0] ?? new Lead();
+        $apercu = $modeles->rendre(ModeleMessage::EMAIL === $m->getCanal() ? $m->getObjet() : null, $m->getCorps(), $exemple);
+
+        return $this->render('modele_message/formulaire.html.twig', [
+            'modele' => $m, 'erreurs' => $erreurs, 'prospects' => $prospects, 'valeurs' => $valeurs ?: ['0' => $modeles->valeursPour($exemple)],
+            'apercu' => $apercu, 'variables' => ModelesMessages::VARIABLES,
+        ], new Response(null, [] === $erreurs ? 200 : 422));
+    }
+
+    /** @return list<string> */
+    private static function erreurs(ModeleMessage $m, ValidatorInterface $validator): array
+    {
+        $erreurs = array_map(static fn ($v) => (string) $v->getMessage(), iterator_to_array($validator->validate($m)));
+        $inconnues = array_diff(array_map(static fn ($v) => trim($v, '{} '), ModelesMessages::restes(($m->getObjet() ?? '').' '.$m->getCorps())), array_keys(ModelesMessages::VARIABLES));
+        if ([] !== $inconnues) {
+            $erreurs[] = 'Variable inconnue : {'.implode('}, {', $inconnues).'}';
+        }
+
+        return array_values($erreurs);
+    }
+
+    /** Appel en arrière-plan (fetch) ou ?format=json : réponse JSON ; navigation normale : la page. */
+    private static function veutJson(Request $request): bool
+    {
+        return 'json' === $request->query->get('format') || 'json' === $request->getPreferredFormat('html') || $request->isXmlHttpRequest();
     }
 
     /** @return array{id: ?int, nom: string, canal: string, objet: ?string, corps: string, modifie_le: string} */

@@ -1,0 +1,85 @@
+{% extends 'base.html.twig' %}
+
+{# Créer ou modifier un modèle de message (28/12/2026), avec les composants de « Écrire un message » (Q6) : variables par
+   boutons, aperçu réel sur un prospect au choix, compteur de caractères et de SMS. Le serveur vérifie de nouveau tout
+   (variable inconnue refusée). En démonstration : consultation seule, l'enregistrement est refusé avec un message. #}
+{% set sms = modele.canal == 'sms' %}
+{% block title %}{{ modele.id ? 'Modifier le modèle' : 'Nouveau modèle' }} — DP Services{% endblock %}
+{% block page_title %}{{ modele.id ? 'Modifier le modèle' : 'Nouveau modèle' }}{% endblock %}
+
+{% block body %}
+<div class="aq" data-modele-form data-valeurs="{{ valeurs|json_encode }}">
+    {% if erreurs is not empty %}
+        <div class="aq-carte aq-blocage" role="alert" data-modele-erreurs>
+            <p class="aq-sous">{{ icon('alerte') }}<span>Rien n’a été enregistré.</span></p>
+            <ul class="aq-controles">{% for e in erreurs %}<li class="aq-controle aq-controle--non">{{ icon('croix') }}<span>{{ e }}</span></li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+
+    <form method="post" id="modele" class="aq-carte">
+        <input type="hidden" name="_token" value="{{ csrf_token('modeles') }}">
+        <div class="aq-champ"><label for="m-nom">Nom du modèle</label><input id="m-nom" type="text" name="nom" value="{{ modele.nom }}" maxlength="80" required></div>
+        <fieldset class="aq-champ aq-canal">
+            <legend>Envoyé par</legend>
+            <div class="aq-pastilles">
+                <label class="aq-pastille"><input type="radio" name="canal" value="email"{{ not sms ? ' checked' }} data-canal> {{ icon('message') }}E-mail</label>
+                <label class="aq-pastille"><input type="radio" name="canal" value="sms"{{ sms ? ' checked' }} data-canal> {{ icon('telephone') }}SMS</label>
+            </div>
+        </fieldset>
+        <div class="aq-champ" data-objet-ligne{{ sms ? ' hidden' }}><label for="m-objet">Objet de l’e-mail</label><input id="m-objet" type="text" name="objet" value="{{ modele.objet }}" maxlength="200" data-champ></div>
+        <div class="aq-champ"><label for="m-corps">Texte</label>
+            <textarea id="m-corps" name="corps" rows="8" maxlength="5000" required data-champ>{{ modele.corps }}</textarea></div>
+        <div class="aq-pastilles" role="group" aria-label="Insérer une variable">
+            {% for v, aide in variables %}<button type="button" class="aq-pastille aq-pastille--var" data-variable="{{ '{' ~ v ~ '}' }}" title="{{ aide }}">{{ '{' ~ v ~ '}' }}<span class="sr-only"> : {{ aide }}</span></button>{% endfor %}
+        </div>
+        <p class="aq-aide" data-compteur aria-live="polite">{{ apercu.caracteres }} caractère{{ apercu.caracteres > 1 ? 's' }}<span data-compteur-sms{{ not sms ? ' hidden' }}> · {{ apercu.sms }} SMS</span></p>
+    </form>
+
+    <section class="aq-carte" aria-labelledby="apercu-titre">
+        <h2 class="aq-sous" id="apercu-titre">{{ icon('oeil') }} Aperçu</h2>
+        {% if prospects is empty %}
+            <p class="aq-aide">{{ icon('info') }} Aucun prospect pour l’instant : seules vos propres informations sont remplies.</p>
+        {% else %}
+            <div class="aq-champ"><label for="m-prospect">Pour le prospect</label>
+                <select id="m-prospect" data-prospect>{% for p in prospects %}<option value="{{ p.id }}">{{ p.companyName }}{{ p.city ? ' · ' ~ p.city }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <div class="aq-apercu">
+            <b data-apercu-objet{{ sms ? ' hidden' }}>{{ apercu.objet }}</b>
+            <span data-apercu-corps>{{ apercu.corps }}</span>
+        </div>
+        <p class="aq-aide" data-apercu-manque{{ apercu.manquantes is empty and apercu.inconnues is empty ? ' hidden' }}>{{ icon('alerte') }} <span data-apercu-manque-texte>{{ apercu.manquantes|merge(apercu.inconnues) ? 'Variable ' ~ apercu.manquantes|merge(apercu.inconnues)|join(', ') ~ ' vide ou inconnue pour ce prospect : l’envoi sera bloqué tant qu’elle n’est pas remplie.' }}</span></p>
+    </section>
+
+    <div class="aq-actions">
+        <button type="submit" form="modele" class="btn btn--principal">{{ icon('enregistrer') }}Enregistrer le modèle</button>
+        <a class="btn btn--discret btn--petit" href="{{ path('app_modeles') }}">Annuler</a>
+    </div>
+</div>
+<script>
+(() => {
+    const r = document.querySelector('[data-modele-form]'); const tous = JSON.parse(r.dataset.valeurs); const choix = r.querySelector('[data-prospect]');
+    const objet = r.querySelector('#m-objet'); const texte = r.querySelector('#m-corps'); let dernier = texte;
+    const estSms = () => r.querySelector('[data-canal]:checked')?.value === 'sms';
+    const valeurs = () => tous[choix ? choix.value : Object.keys(tous)[0]] || {};
+    const remplir = (t, manque, v) => t.replace(/\{\s*([a-z_]+)\s*\}/gi, (m, n) => { n = n.toLowerCase(); const x = v[n]; if (x === undefined || x === null || String(x).trim() === '') { manque.add('{' + n + '}'); return m; } return x; });
+    const nbSms = t => { if (!t) return 0; const u = /[^\n\r\x20-\x7E£¥èéùìòÇØøÅåÄÖÑÜ§äöñüàÉ€]/u.test(t); const n = [...t].length; return n <= (u ? 70 : 160) ? 1 : Math.ceil(n / (u ? 67 : 153)); };
+    const maj = () => {
+        const sms = estSms(); const v = valeurs(); const manque = new Set(); const c = remplir(texte.value, manque, v);
+        r.querySelector('[data-objet-ligne]').hidden = sms; const ao = r.querySelector('[data-apercu-objet]'); ao.hidden = sms; if (!sms) ao.textContent = remplir(objet.value, manque, v);
+        r.querySelector('[data-apercu-corps]').textContent = c;
+        const n = [...c].length; const cpt = r.querySelector('[data-compteur]'); cpt.firstChild.textContent = n + ' caractère' + (n > 1 ? 's' : '');
+        const s = r.querySelector('[data-compteur-sms]'); s.hidden = !sms; s.textContent = ' · ' + nbSms(c) + ' SMS';
+        const vars = [...manque].join(', '); r.querySelector('[data-apercu-manque]').hidden = !vars;
+        r.querySelector('[data-apercu-manque-texte]').textContent = vars ? 'Variable ' + vars + ' vide ou inconnue pour ce prospect : l’envoi sera bloqué tant qu’elle n’est pas remplie.' : '';
+    };
+    [objet, texte].forEach(c => { c.addEventListener('input', maj); c.addEventListener('focus', () => { dernier = c; }); });
+    r.querySelectorAll('[data-canal]').forEach(c => c.addEventListener('change', () => { if (estSms() && dernier === objet) dernier = texte; maj(); }));
+    if (choix) choix.addEventListener('change', maj);
+    r.querySelectorAll('[data-variable]').forEach(b => b.addEventListener('click', () => {
+        const c = dernier; const d = c.selectionStart ?? c.value.length; const f = c.selectionEnd ?? d;
+        c.value = c.value.slice(0, d) + b.dataset.variable + c.value.slice(f); c.focus(); c.setSelectionRange(d + b.dataset.variable.length, d + b.dataset.variable.length); maj();
+    }));
+    maj();
+})();
+</script>
+{% endblock %}

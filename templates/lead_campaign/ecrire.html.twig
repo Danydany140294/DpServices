@@ -22,10 +22,11 @@
         <p class="aq-aide">Pour <b>{{ lead.companyName }}</b> · {{ coordonnee ?: (sms ? 'aucun numéro' : 'aucune adresse e-mail') }}</p>
 
         {% if modeles is empty %}
-            <p class="aq-aide">{{ icon('info') }} Aucun modèle : écrivez librement, ou enregistrez ce texte comme premier modèle.</p>
+            <p class="aq-aide">{{ icon('info') }} Aucun modèle : écrivez librement, ou enregistrez ce texte comme premier modèle. <a href="{{ path('app_modeles') }}">Gérer les modèles</a></p>
         {% else %}
             <div class="aq-pastilles" role="group" aria-label="Modèles">
                 {% for m in modeles %}<button type="button" class="aq-pastille" data-modele data-objet="{{ m.objet }}" data-corps="{{ m.corps }}" aria-pressed="false">{{ m.nom }}</button>{% endfor %}
+                <a class="btn btn--discret btn--petit" href="{{ path('app_modeles') }}" data-gerer-modeles>{{ icon('reglages') }}Gérer les modèles</a>
             </div>
         {% endif %}
 

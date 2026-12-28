@@ -156,3 +156,11 @@
 
 /* Q7 : mise en ligne (ce qui manque d'abord). */
 [data-mel] .statut { justify-self: start; width: fit-content; }
+
+/* Modèles de messages (28/12/2026) : choix E-mail / SMS en pastilles (boutons radio), mêmes pastilles que Q6. */
+.aq-canal { border: 0; padding: 0; margin: 0; }
+.aq-canal legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 6px; }
+label.aq-pastille { display: inline-flex; align-items: center; gap: 6px; }
+label.aq-pastille input { width: 20px; height: 20px; margin: 0; accent-color: var(--vert); }
+label.aq-pastille:has(input:checked) { background: var(--vert); border-color: var(--vert); color: #fff; }
+label.aq-pastille:has(input:focus-visible) { outline: 3px solid var(--focus, var(--vert)); outline-offset: 2px; }

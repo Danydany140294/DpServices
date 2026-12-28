@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{# Modèles de messages (28/12/2026), avec les composants des écrans Q1 à Q7 : une ligne par modèle (nom, e-mail ou SMS,
+   début du texte), « Modifier » et « Supprimer » (confirmé dans la fenêtre de l'application). Réservé à l'administrateur.
+   En démonstration : consultation seule, rien n'est enregistré ni supprimé. #}
+{% block title %}Modèles de messages — DP Services{% endblock %}
+{% block page_title %}Modèles de messages{% endblock %}
+
+{% block body %}
+<div class="aq">
+    {% if erreur %}
+        <div class="aq-carte aq-blocage" role="alert" data-modeles-erreur>
+            <p class="aq-sous">{{ icon('alerte') }}<span>Les modèles n’ont pas pu être chargés. Rechargez la page dans un instant.</span></p>
+        </div>
+    {% elseif modeles is empty %}
+        <div class="aq-carte aq-vide" data-modeles-vide>
+            {{ icon('message') }}
+            <h2 class="aq-sous">Aucun modèle pour l’instant</h2>
+            <p class="aq-aide">Un modèle évite de réécrire le même message : les variables comme {prenom} ou {ville} sont remplies pour chaque prospect.</p>
+        </div>
+    {% else %}
+        {% for canal, titre in {email: 'E-mail', sms: 'SMS'} %}
+            {% set liste = modeles|filter(m => m.canal == canal) %}
+            {% if liste is not empty %}
+                <section class="aq-carte" aria-labelledby="mod-{{ canal }}">
+                    <h2 class="aq-sous" id="mod-{{ canal }}">{{ icon(canal == 'sms' ? 'telephone' : 'message') }} {{ titre }} · {{ liste|length }}</h2>
+                    {% for m in liste %}
+                        <div class="aq-ligne" data-modele-ligne="{{ m.id }}">
+                            <div>
+                                <span class="aq-nom">{{ m.nom }}</span>
+                                <span class="aq-aide">{{ (m.objet ? m.objet ~ ' — ' : '') ~ (m.corps|length > 110 ? m.corps|slice(0, 109) ~ '…' : m.corps) }}</span>
+                                <span class="aq-badge">{{ icon('historique') }}Modifié le {{ m.updatedAt|date('d/m/Y') }}</span>
+                            </div>
+                            <div class="aq-actions">
+                                <a class="btn btn--secondaire btn--petit" href="{{ path('app_modeles_modifier', {id: m.id}) }}">{{ icon('crayon') }}Modifier<span class="sr-only"> : {{ m.nom }}</span></a>
+                                <form method="post" action="{{ path('app_modeles_supprimer', {id: m.id}) }}" data-confirm="Le modèle « {{ m.nom }} » sera supprimé. Les messages déjà envoyés ne changent pas." data-confirm-title="Supprimer ce modèle ?" data-confirm-ok="Supprimer" data-confirm-danger>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('modeles') }}">
+                                    <button type="submit" class="btn btn--discret btn--petit">{{ icon('poubelle') }}Supprimer<span class="sr-only"> : {{ m.nom }}</span></button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <div class="aq-actions">
+        <a class="btn btn--principal" href="{{ path('app_modeles_nouveau') }}">{{ icon('plus') }}Nouveau modèle</a>
+        <a class="btn btn--secondaire btn--petit" href="{{ path('app_modeles_nouveau', {canal: 'sms'}) }}">{{ icon('telephone') }}Nouveau SMS</a>
+        <a class="btn btn--discret btn--petit" href="{{ path('app_acquisition') }}">{{ icon('gauche') }}Accueil de l’acquisition</a>
+    </div>
+</div>
+{% endblock %}

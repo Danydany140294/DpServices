@@ -25,7 +25,7 @@ final class ModelesMessagesTest extends AppWebTestCase
         $avec = $this->createLead(['company' => 'Gîtes Fictifs', 'city' => 'Nîmes', 'setters' => ['setContactName' => 'Camille Fictif']]);
         $sans = $this->createLead(['setters' => ['setContactName' => null]]);
 
-        $this->client->request('GET', '/acquisition/modeles');
+        $this->client->request('GET', '/acquisition/modeles', [], [], ['HTTP_ACCEPT' => 'application/json']);
         $liste = json_decode((string) $this->client->getResponse()->getContent(), true);
         self::assertArrayHasKey('prenom', $liste['variables']);
 
