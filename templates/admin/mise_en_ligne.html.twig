@@ -9,6 +9,7 @@
 {% set REGLAGES = {
     vitrine: path('app_vitrine_edit'), indexation: path('app_vitrine_edit'), mentions: path('app_vitrine_edit'),
     coordonnees: path('app_company_settings'), admin: path('app_users'), tarifs: path('app_tarifs'), villes: path('app_score_reglages'),
+    modeles: path('app_modeles'), conservation: path('app_conservation_prospects'),
 } %}
 {% set PASTILLES = {
     ok: ['statut--terminee', 'coche', 'Prêt'], manque: ['statut--urgent', 'croix', 'Manque'],
@@ -43,7 +44,7 @@
             <p class="aq-aide">{{ icon('coche') }} Rien ne manque.</p>
         {% endfor %}
         {% if conservation %}
-            <p class="aq-aide" data-mel-conservation>{{ icon('info') }} À savoir : {{ conservation.libelle|lower }}. {{ conservation.detail }}</p>
+            <p class="aq-aide" data-mel-conservation>{{ icon('info') }} À savoir : {{ conservation.libelle|lower }}. {{ conservation.detail }} <a href="{{ REGLAGES.conservation }}">Régler la conservation</a></p>
         {% endif %}
     </section>
 
@@ -51,8 +52,8 @@
         <summary class="aq-sous">Prêt ou facultatif · {{ reste|length }}</summary>
         {% for l in reste %}
             <div class="aq-ligne" data-mel="{{ l.cle }}">
-                <div><span class="aq-nom">{{ l.libelle }}</span><span class="aq-aide">{{ l.detail }}</span></div>
-                {{ _self.pastille(l.etat, PASTILLES) }}
+                <div><span class="aq-nom">{{ l.libelle }}</span><span class="aq-aide">{{ l.detail }}</span>{{ _self.pastille(l.etat, PASTILLES) }}</div>
+                {% if REGLAGES[l.cle] is defined %}<a class="btn btn--secondaire btn--petit" href="{{ REGLAGES[l.cle] }}">Régler{{ icon('droite') }}<span class="sr-only"> : {{ l.libelle }}</span></a>{% endif %}
             </div>
         {% endfor %}
     </details>

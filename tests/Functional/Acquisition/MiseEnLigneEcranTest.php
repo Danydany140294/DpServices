@@ -26,6 +26,10 @@ final class MiseEnLigneEcranTest extends AppWebTestCase
         // Point 11 : conservation désactivée, signalée.
         self::assertSelectorTextContains('[data-mel-conservation]', 'Désactivée');
         self::assertSelectorExists('details.aq-replie [data-mel="envois"]');
+        // « Régler » relié aux pages Modèles de messages et Conservation des prospects (aussi dans la partie repliée).
+        self::assertSame('/acquisition/modeles', $crawler->filter('[data-mel="modeles"] a')->attr('href'));
+        self::assertSame('/admin/parametres/conservation-prospects', $crawler->filter('[data-mel="conservation"] a')->attr('href'));
+        self::assertSame('/admin/parametres/conservation-prospects', $crawler->filter('[data-mel-conservation] a')->attr('href'));
         self::assertSelectorCount(1, '.aq .btn--principal');
 
         foreach (['MAILER_DSN', 'BREVO_API_KEY', 'MISTRAL_API_KEY'] as $v) {
