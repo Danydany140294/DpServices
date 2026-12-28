@@ -64,7 +64,7 @@ class ProspectionSender
     public function sendEmail(Lead $lead, string $subject, string $body, string $origin = 'manual'): ProspectionSend
     {
         // Contrôles AVANT d'enregistrer la tentative (elle compterait sinon dans le plafond).
-        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, $subject, $body, $origin);
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, $subject, $body, $origin) ?? $this->doublon($lead, ProspectionSend::CHANNEL_EMAIL, $subject);
         $send = $this->start($lead, ProspectionSend::CHANNEL_EMAIL, $origin)->setSubject($subject);
         if (null !== $blocked) {
             return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
@@ -98,7 +98,7 @@ class ProspectionSender
 
     public function sendSms(Lead $lead, string $message, string $origin = 'manual'): ProspectionSend
     {
-        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_SMS, null, $message, $origin);
+        $blocked = $this->blockReason($lead, ProspectionSend::CHANNEL_SMS, null, $message, $origin) ?? $this->doublon($lead, ProspectionSend::CHANNEL_SMS, null);
         $send = $this->start($lead, ProspectionSend::CHANNEL_SMS, $origin);
         if (null !== $blocked) {
             return $this->finish($send, ProspectionSend::STATUS_BLOCKED, $blocked);
@@ -201,6 +201,32 @@ class ProspectionSender
         }
 
         return hash('sha256', 'phone:'.$phone);
+    }
+
+    /** SUITE B8 : délai pendant lequel le même envoi au même prospect est refusé (double clic, page renvoyée). */
+    public const DELAI_DOUBLON = 120;
+
+    /**
+     * SUITE B8 : un double clic n'envoie jamais deux fois. Même prospect, même canal, même objet (e-mail),
+     * déjà parti, simulé ou en cours depuis moins de 2 minutes : refusé.
+     */
+    private function doublon(Lead $lead, string $channel, ?string $subject): ?string
+    {
+        if (null === $lead->getId()) {
+            return null;
+        }
+        $qb = $this->sends->createQueryBuilder('s')->select('COUNT(s.id)')
+            ->andWhere('s.lead = :lead')->andWhere('s.channel = :c')->andWhere('s.status IN (:st)')->andWhere('s.createdAt >= :depuis')
+            ->setParameter('lead', $lead)->setParameter('c', $channel)
+            ->setParameter('st', [ProspectionSend::STATUS_SENT, ProspectionSend::STATUS_SIMULATED, ProspectionSend::STATUS_PENDING])
+            ->setParameter('depuis', new \DateTimeImmutable('-'.self::DELAI_DOUBLON.' seconds'));
+        if (ProspectionSend::CHANNEL_EMAIL === $channel) {
+            $qb->andWhere('s.subject = :o')->setParameter('o', (string) $subject);
+        }
+
+        return (int) $qb->getQuery()->getSingleScalarResult() > 0
+            ? 'Ce message vient déjà de partir vers ce prospect (moins de 2 minutes) : rien n\'est renvoyé'
+            : null;
     }
 
     private function start(Lead $lead, string $channel, string $origin): ProspectionSend

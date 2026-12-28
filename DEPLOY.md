@@ -132,7 +132,7 @@ Le conteneur `cron` exécute `docker/prod/crontab` (réel) ou `docker/prod/cront
 | `app:google-watch` | chaque nuit | réel |
 | `app:notify-pending-missions` | chaque soir | réel |
 | `app:sync-log-purge` | chaque semaine | réel |
-| `app:monthly-follow-up` | **désactivée** (à décommenter si voulu) | réel |
+| `app:monthly-follow-up` | **désactivée** (à décommenter si voulu) ; sans `--envoyer`, simple aperçu (SUITE B8) | réel |
 | `app:owner-reports:send-monthly` | le 1er du mois à 7 h ; sans effet tant que l'option des Paramètres est décochée (session 4) | réel |
 | `app:quote-reminders:send` | chaque jour à 9 h 30 ; sans effet tant que l'option des Paramètres est décochée (session 4) | réel |
 | `app:incident-photos:purge-orphans` | **à la main** (ligne commentée dans la crontab) | réel |

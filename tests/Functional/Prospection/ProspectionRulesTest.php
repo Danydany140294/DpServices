@@ -97,7 +97,11 @@ final class ProspectionRulesTest extends AppWebTestCase
         $this->createLead(['status' => 'TO_FOLLOW_UP', 'type' => Lead::TYPE_INDIVIDUAL]);
 
         $tester = new CommandTester((new Application(self::$kernel))->find('app:monthly-follow-up'));
+        // SUITE B8 : sans --envoyer, rien ne part.
         $tester->execute([]);
+        self::assertEmailCount(0);
+        self::assertStringContainsString('Aperçu seulement', $tester->getDisplay());
+        $tester->execute(['--envoyer' => true]);
         $tester->assertCommandIsSuccessful();
 
         self::assertEmailCount(10);

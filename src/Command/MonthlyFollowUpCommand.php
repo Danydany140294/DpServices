@@ -11,6 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'app:monthly-follow-up', description: 'Relance mensuelle automatique des prospects à relancer')]
@@ -25,11 +26,26 @@ class MonthlyFollowUpCommand extends Command
         parent::__construct();
     }
 
+    protected function configure(): void
+    {
+        // SUITE B8 : aucun envoi automatique sans accord. Sans --envoyer, la commande montre seulement qui recevrait la relance.
+        $this->addOption('envoyer', null, InputOption::VALUE_NONE, 'Envoyer vraiment (sinon : aperçu, rien ne part)');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $leads = $this->leadRepo->findBy(['status' => 'TO_FOLLOW_UP']);
 
         $output->writeln(count($leads).' prospect(s) à relancer trouvé(s).');
+        if (!$input->getOption('envoyer')) {
+            foreach ($leads as $lead) {
+                $raison = $lead->getEmail() ? $this->sender->blockReason($lead, ProspectionSend::CHANNEL_EMAIL, 'Relance', 'Relance', 'auto') : 'Aucune adresse e-mail';
+                $output->writeln(sprintf('- %s : %s', $lead->getCompanyName(), $raison ?? 'recevrait la relance'));
+            }
+            $output->writeln('Aperçu seulement : rien n\'est parti. Ajoutez --envoyer pour envoyer.');
+
+            return Command::SUCCESS;
+        }
 
         // Décision 5 : mêmes règles et même plafond quotidien que les envois manuels.
         $sent = 0;
