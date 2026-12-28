@@ -37,6 +37,24 @@ class AcquisitionController extends AbstractController
         ], $aFaire->lignes()));
     }
 
+    /** SUITE B10 : chiffres utiles sur une période (?du=AAAA-MM-JJ&au=AAAA-MM-JJ, 30 derniers jours par défaut). */
+    #[Route('/chiffres.json', name: 'app_acquisition_chiffres', methods: ['GET'])]
+    public function chiffres(\Symfony\Component\HttpFoundation\Request $request, \App\Service\Acquisition\ChiffresAcquisition $chiffres): JsonResponse
+    {
+        $date = static function (?string $v): ?\DateTimeImmutable {
+            $d = null !== $v ? \DateTimeImmutable::createFromFormat('!Y-m-d', $v) : false;
+
+            return false === $d ? null : $d;
+        };
+        $du = $date($request->query->get('du'));
+        $au = $date($request->query->get('au'));
+        if (null !== $du && null !== $au && $du > $au) {
+            return $this->json(['erreur' => 'La date de début doit précéder la date de fin.'], 400);
+        }
+
+        return $this->json($chiffres->calculer($du, $au));
+    }
+
     #[Route('/dashboard', name: 'app_acquisition_dashboard')]
     public function dashboard(LeadRepository $leadRepo, EntityManagerInterface $em, AppMode $appMode): Response
     {

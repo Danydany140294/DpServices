@@ -161,6 +161,7 @@ final class AccessMatrixTest extends AppWebTestCase
             'app_acquisition' => ['GET', $a],
             'app_acquisition_dashboard' => ['GET', $a],
             'app_acquisition_a_faire' => ['GET', $a],
+            'app_acquisition_chiffres' => ['GET', $a],
             'app_score_reglages' => ['GET', $a],
             'app_score_reglages_save' => ['POST', $a],
             'app_score_apercu' => ['GET', $a],
