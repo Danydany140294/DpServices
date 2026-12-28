@@ -130,3 +130,17 @@ html:has(body.espace-agent) { scroll-padding-bottom: calc(var(--nav-bas-h) + var
    est prêt » et l'écran plein « prêt » gardent leurs titres sombres ou blancs. */
 .espace-proprio { --texte: #E3FAF0; --texte-2: #BFE9D8; --titre-proprio: #EEDB9C; }
 .espace-proprio :is(main, .site-dialog, .cloche__panneau) :is(h1, h2, h3):not(.pr-carte-or *, .pret *) { color: var(--titre-proprio); }
+
+/* Retouches B8 c « Menu en icône seule » et B9 c « Paille, actif encadré » (28/12/2026) : barre du bas du propriétaire
+   et de l'agent (l'administrateur ne change pas). Icônes de 24 à 20 px ; « Menu » devient une icône seule, son nom reste
+   lu par le lecteur d'écran ; les quatre onglets gagnent la place, au moins 44 px chacun, même à 320 px.
+   Onglets en jaune paille #EEDB9C ; l'onglet actif est encadré, en crème #FFF4CF. Sous 380 px, la place reste
+   répartie selon la longueur des mots (règle de lot-a.css), comme dans la maquette. */
+:is(.espace-agent, .espace-proprio) .nav-bas .i { width: 20px; height: 20px; }
+:is(.espace-agent, .espace-proprio) .nav-bas :is(a, button) { gap: 5px; color: #EEDB9C; }
+:is(.espace-agent, .espace-proprio) .nav-bas > :last-child > span:not(.pastille) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.espace-agent, .espace-proprio) .nav-bas > :last-child { min-width: 44px; }
+@media (min-width: 380px) { :is(.espace-agent, .espace-proprio) .nav-bas { grid-template-columns: repeat(4, minmax(0, 1fr)) 48px; column-gap: 4px; } }
+@media (min-width: 360px) and (max-width: 379.98px) { :is(.espace-agent, .espace-proprio) .nav-bas { grid-template-columns: repeat(5, auto); justify-content: space-between; } }
+:is(.espace-agent, .espace-proprio) .nav-bas [aria-current="page"] { color: #FFF4CF; background: rgba(255, 240, 194, .12); box-shadow: inset 0 0 0 1.5px #FFF0C2; border-radius: 16px; }
+:is(.espace-agent, .espace-proprio) .nav-bas [aria-current="page"]::after { display: none; }
