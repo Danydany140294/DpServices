@@ -240,7 +240,7 @@
             <div>
                 <h2>Nous joindre</h2>
                 {% if entreprise.phone %}<a href="tel:{{ entreprise.phone|replace({' ': '', '.': ''}) }}">{{ icon('telephone') }}{{ entreprise.phone }}</a>{% endif %}
-                {% if entreprise.email %}<a href="mailto:{{ entreprise.email }}">{{ icon('message') }}{{ entreprise.email }}</a>{% endif %}
+                {% if entreprise.email %}<a href="mailto:{{ entreprise.email }}">{{ icon('message') }}<span>{{ entreprise.email|e|replace({'@': '@<wbr>', '.': '<wbr>.'})|raw }}</span></a>{% endif %}
             </div>
         {% endif %}
         <div>

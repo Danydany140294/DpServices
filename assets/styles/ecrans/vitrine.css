@@ -265,3 +265,42 @@
   .vitrine:not(.vt-info-page) .vt-carte > p { text-align: center; }
   .vitrine:not(.vt-info-page) :is(.vt-form .btn--principal, .vt-carte > .btn--principal) { justify-self: stretch; }
 }
+
+/* Retouche du 28/12/2026 (soir, validée sans propositions) : sur ordinateur (1024 px et plus), accueil seulement, tout est
+   centré. Les arches forment un ensemble centré : 6 pistes égales, chaque arche en couvre 2 (3 colonnes égales, même écart
+   que les étapes) ; une dernière ligne incomplète (1 ou 2 arches) est décalée d'une piste pour rester au milieu. Sous chaque
+   arche, nom, texte et prix sont centrés ; les prix restent sur une même ligne (sous-grille). Les étapes utilisent les mêmes
+   colonnes, numéros, titres et textes centrés ; le fil doré va du centre du numéro 1 au centre du numéro 3. Titres de
+   section, « Pourquoi nous » et l'en-tête du devis centrés ; les champs du formulaire gardent libellés et saisie à gauche. */
+@media (min-width: 1024px) {
+  .vitrine:not(.vt-info-page) main .vt-entete { justify-items: center; text-align: center; }
+  .vitrine:not(.vt-info-page) main .vt-entete .vt-intro { margin-inline: auto; }
+  .vitrine:not(.vt-info-page) .vt-arches { grid-template-columns: repeat(6, minmax(0, 1fr)); justify-items: center; }
+  .vitrine:not(.vt-info-page) .vt-arche { grid-column: span 2; justify-items: center; text-align: center; }
+  .vitrine:not(.vt-info-page) .vt-arche:nth-child(3n + 1):nth-last-child(1) { grid-column: 3 / span 2; }
+  .vitrine:not(.vt-info-page) .vt-arche:nth-child(3n + 1):nth-last-child(2) { grid-column: 2 / span 2; }
+  .vitrine:not(.vt-info-page) .vt-arche > :is(h3, p) { margin-inline: auto; }
+  .vitrine:not(.vt-info-page) .vt-arche > .vt-prix { justify-self: center; justify-content: center; }
+  .vitrine:not(.vt-info-page) .vt-etapes { column-gap: 28px; }
+  .vitrine:not(.vt-info-page) .vt-etapes li { justify-items: center; text-align: center; }
+  .vitrine:not(.vt-info-page) .vt-etapes li > :is(h3, p) { max-width: 16em; }
+  .vitrine:not(.vt-info-page) .vt-num { left: 50%; translate: -50% 0; }
+  .vitrine:not(.vt-info-page) .vt-etapes::before { left: calc((100% - 56px) / 6); right: calc((100% - 56px) / 6); }
+  .vitrine:not(.vt-info-page) .vt-pourquoi li { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+}
+
+/* Retouche du 28/12/2026 (soir) : pied de page du téléphone (moins de 768 px) bien moins haut. En haut, centrés et serrés :
+   logo, nom, zone et horaires ; dessous, 2 colonnes : « Nous joindre » à gauche, « Informations » à droite. Une adresse
+   e-mail trop longue passe à la ligne. Liens d'au moins 44 px de haut. */
+@media (max-width: 767.98px) {
+  .vitrine:not(.vt-info-page) .vt-pied { padding-top: 28px; padding-bottom: calc(16px + var(--bas-sur, 0px)); padding-inline: max(14px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-right, 0px)); }
+  .vitrine:not(.vt-info-page) .vt-pied__in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .vitrine:not(.vt-info-page) .vt-pied__in > div { gap: 0; }
+  .vitrine:not(.vt-info-page) .vt-pied__in > div:first-child { grid-column: 1 / -1; gap: 2px; }
+  .vitrine:not(.vt-info-page) .vt-pied__in > div:nth-child(2):last-child { grid-column: 1 / -1; }
+  .vitrine:not(.vt-info-page) .vt-pied .logo__ovale { height: 34px; margin-bottom: 4px; }
+  .vitrine:not(.vt-info-page) .vt-pied p { font-size: 15px; line-height: 1.35; }
+  .vitrine:not(.vt-info-page) .vt-pied h2 { font-size: 15px; line-height: 1.3; margin-bottom: 2px; }
+  .vitrine:not(.vt-info-page) .vt-pied a { font-size: 15px; line-height: 1.25; gap: 6px; max-width: 100%; }
+  .vitrine:not(.vt-info-page) .vt-pied a .i { width: 16px; height: 16px; }
+}
