@@ -159,6 +159,7 @@ class LeadController extends AbstractController
         }
 
         return $this->render('lead/search.html.twig', [
+            'quota' => $places->quotaDuJour(),
             'results' => $results,
             'query' => $query,
             'city' => $city,

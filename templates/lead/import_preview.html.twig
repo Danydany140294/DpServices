@@ -1,64 +1,77 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Aperçu de l'import — DP Services{% endblock %}
-{% block page_title %}Aperçu de l'import{% endblock %}
+{# Q5, onglet « Importer un fichier » (proposition c) : bilan avant import. Rien n'est enregistré avant la confirmation. #}
+{% block title %}Bilan avant import — DP Services{% endblock %}
+{% block page_title %}Importer des prospects{% endblock %}
 
 {% block body %}
-{# LOT 7 : aperçu de l'import en lignes compactes (plus de tableau). Rien n'est enregistré avant la confirmation. #}
-<div class="fiches-page import-panel">
-    <p class="import-panel__intro">
-        <strong>{{ toImport|length }}</strong> prospect(s) à importer,
-        <strong>{{ duplicates|length }}</strong> doublon(s) ignoré(s),
-        <strong>{{ rejected|length }}</strong> ligne(s) rejetée(s).
-        Rien n'est enregistré tant que vous n'avez pas confirmé.
-    </p>
+{% set proches = possibles ?? [] %}
+<div class="aq">
+    {% include 'lead/_onglets_ajout.html.twig' with {actif: 'importer'} only %}
 
-    {% if toImport is not empty %}
-        <form method="post" action="{{ path('app_lead_import_confirm') }}" class="fiche__actions" style="justify-content:flex-start">
-            <input type="hidden" name="_token" value="{{ csrf_token('lead_import_confirm') }}">
-            <button type="submit" class="btn btn--principal">{{ icon('coche') }}Confirmer l'import de {{ toImport|length }} prospect(s)</button>
-            <a href="{{ path('app_lead_import_file') }}" class="btn btn--discret">Annuler</a>
-        </form>
-    {% else %}
-        <p><a href="{{ path('app_lead_import_file') }}" class="btn btn--discret">{{ icon('fleche-gauche') }}Choisir un autre fichier</a></p>
-    {% endif %}
+    <section class="aq-carte" aria-labelledby="bilan-titre">
+        <h2 class="aq-sous" id="bilan-titre">Bilan avant import</h2>
+        <div class="aq-chiffres">
+            <div class="aq-chiffre"><b>{{ toImport|length }}</b> <span>à importer</span></div>
+            <div class="aq-chiffre"><b>{{ duplicates|length }}</b> <span>doublon{{ duplicates|length > 1 ? 's' }} ignoré{{ duplicates|length > 1 ? 's' }}</span></div>
+            <div class="aq-chiffre"><b>{{ proches|length }}</b> <span>nom{{ proches|length > 1 ? 's' }} proche{{ proches|length > 1 ? 's' }} à vérifier</span></div>
+            <div class="aq-chiffre"><b>{{ rejected|length }}</b> <span>ligne{{ rejected|length > 1 ? 's' }} refusée{{ rejected|length > 1 ? 's' }}</span></div>
+        </div>
+        <p class="aq-aide">Rien n’est enregistré tant que vous n’avez pas confirmé.</p>
+        <div class="aq-actions">
+            {% if toImport is not empty %}
+                <form method="post" action="{{ path('app_lead_import_confirm') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lead_import_confirm') }}">
+                    <button type="submit" class="btn btn--principal">{{ icon('coche') }}Importer {{ toImport|length }} prospect{{ toImport|length > 1 ? 's' }}</button>
+                </form>
+            {% endif %}
+            {% if rejected is not empty %}<a class="btn btn--discret btn--petit" href="{{ path('app_lead_import_report') }}">{{ icon('telecharger') }}Lignes refusées (.csv)</a>{% endif %}
+            <a class="btn btn--discret btn--petit" href="{{ path('app_lead_import_file') }}">{{ icon('fleche-gauche') }}Choisir un autre fichier</a>
+        </div>
+    </section>
 
     {% if rejected is not empty %}
-        <section class="fiches-section">
-            <h3>Lignes rejetées</h3>
-            <p><a href="{{ path('app_lead_import_report') }}">{{ icon('telecharger') }} Télécharger le rapport (CSV)</a></p>
-            <ul class="fiches fiches--larges">
-                {% for r in rejected|slice(0, 200) %}
-                    <li class="fiche fiche--a-traiter"><span class="fiche__titre"><b>{{ r.name ?: 'Sans nom' }}</b><small>Ligne {{ r.line }}</small></span><p class="fiche__corps"><span>{{ r.reason }}</span></p></li>
-                {% endfor %}
-            </ul>
-            {% if rejected|length > 200 %}<p class="pr-dem__aide">… et {{ rejected|length - 200 }} autre(s) : voir le rapport CSV.</p>{% endif %}
-        </section>
+        <details class="aq-carte aq-replie"{{ toImport is empty ? ' open' }}>
+            <summary class="aq-sous">Lignes refusées · {{ rejected|length }}</summary>
+            {% for r in rejected|slice(0, 200) %}
+                <div class="aq-ligne"><div><span class="aq-nom">{{ r.name ?: 'Sans nom' }}</span><span class="aq-aide">Ligne {{ r.line }} · {{ r.reason }}</span></div></div>
+            {% endfor %}
+            {% if rejected|length > 200 %}<p class="aq-aide">… et {{ rejected|length - 200 }} autres : voir le fichier .csv.</p>{% endif %}
+        </details>
+    {% endif %}
+
+    {% if proches is not empty %}
+        <details class="aq-carte aq-replie">
+            <summary class="aq-sous">Noms proches à vérifier · {{ proches|length }}</summary>
+            <p class="aq-aide">Ces lignes seront importées ; vérifiez ensuite qu’il ne s’agit pas d’un prospect déjà connu.</p>
+            {% for p in proches|slice(0, 200) %}
+                <div class="aq-ligne"><div><span class="aq-nom">{{ p.name }}</span><span class="aq-aide">Ligne {{ p.line }} · proche de « {{ p.existant }} »</span></div></div>
+            {% endfor %}
+        </details>
     {% endif %}
 
     {% if toImport is not empty %}
-        <section class="fiches-section">
-            <h3>À importer</h3>
-            <ul class="fiches">
-                {% for r in toImport|slice(0, 200) %}
-                    <li class="fiche">
-                        <span class="fiche__titre"><b>{{ r.companyName }}</b><small>Ligne {{ r.line }}{{ r.city ? ' · ' ~ r.city }}</small></span>
-                        <ul class="fiche__corps">
-                            {% if r.email %}<li>{{ icon('message') }}<span>{{ r.email }}</span></li>{% endif %}
-                            {% if r.phone %}<li>{{ icon('telephone') }}<span>{{ r.phone }}</span></li>{% endif %}
-                            <li>{{ icon('liste') }}<span>{{ r.category }}{{ r.category ? ' · ' }}{{ {professional: 'Professionnel', individual: 'Particulier', unknown: 'Inconnu'}[r.type] }}</span></li>
-                        </ul>
-                    </li>
-                {% endfor %}
-            </ul>
-            {% if toImport|length > 200 %}<p class="pr-dem__aide">… et {{ toImport|length - 200 }} autre(s).</p>{% endif %}
-        </section>
+        <details class="aq-carte aq-replie">
+            <summary class="aq-sous">À importer · {{ toImport|length }}</summary>
+            {% for r in toImport|slice(0, 200) %}
+                <div class="aq-ligne"><div>
+                    <span class="aq-nom">{{ r.companyName }}</span>
+                    <span class="aq-aide">Ligne {{ r.line }}{{ r.city ? ' · ' ~ r.city }}{{ r.category ? ' · ' ~ r.category }} · {{ {professional: 'Professionnel', individual: 'Particulier', unknown: 'Inconnu'}[r.type] ?? r.type }}</span>
+                    {% if r.email or r.phone %}<span class="aq-aide">{{ r.email }}{{ r.email and r.phone ? ' · ' }}{{ r.phone }}</span>{% endif %}
+                </div></div>
+            {% endfor %}
+            {% if toImport|length > 200 %}<p class="aq-aide">… et {{ toImport|length - 200 }} autres.</p>{% endif %}
+        </details>
     {% endif %}
 
     {% if duplicates is not empty %}
-        <h3>Doublons ignorés</h3>
-        <p class="pr-dem__aide">{% for d in duplicates|slice(0, 50) %}ligne {{ d.line }} : {{ d.name }}{{ not loop.last ? ' — ' }}{% endfor %}{% if duplicates|length > 50 %} …{% endif %}</p>
+        <details class="aq-carte aq-replie">
+            <summary class="aq-sous">Doublons ignorés · {{ duplicates|length }}</summary>
+            {% for d in duplicates|slice(0, 50) %}
+                <div class="aq-ligne"><div><span class="aq-nom">{{ d.name }}</span><span class="aq-aide">Ligne {{ d.line }}</span></div></div>
+            {% endfor %}
+            {% if duplicates|length > 50 %}<p class="aq-aide">… et {{ duplicates|length - 50 }} autres.</p>{% endif %}
+        </details>
     {% endif %}
 </div>
 {% endblock %}
-

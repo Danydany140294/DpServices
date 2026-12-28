@@ -217,6 +217,16 @@ class GooglePlacesService
         return $this->rapport;
     }
 
+    /**
+     * Q5 : appels faits aujourd'hui et plafond du jour, pour l'écran de recherche (lecture seule).
+     *
+     * @return array{utilises: int, max: int}
+     */
+    public function quotaDuJour(): array
+    {
+        return ['utilises' => $this->appMode->isExternalSimulated() ? 0 : $this->appelsDuJour(), 'max' => $this->maxAppelsParJour];
+    }
+
     private function appelsDuJour(): int
     {
         return (int) $this->cache->getItem($this->cleDuJour())->get();

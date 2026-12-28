@@ -322,24 +322,6 @@
 
 .back-link--pill:hover { background: var(--card-2); }
 
-.import-panel { max-width: 640px; }
-.import-panel__intro { color: var(--text-muted); margin-bottom: 1.5rem; }
-
-.info-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 1.5rem;
-    font-size: 0.875rem;
-    color: #475569;
-    line-height: 1.6;
-}
-
-.btn-action--import { background: #15803d; color: white; }
-.btn-action--import:hover { background: #166534; }
-
-
 /* ==========================================================================
    28. PAGINATION
    ========================================================================== */

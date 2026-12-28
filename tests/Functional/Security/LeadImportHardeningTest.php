@@ -47,7 +47,8 @@ final class LeadImportHardeningTest extends AppWebTestCase
         $this->upload($csv, 'liste.csv');
         // Aperçu d'abord (rien n'est écrit), puis confirmation.
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', '1 ligne(s) rejetée(s)');
+        // Q5 : bilan avant import en 4 chiffres.
+        self::assertSelectorTextContains('.aq-chiffre:nth-child(4)', '1 ligne refusée');
         self::assertSame(0, $this->countLeads('Courte'));
         $this->client->request('POST', '/acquisition/import-file/confirmer', ['_token' => $this->csrf('lead_import_confirm')]);
         self::assertResponseRedirects('/acquisition/leads');
@@ -71,9 +72,9 @@ final class LeadImportHardeningTest extends AppWebTestCase
             .";Nimes;y@exemple.test;professionnel\n";
         $this->upload($csv, 'liste.csv');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('body', '2 prospect(s) à importer');
-        self::assertSelectorTextContains('body', '2 doublon(s) ignoré(s)');
-        self::assertSelectorTextContains('body', '2 ligne(s) rejetée(s)');
+        self::assertSelectorTextContains('.aq-chiffre:nth-child(1)', '2 à importer');
+        self::assertSelectorTextContains('.aq-chiffre:nth-child(2)', '2 doublons ignorés');
+        self::assertSelectorTextContains('.aq-chiffre:nth-child(4)', '2 lignes refusées');
         self::assertSelectorTextContains('body', 'Nom d\'entreprise manquant');
         self::assertSame(0, $this->countLeads('Pro SARL'), 'Rien avant confirmation');
 

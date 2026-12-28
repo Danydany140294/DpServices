@@ -121,3 +121,17 @@
 .aq-champ--large { grid-column: 1 / -1; }
 @container (max-width: 480px) { .aq-ligne-devis { grid-template-columns: minmax(0, 1fr) auto; } .aq-ligne-devis > .aq-ligne-devis__prix { grid-column: 2; grid-row: 1; } .aq-ligne-devis > .aq-qte { grid-column: 1 / -1; justify-self: start; } }
 .aq .aq-qte input[type="number"] { border: 0; box-shadow: none; padding: 0; min-width: 0; border-radius: 0; }
+
+/* Q5 : chercher et importer des prospects (onglets). */
+.aq-coches { display: grid; gap: 4px; padding-top: 6px; }
+.aq-coches label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.aq-coches input { width: 22px; height: 22px; margin: 0; accent-color: var(--vert); }
+.aq-depot { border: 2px dashed var(--ligne-champ); border-radius: 16px; padding: 24px; display: grid; gap: 8px; justify-items: center; text-align: center; cursor: pointer; }
+.aq-depot > .i { width: 32px; height: 32px; color: var(--vert-texte); }
+.aq-depot--survol, .aq-depot:hover { background: var(--surface-2); border-color: var(--vert); }
+.aq-depot__fichier { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.aq-depot__fichier:focus-visible + * , [data-depot]:focus-within .aq-depot { outline: 3px solid var(--focus, var(--vert)); outline-offset: 2px; }
+.aq-replie > summary { list-style: none; }
+.aq-replie > summary::-webkit-details-marker { display: none; }
+.aq-replie > summary::after { content: "+"; margin-left: auto; font-weight: 700; }
+.aq-replie[open] > summary::after { content: "−"; }

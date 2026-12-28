@@ -1,133 +1,75 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Recherche prospects — DP Services{% endblock %}
-{% block page_title %}Recherche de prospects{% endblock %}
+{# Q5 a « Cartes avec Ajouter », rangée dans les onglets de la c (28/12/2026) : un résultat par ligne, « Ajouter » en un
+   geste ; un prospect déjà connu le dit (et pourquoi) et mène à sa fiche. #}
+{% block title %}Chercher des prospects — DP Services{% endblock %}
+{% block page_title %}Chercher des prospects{% endblock %}
+
+{% set TYPES = {'Immobilier': {'conciergerie airbnb': 'Conciergerie Airbnb', 'gestion locative': 'Gestion locative', 'agence immobilière': 'Agence immobilière', 'location saisonnière': 'Location saisonnière', 'hôtellerie': 'Hôtellerie', 'services immobiliers': 'Services immobiliers'}, 'Ménage': {'ménage professionnel': 'Ménage professionnel', 'ménage particulier': 'Ménage particulier'}} %}
 
 {% block body %}
+{% set masques = ignoreKnown or ignoreClients or ignoreLost %}
+<div class="aq">
+    {% include 'lead/_onglets_ajout.html.twig' with {actif: 'chercher'} only %}
 
-    <div class="filters">
-        <form method="get" id="search-form" class="filters__form">
-
-            <div class="filters__group">
-                <label class="filters__label">Type de recherche</label>
-                <select name="query" class="filters__input--lg">
-                    <optgroup label="Immobilier">
-                        <option value="conciergerie airbnb" {{ query == 'conciergerie airbnb' ? 'selected' : '' }}>Conciergerie Airbnb</option>
-                        <option value="gestion locative" {{ query == 'gestion locative' ? 'selected' : '' }}>Gestion locative</option>
-                        <option value="agence immobilière" {{ query == 'agence immobilière' ? 'selected' : '' }}>Agence immobilière</option>
-                        <option value="location saisonnière" {{ query == 'location saisonnière' ? 'selected' : '' }}>Location saisonnière</option>
-                        <option value="hôtellerie" {{ query == 'hôtellerie' ? 'selected' : '' }}>Hôtellerie</option>
-                        <option value="services immobiliers" {{ query == 'services immobiliers' ? 'selected' : '' }}>Services immobiliers</option>
-                    </optgroup>
-                    <optgroup label="Ménage">
-                        <option value="ménage professionnel" {{ query == 'ménage professionnel' ? 'selected' : '' }}>Ménage professionnel</option>
-                        <option value="ménage particulier" {{ query == 'ménage particulier' ? 'selected' : '' }}>Ménage particulier</option>
-                    </optgroup>
-                </select>
+    <form method="get" class="aq-carte" role="search" aria-label="Chercher des entreprises">
+        <div class="aq-grille-champs">
+            <div class="aq-champ"><label for="r-type">Type d’entreprise</label>
+                <select id="r-type" name="query">
+                    {% for groupe, options in TYPES %}<optgroup label="{{ groupe }}">{% for v, l in options %}<option value="{{ v }}"{{ query == v ? ' selected' }}>{{ l }}</option>{% endfor %}</optgroup>{% endfor %}
+                </select></div>
+            <div class="aq-champ"><label for="r-ville">Ville</label><input id="r-ville" type="text" name="city" value="{{ city }}" required autocomplete="address-level2"></div>
+        </div>
+        <p class="aq-aide" data-source-lieux>{{ icon('info') }} Source : OpenStreetMap (ODbL). {{ quota.utilises }} appel{{ quota.utilises > 1 ? 's' }} sur {{ quota.max }} aujourd’hui.</p>
+        <details class="aq-filtres"{{ masques ? ' open' }}>
+            <summary class="btn btn--discret btn--petit">{{ icon('filtre') }}Masquer certains résultats{{ masques ? ' · actif' }}</summary>
+            <div class="aq-coches">
+                <label><input type="checkbox" name="ignore_known" value="1"{{ ignoreKnown ? ' checked' }}> Les prospects déjà connus</label>
+                <label><input type="checkbox" name="ignore_clients" value="1"{{ ignoreClients ? ' checked' }}> Les clients existants</label>
+                <label><input type="checkbox" name="ignore_lost" value="1"{{ ignoreLost ? ' checked' }}> Les prospects perdus</label>
             </div>
+        </details>
+        <div class="aq-actions"><button type="submit" class="btn btn--principal">{{ icon('recherche') }}Chercher</button></div>
+    </form>
 
-            <div class="filters__group">
-                <label class="filters__label">Ville</label>
-                <input type="text" name="city" value="{{ city }}" placeholder="Ex: Montpellier" class="filters__input--md">
-            </div>
-
-            {# <div>
-                <label style="display:block; font-size:0.875rem; color:#64748b; margin-bottom:0.25rem;">Rayon</label>
-                <select name="radius" style="padding:0.5rem; border:1px solid #ddd; border-radius:4px;">
-                    <option value="5" {{ radius == '5' ? 'selected' : '' }}>5 km</option>
-                    <option value="10" {{ radius == '10' ? 'selected' : '' }}>10 km</option>
-                    <option value="20" {{ radius == '20' ? 'selected' : '' }}>20 km</option>
-                    <option value="50" {{ radius == '50' ? 'selected' : '' }}>50 km</option>
-                </select>
-            </div> #}
-
-            <button type="submit">
-                {{ icon('recherche') }}Rechercher
-            </button>
-            <a href="{{ path('app_lead_search') }}" class="filters__link">
-                Réinitialiser
-            </a>
-            <a href="{{ path('app_leads') }}" class="filters__link">
-                ← Retour liste
-            </a>
-
-            {# ── Filtres J25 — dans le même form ── #}
-            <div class="filters__extra">
-                <label class="filters__checkbox-label">
-                    <input type="checkbox" name="ignore_known" value="1" {{ ignoreKnown ? 'checked' : '' }} class="filters__checkbox">
-                    Ignorer les prospects déjà connus
-                </label>
-                <label class="filters__checkbox-label">
-                    <input type="checkbox" name="ignore_clients" value="1" {{ ignoreClients ? 'checked' : '' }} class="filters__checkbox">
-                    Ignorer les clients existants
-                </label>
-                <label class="filters__checkbox-label">
-                    <input type="checkbox" name="ignore_lost" value="1" {{ ignoreLost ? 'checked' : '' }} class="filters__checkbox">
-                    Ignorer les prospects perdus
-                </label>
-            </div>
-
-        </form>
-    </div>
-
-    {% if results is defined %}
-        {% if results is not null %}<p class="pr-dem__aide" data-source-lieux>Source des résultats : données © les contributeurs d’OpenStreetMap (licence ODbL).</p>{% endif %}
-        {% if results|length == 0 %}
-            <div class="search-empty">
-                Aucun résultat pour "{{ query }}" à {{ city }}.
+    {% if results is not null %}
+        {% set connus = results|filter(p => p.duplicate)|length %}
+        {% if results is empty %}
+            <div class="aq-carte aq-vide">
+                {{ icon('recherche') }}
+                <p class="aq-sous">Aucun résultat</p>
+                <p class="aq-aide">Essayez une ville voisine ou un autre type d’entreprise.{% if skipped > 0 %} {{ skipped }} prospect{{ skipped > 1 ? 's' }} déjà connu{{ skipped > 1 ? 's' }} masqué{{ skipped > 1 ? 's' }}.{% endif %}</p>
             </div>
         {% else %}
-            <div class="search-summary">
-                <span class="search-summary__count">{{ results|length }} résultat(s) trouvé(s) pour "{{ query }}" à {{ city }}</span>
-                {% if skipped > 0 %}
-                    <span class="search-summary__skipped">
-                        {{ icon('alerte') }}{{ skipped }} déjà connu(s) ignoré(s)
-                    </span>
-                {% endif %}
-            </div>
-
-            <div class="search-results">
+            <p class="aq-aide" role="status" data-resultats>{{ results|length }} résultat{{ results|length > 1 ? 's' }} · {{ connus }} déjà connu{{ connus > 1 ? 's' }}{% if skipped > 0 %} · {{ skipped }} masqué{{ skipped > 1 ? 's' }}{% endif %}</p>
+            <section class="aq-carte" aria-label="Résultats">
                 {% for place in results %}
-                <div class="result-card">
-                    <div>
-                        <h3 class="result-card__title">{{ place.name }}</h3>
-                        <p class="result-card__address">{{ icon('lieu') }}{{ place.address }}</p>
-                        <p class="result-card__source">{{ icon('recherche') }}Trouvé via : {{ place.keyword }}</p>
-                        {% if place.rating %}
-                            <p class="result-card__rating">
-                                Note Google : {{ place.rating }}/5
-                                {% if place.reviews %}({{ place.reviews }} avis){% endif %}
-                            </p>
-                        {% endif %}
-                        {% if place.duplicate %}
-                            <span class="result-card__duplicate-badge">
-                                {{ icon('alerte') }}Déjà dans la base
-                            </span>
+                    <div class="aq-ligne">
+                        <div>
+                            <span class="aq-nom">{{ place.name }}</span>
+                            <span class="aq-aide">{{ place.address ?: city }}</span>
+                            {% if place.rating %}<span class="aq-aide">Note {{ place.rating }}/5{{ place.reviews ? ' (' ~ place.reviews ~ ' avis)' }}</span>{% endif %}
+                            {% if place.duplicate %}<span class="aq-badge">{{ icon('utilisateur') }}Déjà connu : {{ place.connu.raisons|join(', ') ?: 'même nom' }}</span>{% endif %}
+                        </div>
+                        {% if place.duplicate and place.connu %}
+                            <a class="btn btn--discret btn--petit" href="{{ path('app_lead_show', {id: place.connu.id}) }}">Voir la fiche{{ icon('droite') }}<span class="sr-only"> de {{ place.connu.nom }}</span></a>
+                        {% else %}
+                            <form method="post" action="{{ path('app_lead_import') }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('lead_import') }}">
+                                <input type="hidden" name="name" value="{{ place.name }}">
+                                <input type="hidden" name="address" value="{{ place.address }}">
+                                <input type="hidden" name="rating" value="{{ place.rating }}">
+                                <input type="hidden" name="reviews" value="{{ place.reviews }}">
+                                <input type="hidden" name="place_id" value="{{ place.place_id }}">
+                                <input type="hidden" name="city" value="{{ city }}">
+                                <input type="hidden" name="query" value="{{ query }}">
+                                <button type="submit" class="btn btn--secondaire btn--petit">{{ icon('plus') }}Ajouter<span class="sr-only"> {{ place.name }}</span></button>
+                            </form>
                         {% endif %}
                     </div>
-                    {% if not place.duplicate %}
-                    <form method="post" action="{{ path('app_lead_import') }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('lead_import') }}">
-                        <input type="hidden" name="name" value="{{ place.name }}">
-                        <input type="hidden" name="address" value="{{ place.address }}">
-                        <input type="hidden" name="rating" value="{{ place.rating }}">
-                        <input type="hidden" name="reviews" value="{{ place.reviews }}">
-                        <input type="hidden" name="place_id" value="{{ place.place_id }}">
-                        <input type="hidden" name="city" value="{{ city }}">
-                        <input type="hidden" name="query" value="{{ query }}">
-                        <button type="submit" class="btn-action btn-action--import">
-                            + Importer
-                        </button>
-                    </form>
-                    {% else %}
-                    <span class="result-card__imported-tag">
-                        Déjà importé
-                    </span>
-                    {% endif %}
-                </div>
                 {% endfor %}
-            </div>
+            </section>
         {% endif %}
     {% endif %}
-
+</div>
 {% endblock %}

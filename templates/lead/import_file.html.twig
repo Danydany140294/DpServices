@@ -1,38 +1,35 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Import fichier — DP Services{% endblock %}
-{% block page_title %}Importer des prospects depuis un fichier{% endblock %}
+{# Q5, onglet « Importer un fichier » (proposition c) : dépôt du fichier, puis bilan avant confirmation. #}
+{% block title %}Importer des prospects — DP Services{% endblock %}
+{% block page_title %}Importer des prospects{% endblock %}
 
 {% block body %}
-<div class="card import-panel">
+<div class="aq">
+    {% include 'lead/_onglets_ajout.html.twig' with {actif: 'importer'} only %}
 
-    <p class="import-panel__intro">
-        Importez une liste de prospects depuis un fichier CSV ou Excel (.xlsx).
-    </p>
-
-    <div class="info-box">
-        <strong>Colonnes attendues (première ligne) :</strong><br>
-        Entreprise, Ville, Email, Téléphone, Catégorie, Type (professionnel ou particulier)
-        <br><br>
-        <strong>Exemple :</strong><br>
-        Entreprise | Ville | Email | Téléphone | Catégorie | Type<br>
-        Conciergerie Exemple | Montpellier | contact@exemple.test | 06 39 98 00 00 | Conciergerie Airbnb | professionnel
-        <br><br>
-        Sans colonne Type, le prospect est importé en type « inconnu » : aucune prospection ne lui sera envoyée tant que sa fiche n'indique pas « professionnel ». Un aperçu est affiché avant tout enregistrement.
-    </div>
-
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" class="aq-carte" data-depot>
         <input type="hidden" name="_token" value="{{ csrf_token('lead_import_file') }}">
-        <div class="form-field">
-            <label class="form-field__label">Fichier (.csv, .xlsx)</label>
-            <input type="file" name="file" accept=".csv,.xlsx,.xls" required class="form-field__input">
-        </div>
-
-        <button type="submit" class="btn-submit">
-            {{ icon('document') }}Analyser le fichier
-        </button>
-        <a href="{{ path('app_leads') }}" class="btn-cancel-link">Annuler</a>
+        <label class="aq-depot" for="import-fichier">
+            {{ icon('exporter') }}
+            <span class="aq-sous">Déposez un fichier .xlsx ou .csv</span>
+            <span class="aq-aide">Colonnes : entreprise, ville, e-mail, téléphone, catégorie, type (professionnel ou particulier)</span>
+            <span class="btn btn--secondaire btn--petit" aria-hidden="true">{{ icon('document') }}Choisir un fichier</span>
+            <span class="aq-aide" data-depot-nom aria-live="polite"></span>
+        </label>
+        <input type="file" id="import-fichier" name="file" accept=".csv,.xlsx,.xls" required class="aq-depot__fichier">
+        <p class="aq-aide">Sans colonne « type », le prospect est importé en type « inconnu » : aucune prospection ne lui sera envoyée tant que sa fiche n’indique pas « professionnel ». Un bilan s’affiche avant tout enregistrement.</p>
+        <div class="aq-actions"><button type="submit" class="btn btn--principal">{{ icon('document') }}Analyser le fichier</button></div>
     </form>
-
 </div>
+<script>
+(() => {
+    const f = document.querySelector('[data-depot]'); const champ = f.querySelector('input[type=file]'); const zone = f.querySelector('.aq-depot'); const nom = f.querySelector('[data-depot-nom]');
+    const montrer = () => { nom.textContent = champ.files.length ? 'Fichier choisi : ' + champ.files[0].name : ''; };
+    champ.addEventListener('change', montrer);
+    ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add('aq-depot--survol'); }));
+    ['dragleave', 'drop'].forEach(t => zone.addEventListener(t, () => zone.classList.remove('aq-depot--survol')));
+    zone.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) { champ.files = e.dataTransfer.files; montrer(); } });
+})();
+</script>
 {% endblock %}

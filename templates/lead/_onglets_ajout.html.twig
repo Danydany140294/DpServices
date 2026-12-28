@@ -1,0 +1,5 @@
+{# Q5 (choix « a rangée dans les onglets de la c ») : les deux façons d'ajouter des prospects sur un même écran. #}
+<nav class="aq-onglets" aria-label="Ajouter des prospects">
+    <a class="aq-onglet" href="{{ path('app_lead_search') }}"{{ actif == 'chercher' ? ' aria-current="page"' }}>{{ icon('recherche') }}Chercher</a>
+    <a class="aq-onglet" href="{{ path('app_lead_import_file') }}"{{ actif == 'importer' ? ' aria-current="page"' }}>{{ icon('exporter') }}Importer un fichier</a>
+</nav>
