@@ -1,165 +1,131 @@
 {% extends 'base.html.twig' %}
 
+{# Q4 a « Une page, total collé en bas » (28/12/2026) : client pré-rempli, recherche de tarif, lignes avec + et −,
+   total toujours visible avec « Voir l'aperçu ». Mêmes champs envoyés qu'avant : le prix est toujours relu côté serveur. #}
 {% block title %}Nouveau devis — {{ lead.companyName }}{% endblock %}
-{% block page_title %}Nouveau devis — {{ lead.companyName }}{% endblock %}
+{% block page_title %}Nouveau devis{% endblock %}
 
 {% block body %}
-<div class="page-container">
+<form method="post" id="devis-form" class="aq aq-devis" data-devis>
+    <input type="hidden" name="_token" value="{{ csrf_token('devis_nouveau' ~ lead.id) }}">
 
-    {# Infos prospect #}
-    <div class="lead-banner">
-        <div class="lead-banner__avatar">
-            {{ lead.companyName|first|upper }}
-        </div>
-        <div>
-            <div class="lead-banner__name">{{ lead.companyName }}</div>
-            <div class="lead-banner__meta">{{ lead.city }} · {{ lead.email }}</div>
-        </div>
-    </div>
+    <section class="aq-carte" aria-label="Client">
+        <span class="aq-badge">{{ icon('utilisateur') }}Pour</span>
+        <span class="aq-nom">{{ lead.companyName }}</span>
+        <span class="aq-aide">{{ lead.city }}{{ lead.email ? ' · ' ~ lead.email }}</span>
+    </section>
 
-    {# Bouton Suggestions IA #}
-    <div class="ai-suggest-bar">
-        <form method="post" action="{{ path('app_lead_ai_suggest', {id: lead.id}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('lead_ai_suggest' ~ lead.id) }}">
-            <button type="submit" class="btn-ai">
-                {{ icon('eclat') }}Suggestions IA
-            </button>
-        </form>
-    </div>
-
-    {# Bandeau explication IA #}
-    {% if aiSummary is defined and aiSummary %}
-    <div class="ai-banner">
-        {{ icon('eclat') }}<strong>Suggestions IA :</strong> {{ aiSummary }}
-    </div>
+    {% if aiSummary %}
+        <div class="msg msg--info" role="status">{{ icon('eclat') }}<span class="msg__texte">Suggestions de l’IA : {{ aiSummary }}</span></div>
     {% endif %}
 
-    <form method="POST" id="devis-form">
-        <input type="hidden" name="_token" value="{{ csrf_token('devis_nouveau' ~ lead.id) }}">
-    <div class="form-stack">
+    <section class="aq-carte" aria-labelledby="devis-prestations">
+        <div class="aq-actions aq-actions--entre">
+            <h2 class="aq-sous" id="devis-prestations">Prestations</h2>
+            <button type="submit" form="devis-ia" class="btn btn--discret btn--petit">{{ icon('eclat') }}Suggestions de l’IA</button>
+        </div>
+        <div class="aq-champ" data-devis-zone-recherche hidden>
+            <label for="devis-recherche">Ajouter une prestation</label>
+            <input id="devis-recherche" type="search" placeholder="Ménage, linge, accueil…" autocomplete="off" aria-controls="devis-catalogue" data-devis-recherche>
+        </div>
+        <ul class="aq-catalogue" id="devis-catalogue" aria-label="Prestations trouvées" data-devis-catalogue hidden></ul>
+        <p class="aq-aide" data-devis-rien role="status" hidden></p>
 
-        {# Sélection prestations #}
-        <div class="form-section">
-            <h2 class="form-section__title">Prestations</h2>
-
-            {# Session 4, point B8 : catégories de la grille à jour, plus « Autres » pour toute catégorie inconnue. #}
-            {% set categories = tarifCategories %}
-
-            {% for catKey, catLabel in categories %}
-            <div class="tarif-category">
-                <h3 class="tarif-category__title">
-                    {{ catLabel }}
-                </h3>
-                <div class="tarif-list">
-                {% for tarif in tarifs %}
-                {% if tarif.categorie == catKey %}
-                <div class="tarif-row">
-                    <input type="checkbox" name="tarif_id[]" value="{{ tarif.id }}"
-                           id="tarif_{{ tarif.id }}"
-                           class="tarif-checkbox tarif-row__checkbox"
-                           data-prix="{{ tarif.prix }}"
-                           data-nom="{{ tarif.nom }}"
-                           {% if tarif.surDevis %}disabled{% endif %}
-                           {% if aiSuggestions is defined and tarif.nom in aiSuggestions %}checked{% endif %}>
-                    <label for="tarif_{{ tarif.id }}" class="tarif-row__label">
-                        <span class="tarif-row__name">{{ tarif.nom }}</span>
-                        {% if tarif.description %}
-                            <span class="tarif-row__desc">{{ tarif.description }}</span>
-                        {% endif %}
+        <div class="aq-lignes-devis" data-devis-lignes>
+            {% for tarif in tarifs %}
+                {% set coche = tarif.nom in aiSuggestions %}
+                <div class="aq-ligne-devis" data-devis-ligne data-id="{{ tarif.id }}" data-nom="{{ tarif.nom }} {{ tarifCategories[tarif.categorie] ?? '' }} {{ tarif.description }}" data-prix="{{ tarif.surDevis ? '' : tarif.prix }}">
+                    <label class="aq-ligne-devis__nom">
+                        <input type="checkbox" name="tarif_id[]" value="{{ tarif.id }}" data-devis-choix{{ coche ? ' checked' }}{{ tarif.surDevis ? ' disabled' }}>
+                        <span><span class="aq-nom">{{ tarif.nom }}</span>{% if coche %} <span class="aq-badge">{{ icon('eclat') }}IA</span>{% endif %}
+                            <span class="aq-aide">{% include 'tarif/_prix.html.twig' with {t: tarif} only %}</span></span>
                     </label>
-                    {% if aiSuggestions is defined and tarif.nom in aiSuggestions %}
-                        <span class="tarif-row__ai-badge">{{ icon('eclat') }}IA</span>
+                    {% if not tarif.surDevis %}
+                        <span class="aq-qte">
+                            <button type="button" data-devis-moins aria-label="Une de moins : {{ tarif.nom }}">−</button>
+                            <input type="number" name="quantite[{{ tarif.id }}]" value="1" min="1" max="99" inputmode="numeric" aria-label="Quantité : {{ tarif.nom }}" data-devis-qte>
+                            <button type="button" data-devis-plus aria-label="Une de plus : {{ tarif.nom }}">+</button>
+                        </span>
+                        <b class="aq-ligne-devis__prix" data-devis-montant>{{ tarif.prix|number_format(2, ',', ' ') }} €</b>
                     {% endif %}
-                    {% if tarif.surDevis %}
-                        <span class="tarif-row__on-quote">Sur devis</span>
-                    {% else %}
-                        <span class="tarif-row__price">{% include 'tarif/_prix.html.twig' with {t: tarif} only %}</span>
-                    {% endif %}
-                    <input type="number" name="quantite[{{ tarif.id }}]" value="1" min="1" max="99"
-                           class="quantite-input tarif-row__qty-input"
-                           {% if tarif.surDevis %}disabled{% endif %}>
                 </div>
-                {% endif %}
-                {% endfor %}
-                </div>
-            </div>
             {% endfor %}
         </div>
+        <p class="aq-aide" data-devis-vide hidden>Aucune prestation : cherchez-en une ci-dessus.</p>
+        {% if tarifs is empty %}<p class="aq-aide">Aucun tarif actif. Ajoutez-en dans « Tarifs des devis ».</p>{% endif %}
+    </section>
 
-        {# Partie 2 a : logement et date prévue, imprimés sur le devis seulement s'ils sont remplis. #}
-        <div class="form-section">
-            <h2 class="form-section__title">Logement (facultatif)</h2>
-            <div class="form-grid-2">
-                <div>
-                    <label class="form-field__label" for="devis-adresse">Adresse du logement</label>
-                    <input type="text" id="devis-adresse" name="logement_adresse" maxlength="255" class="form-field__input" autocomplete="off">
-                </div>
-                <div>
-                    <label class="form-field__label" for="devis-surface">Surface (m²)</label>
-                    <input type="number" id="devis-surface" name="logement_surface" min="1" max="10000" step="1" inputmode="numeric" class="form-field__input">
-                </div>
-                <div>
-                    <label class="form-field__label" for="devis-date">Date prévue, si elle est connue</label>
-                    <input type="date" id="devis-date" name="date_prevue" class="form-field__input">
-                </div>
-            </div>
+    <details class="aq-carte aq-replie">
+        <summary class="aq-sous">Logement, remise et précisions (facultatif)</summary>
+        <div class="aq-grille-champs">
+            <div class="aq-champ"><label for="devis-adresse">Adresse du logement</label><input type="text" id="devis-adresse" name="logement_adresse" maxlength="255" autocomplete="off"></div>
+            <div class="aq-champ"><label for="devis-surface">Surface (m²)</label><input type="number" id="devis-surface" name="logement_surface" min="1" max="10000" step="1" inputmode="numeric"></div>
+            <div class="aq-champ"><label for="devis-date">Date prévue, si elle est connue</label><input type="date" id="devis-date" name="date_prevue"></div>
+            <div class="aq-champ"><label for="devis-remise">Remise (€)</label><input type="number" id="devis-remise" name="discount" min="0" step="0.5" inputmode="decimal" placeholder="0" data-devis-remise></div>
+            <div class="aq-champ aq-champ--large"><label for="devis-notes">Précisions imprimées sur le devis</label><textarea id="devis-notes" name="notes" rows="3" maxlength="5000"></textarea></div>
         </div>
+    </details>
 
-        {# Remise + Notes #}
-        <div class="form-section">
-            <h2 class="form-section__title">Options</h2>
-            <div class="form-grid-2">
-                <div>
-                    <label class="form-field__label" for="devis-remise">Remise (€)</label>
-                    <input type="number" id="devis-remise" name="discount" min="0" step="0.5"
-                           class="form-field__input"
-                           placeholder="0">
-                </div>
-                <div>
-                    <label class="form-field__label" for="devis-notes">Précisions imprimées sur le devis</label>
-                    <textarea id="devis-notes" name="notes" rows="2"
-                              class="form-field__input"
-                              placeholder="Remarques éventuelles..."></textarea>
-                </div>
-            </div>
-        </div>
-
-        {# Aperçu total #}
-        <div class="total-banner">
-            <div>
-                <div class="total-banner__label">Total estimé</div>
-                <div class="total-banner__value" id="total-display">0,00 €</div>
-            </div>
-            <button type="submit"
-                    class="btn-create-devis">
-                Créer le devis →
-            </button>
-        </div>
-
+    <div class="aq-collant aq-collant--total">
+        <div><span class="aq-aide">Total</span><div class="aq-total" data-devis-total aria-live="polite">0,00 €</div></div>
+        <button type="submit" class="btn btn--principal">{{ icon('oeil') }}Voir l’aperçu</button>
+        <p class="aq-aide aq-collant__note">Le devis est enregistré en brouillon : rien n’est envoyé.</p>
     </div>
-    </form>
-</div>
+</form>
+<form method="post" id="devis-ia" action="{{ path('app_lead_ai_suggest', {id: lead.id}) }}" hidden>
+    <input type="hidden" name="_token" value="{{ csrf_token('lead_ai_suggest' ~ lead.id) }}">
+</form>
 
 <script>
-function updateTotal() {
-    let total = 0;
-    document.querySelectorAll('.tarif-checkbox:checked').forEach(cb => {
-        const prix = parseFloat(cb.dataset.prix) || 0;
-        const row = cb.closest('.tarif-row');
-        const qte = parseInt(row.querySelector('.quantite-input').value) || 1;
-        total += prix * qte;
+(() => {
+    const f = document.querySelector('[data-devis]');
+    const lignes = [...f.querySelectorAll('[data-devis-ligne]')];
+    const zone = f.querySelector('[data-devis-zone-recherche]');
+    const champ = f.querySelector('[data-devis-recherche]');
+    const cata = f.querySelector('[data-devis-catalogue]');
+    const rien = f.querySelector('[data-devis-rien]');
+    const vide = f.querySelector('[data-devis-vide]');
+    const eur = n => n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+    const sans = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    // Avec JavaScript : seules les lignes choisies restent visibles ; les autres s'ajoutent par la recherche.
+    f.classList.add('aq-devis--actif'); zone.hidden = false;
+    const maj = () => {
+        let total = 0, n = 0;
+        lignes.forEach(l => {
+            const c = l.querySelector('[data-devis-choix]'); const q = l.querySelector('[data-devis-qte]');
+            l.hidden = !c.checked; if (!c.checked) return; n++;
+            const qte = Math.min(99, Math.max(1, parseInt(q?.value, 10) || 1)); if (q) q.value = qte;
+            const m = (parseFloat(l.dataset.prix) || 0) * qte; total += m;
+            const b = l.querySelector('[data-devis-montant]'); if (b) b.textContent = eur(m);
+            const moins = l.querySelector('[data-devis-moins]'); if (moins) moins.setAttribute('aria-label', (qte === 1 ? 'Retirer : ' : 'Une de moins : ') + l.querySelector('.aq-nom').textContent);
+        });
+        total = Math.max(0, total - (parseFloat(f.querySelector('[data-devis-remise]').value) || 0));
+        f.querySelector('[data-devis-total]').textContent = eur(total);
+        vide.hidden = n > 0;
+    };
+    const chercher = () => {
+        const mots = sans(champ.value.trim()).split(/\s+/).filter(Boolean);
+        cata.innerHTML = '';
+        if (!mots.length) { cata.hidden = true; rien.hidden = true; return; }
+        const trouves = lignes.filter(l => !l.querySelector('[data-devis-choix]').checked && !l.querySelector('[data-devis-choix]').disabled && mots.every(m => sans(l.dataset.nom).includes(m))).slice(0, 8);
+        trouves.forEach(l => {
+            const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'aq-catalogue__choix';
+            b.innerHTML = '<span></span><b></b>'; b.firstChild.textContent = l.querySelector('.aq-nom').textContent; b.lastChild.textContent = l.querySelector('.aq-aide').textContent.trim();
+            b.setAttribute('aria-label', 'Ajouter : ' + b.firstChild.textContent);
+            b.addEventListener('click', () => { l.querySelector('[data-devis-choix]').checked = true; champ.value = ''; chercher(); maj(); champ.focus(); rien.hidden = false; rien.textContent = 'Ajouté : ' + b.firstChild.textContent + '.'; });
+            li.appendChild(b); cata.appendChild(li);
+        });
+        cata.hidden = !trouves.length; rien.hidden = !!trouves.length; if (!trouves.length) rien.textContent = 'Aucune prestation ne correspond à « ' + champ.value.trim() + ' ».';
+    };
+    champ.addEventListener('input', chercher);
+    f.addEventListener('click', e => {
+        const l = e.target.closest('[data-devis-ligne]'); if (!l) return; const q = l.querySelector('[data-devis-qte]');
+        if (e.target.closest('[data-devis-plus]')) { q.value = Math.min(99, (parseInt(q.value, 10) || 1) + 1); maj(); }
+        if (e.target.closest('[data-devis-moins]')) { const v = parseInt(q.value, 10) || 1; if (v <= 1) { l.querySelector('[data-devis-choix]').checked = false; champ.focus(); } else { q.value = v - 1; } maj(); }
     });
-    const discount = parseFloat(document.querySelector('[name="discount"]').value) || 0;
-    total = Math.max(0, total - discount);
-    document.getElementById('total-display').textContent = total.toFixed(2).replace('.', ',') + ' €';
-}
-
-document.querySelectorAll('.tarif-checkbox, .quantite-input, [name="discount"]').forEach(el => {
-    el.addEventListener('change', updateTotal);
-    el.addEventListener('input', updateTotal);
-});
-
-// Calcule le total au chargement si des cases sont pré-cochées par l'IA
-updateTotal();
+    f.addEventListener('input', e => { if (e.target.matches('[data-devis-qte], [data-devis-remise]')) maj(); });
+    f.addEventListener('submit', e => { if (!lignes.some(l => l.querySelector('[data-devis-choix]').checked)) { e.preventDefault(); vide.hidden = false; vide.textContent = 'Ajoutez au moins une prestation avant de voir l’aperçu.'; champ.focus(); } });
+    maj();
+})();
 </script>
 {% endblock %}

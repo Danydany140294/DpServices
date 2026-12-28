@@ -45,7 +45,7 @@ final class AiSuggestionTarifsTest extends AppWebTestCase
         self::assertStringNotContainsString('Remise en état importante', $prompts[0], 'les tarifs sur devis ne sont pas cochables');
         self::assertStringNotContainsString('Option Linge', $prompts[0], 'plus d\'ancienne liste écrite en dur');
 
-        $checked = $crawler->filter('.tarif-checkbox:checked')->each(fn ($n) => $n->attr('data-nom'));
+        $checked = $crawler->filter('[data-devis-choix]:checked')->each(fn ($n) => $n->closest('label')->filter('.aq-nom')->text());
         self::assertSame(['Formule Rotation — Ménage + Linge'], $checked);
     }
 }

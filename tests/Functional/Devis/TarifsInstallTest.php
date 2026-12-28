@@ -53,7 +53,7 @@ final class TarifsInstallTest extends AppWebTestCase
         $this->login($this->createUser('ROLE_ADMIN'));
         $crawler = $this->client->request('GET', '/acquisition/devis/nouveau/'.$this->createLead()->getId());
         self::assertResponseIsSuccessful();
-        $names = $crawler->filter('.tarif-row__name')->each(fn ($n) => $n->text());
+        $names = $crawler->filter('[data-devis-ligne] .aq-nom')->each(fn ($n) => $n->text());
         foreach (TarifCatalog::ITEMS as $item) {
             self::assertContains($item['nom'], $names);
         }

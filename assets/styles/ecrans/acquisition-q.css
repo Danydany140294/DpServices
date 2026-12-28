@@ -93,3 +93,31 @@
 .aq-replie form { margin: 0; }
 .aq-replie .score-detail__liste, .aq-score .score-detail__liste { margin: 0; }
 .aq-fil a.aq-nom { display: inline-flex; align-items: center; min-height: 44px; color: var(--texte); text-underline-offset: 3px; }
+
+/* Q4 a : nouveau devis sur une page, total collé en bas. */
+.aq-lignes-devis { display: grid; }
+.aq-ligne-devis { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ligne); }
+.aq-ligne-devis:first-child { border-top: 0; }
+.aq-ligne-devis[hidden] { display: none; }
+.aq-ligne-devis__nom { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; min-width: 0; cursor: pointer; min-height: 44px; }
+.aq-ligne-devis__nom > span { display: grid; gap: 2px; min-width: 0; }
+.aq-ligne-devis__nom input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--vert); }
+.aq-devis--actif .aq-ligne-devis__nom { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.aq-devis--actif .aq-ligne-devis__nom input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.aq-ligne-devis__prix { white-space: nowrap; min-width: 84px; text-align: right; }
+.aq-qte { display: inline-flex; align-items: center; border: 1px solid var(--ligne-champ); border-radius: 12px; background: var(--champ-f, #fff); }
+.aq-qte button { width: 44px; height: 44px; border: 0; background: transparent; font: 700 20px var(--police-texte); color: var(--texte); cursor: pointer; border-radius: 12px; }
+.aq-qte input { width: 40px; min-height: 44px; border: 0; background: transparent; text-align: center; font: 700 16px var(--police-texte); color: var(--texte); -moz-appearance: textfield; }
+.aq-qte input::-webkit-inner-spin-button, .aq-qte input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.aq-catalogue { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.aq-catalogue[hidden] { display: none; }
+.aq-catalogue__choix { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 14px; border: 1px dashed var(--ligne-champ); border-radius: 12px; background: var(--surface-2); color: var(--texte); font: 700 15px var(--police-texte); text-align: left; cursor: pointer; }
+.aq-catalogue__choix b { font-weight: 600; color: var(--texte-2); white-space: nowrap; }
+.aq-catalogue__choix span { min-width: 0; overflow-wrap: anywhere; }
+.aq-total { font: 600 24px/1.1 var(--police-titre); }
+.aq-collant--total { position: sticky; }
+.aq-collant__note { flex: 1 1 100%; }
+.aq-grille-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+.aq-champ--large { grid-column: 1 / -1; }
+@container (max-width: 480px) { .aq-ligne-devis { grid-template-columns: minmax(0, 1fr) auto; } .aq-ligne-devis > .aq-ligne-devis__prix { grid-column: 2; grid-row: 1; } .aq-ligne-devis > .aq-qte { grid-column: 1 / -1; justify-self: start; } }
+.aq .aq-qte input[type="number"] { border: 0; box-shadow: none; padding: 0; min-width: 0; border-radius: 0; }
