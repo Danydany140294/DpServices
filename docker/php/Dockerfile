@@ -4,11 +4,14 @@ RUN apk add --no-cache \
     git curl zip unzip \
     libzip-dev postgresql-dev \
     icu-dev oniguruma-dev \
+    libpng-dev libjpeg-turbo-dev freetype-dev \
     autoconf g++ make \
     nodejs npm
 
-RUN docker-php-ext-install \
-    pdo pdo_pgsql zip intl opcache mbstring
+# gd : exigée par phpoffice/phpspreadsheet (même réglage que docker/prod/Dockerfile).
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+ && docker-php-ext-install \
+    pdo pdo_pgsql zip intl opcache mbstring gd
 
 RUN pecl install redis && docker-php-ext-enable redis
 
