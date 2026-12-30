@@ -62,7 +62,7 @@ Versions installées (`composer.lock`, `package-lock.json`, images Docker) :
 
 - PHP 8.4, Symfony 7.4 (framework-bundle 7.4.27), Twig 3.32.1
 - Doctrine ORM 3.6.7, DBAL 4.6.0, PostgreSQL 16
-- Symfony UX Turbo 3.9.1, Stimulus bundle 3.9.0, Webpack Encore 6.0.0 (Node 22), FullCalendar 6.1.21
+- Symfony UX Turbo 3.9.1, Stimulus bundle 3.9.0, Webpack Encore 6.0.0 (Node 22)
 - Dompdf 3.1.6 (devis PDF), PhpSpreadsheet 5.13.0 (import et export), google/apiclient 2.19.3 (Google Agenda), Brevo (e-mails et SMS), Mistral (IA), OpenStreetMap Nominatim (recherche de lieux)
 - Docker Compose en production : PHP-FPM, Nginx 1.27, cron, PostgreSQL 16, Redis 7 (présent dans les conteneurs, non utilisé par le code actuel)
 - Outils : PHPUnit 13.1.13, PHPStan 2.4.1, PHP-CS-Fixer 3.95.33, DAMA Doctrine Test Bundle 8.8.0
@@ -100,6 +100,8 @@ php -S 127.0.0.1:8000 -t public
 
 L'application répond alors sur http://127.0.0.1:8000. Par défaut, aucun SMS, e-mail ou appel externe ne part.
 
+Dans Docker, `docker compose up -d --build` puis `docker compose exec -e COMPOSER_PROCESS_TIMEOUT=0 php composer install` fonctionnent, mais lentement sous Windows (14 min pour `composer install`) ; seule cette étape a été essayée dans le conteneur.
+
 **Retrouver la démo en local** (données inventées, entrée en un clic) : dans `.env.local`, décommenter les trois lignes de la partie « Démonstration », choisir un `DEMO_PASSWORD`, puis :
 
 ```sh
@@ -122,7 +124,7 @@ composer audit
 
 ## Déploiement
 
-Deux installations Docker sur le même serveur (site réel et démo, bases séparées), avec sauvegardes, restauration et retour arrière : voir [DEPLOY.md](DEPLOY.md).
+Prévu pour deux installations Docker séparées (site réel et démo), chacune avec sa base ; aujourd'hui, seule la démo est en ligne. Sauvegardes, restauration et retour arrière : voir [DEPLOY.md](DEPLOY.md).
 
 ## Auteur
 
